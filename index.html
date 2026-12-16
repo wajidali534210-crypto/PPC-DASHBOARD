@@ -1584,10 +1584,85 @@
             .card { box-shadow: none; border: 1px solid #ccc; }
             .table thead th { background: #f5f5f5 !important; -webkit-print-color-adjust: exact; }
         }
+        /* Login Screen */
+        .login-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+            padding: 16px;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 380px;
+            background: var(--white);
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 32px 28px;
+        }
+        .login-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .login-brand .brand-logo {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--border-radius);
+            background: var(--primary);
+            color: var(--white);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .login-brand-text { font-weight: 700; font-size: var(--text-lg); color: var(--grey-900); }
+        .login-brand-tagline { font-size: var(--text-sm); color: var(--grey-500); }
+        .login-error {
+            display: none;
+            background: var(--danger-light);
+            color: var(--danger);
+            border-radius: var(--border-radius-sm);
+            padding: 8px 12px;
+            font-size: var(--text-sm);
+            margin-bottom: 12px;
+        }
+        .login-error.show { display: block; }
+        .no-order-edit [onclick*="openAddModal"], .no-order-edit [onclick*="openEditModal"], .no-order-edit #excelUpload,
+        .no-dept-edit [onclick*="openEntryModal"], .no-dept-edit [onclick*="triggerImport"] { display: none !important; }
     </style>
 </head>
 <body>
-    <div class="erp-app" id="app">
+    <!-- Login Screen (shown until a valid Admin/User password is entered) -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-card">
+            <div class="login-brand">
+                <div class="brand-logo"><i class="bi bi-thread-needle"></i></div>
+                <div>
+                    <div class="login-brand-text">Mahr Textiles</div>
+                    <div class="login-brand-tagline">Sublimation PSR ERP</div>
+                </div>
+            </div>
+            <div class="login-error" id="loginError"></div>
+            <form id="loginForm" onsubmit="return Auth.login(event)">
+                <div class="mb-3">
+                    <label class="form-label">Username</label>
+                    <input type="text" class="form-control" id="loginUsername" autocomplete="username" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-control" id="loginPassword" autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right"></i> Login</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="erp-app" id="app" style="display:none;">
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
@@ -1688,7 +1763,7 @@
                     </button>
                 </div>
 
-                <div class="nav-section">
+                <div class="nav-section" id="adminNavSection">
                     <div class="nav-section-title">Administration</div>
                     <button class="nav-item" data-page="user-management">
                         <i class="bi bi-people"></i>
@@ -1703,11 +1778,12 @@
 
             <div class="sidebar-footer">
                 <div class="sidebar-user" id="sidebarUser">
-                    <div class="user-avatar">PD</div>
+                    <div class="user-avatar" id="sidebarUserAvatar">PD</div>
                     <div class="user-info sidebar-user-info">
-                        <div class="user-name">PPC Director</div>
-                        <div class="user-role">Production Planning & Control</div>
+                        <div class="user-name" id="sidebarUserName">PPC Director</div>
+                        <div class="user-role" id="sidebarUserRole">Production Planning &amp; Control</div>
                     </div>
+                    <button class="btn btn-sm btn-ghost" id="logoutBtn" title="Logout" onclick="Auth.logout()"><i class="bi bi-box-arrow-right"></i></button>
                 </div>
             </div>
         </aside>
@@ -1825,7 +1901,14 @@
                 { value: 'onhold', label: 'On Hold', class: 'status-onhold' },
                 { value: 'na', label: 'N/A', class: 'status-na' }
             ],
-            PAGINATION: { pageSize: 15 }
+            DEPT_ENTRY_FIELDS: ['Work Order', 'Status', 'Entry Date', 'Entry User', 'Remarks'],
+            PAGINATION: { pageSize: 15 },
+            // Login accounts. Passwords are stored as SHA-256 hashes, not plain text.
+            // Yeh sirf shuru ke accounts hain; baad mein Admin > User Management se badlein.
+            AUTH_USERS: [
+                { username: 'admin', name: 'PPC Director', role: 'admin', passwordHash: '5bb56d30f49708417e3929f46a0b0a663e418c193c0607cf8b9eadb179ae06ef' },
+                { username: 'user', name: 'Production User', role: 'user', passwordHash: 'a99d5d7e0fbf4be951e6c23fe4bd9b8da066eb375e5a23e1323a01a4da6bc3c5', perms: { '*': 'e' } }
+            ]
         };
 
         // ========================================
@@ -1850,7 +1933,8 @@
             selectedWorkOrder: null,
             modalStack: [],
             notifications: [],
-            theme: 'light'
+            theme: 'light',
+            currentUser: null
         };
 
         // ========================================
@@ -2261,6 +2345,13 @@
         const UI = {
             // Navigation
             navigate: (page) => {
+                const adminOnly = ['user-management', 'settings'].includes(page);
+                if (adminOnly ? State.currentUser?.role !== 'admin' : !Perm.level(page)) {
+                    if (page !== 'dashboard') UI.showToast('Aap ko is page ki ijazat nahi', 'danger');
+                    page = Perm.pages().find(([id]) => Perm.level(id))?.[0] || 'no-access';
+                }
+                document.body.classList.toggle('no-order-edit', Perm.level('order-details') !== 'e');
+                document.body.classList.toggle('no-dept-edit', Perm.level(page) !== 'e');
                 State.currentPage = page;
                 State.pagination.page = 1;
                 State.filters = {};
@@ -3014,7 +3105,12 @@
                     <div class="card mb-4">
                         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
                             <h3 class="card-title"><i class="bi ${dept.icon}"></i> ${dept.name}</h3>
-                            <button class="btn btn-primary" onclick="DepartmentModule.openEntryModal('${deptId}')"><i class="bi bi-plus"></i> Add Entry</button>
+                            <div class="d-flex gap-2 flex-wrap align-items-center">
+                                <button class="btn btn-primary" onclick="DepartmentModule.openEntryModal('${deptId}')"><i class="bi bi-plus"></i> Add Entry</button>
+                                <button class="btn btn-secondary" onclick="DepartmentModule.triggerImport('${deptId}')"><i class="bi bi-upload"></i> Import Excel</button>
+                                <button class="btn btn-secondary" onclick="DepartmentModule.exportExcel('${deptId}')"><i class="bi bi-download"></i> Export Excel</button>
+                                <input type="file" id="deptExcelInput_${deptId}" accept=".xlsx,.xls" style="display:none;" onchange="DepartmentModule.handleFileUpload('${deptId}', this.files[0]); this.value='';">
+                            </div>
                         </div>
                         <div class="card-body">
                             <!-- Stats Row -->
@@ -3272,6 +3368,149 @@
             openDetailModal: (workOrder) => {
                 // Reuse OrderDetails detail modal but with department focus
                 OrderDetails.openDetailModal(workOrder);
+            },
+
+            // ---- Excel Import / Export (per process/department) ----
+
+            triggerImport: (deptId) => {
+                const input = document.getElementById(`deptExcelInput_${deptId}`);
+                if (input) input.click();
+            },
+
+            handleFileUpload: (deptId, file) => {
+                if (!file) return;
+                if (!file.name.match(/\.(xlsx|xls)$/)) {
+                    UI.showToast('Please upload a valid Excel file (.xlsx, .xls)', 'danger');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const sheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[sheetName];
+                        const json = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+
+                        if (!json.length) {
+                            UI.showToast('The Excel file has no rows', 'warning');
+                            return;
+                        }
+                        DepartmentModule.showImportPreview(deptId, json);
+                    } catch (err) {
+                        console.error(err);
+                        UI.showToast('Error reading Excel file: ' + err.message, 'danger');
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            },
+
+            showImportPreview: (deptId, data) => {
+                const dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId);
+                const columns = Object.keys(data[0] || {});
+                const expectedFields = CONFIG.DEPT_ENTRY_FIELDS;
+
+                let html = `
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <h6>File Preview (${data.length} rows, ${columns.length} columns)</h6>
+                            <div class="table-wrapper" style="max-height: 300px;">
+                                <table class="table table-sm">
+                                    <thead><tr>${columns.map(c => `<th>${Utils.escapeHtml(c)}</th>`).join('')}</tr></thead>
+                                    <tbody>${data.slice(0, 10).map(row => `<tr>${columns.map(c => `<td>${Utils.escapeHtml(String(row[c] || ''))}</td>`).join('')}</tr>`).join('')}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <h6>Column Mapping</h6>
+                            <div class="row g-2" id="deptColumnMapping">
+                                ${expectedFields.map(field => `
+                                    <div class="col-md-4">
+                                        <label class="form-label small mb-1">${Utils.escapeHtml(field)}</label>
+                                        <select class="form-select form-select-sm" data-target="${Utils.escapeHtml(field)}">
+                                            <option value="">-- Ignore --</option>
+                                            ${columns.map(c => `<option value="${Utils.escapeHtml(c)}" ${c.toLowerCase().replace(/\s+/g, '') === field.toLowerCase().replace(/\s+/g, '') ? 'selected' : ''}>${Utils.escapeHtml(c)}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <div>Review the mapping above. Rows with a matching <strong>Work Order</strong> already in ${Utils.escapeHtml(dept.name)} will be updated; new ones will be created. Click <strong>Confirm Import</strong> to apply ${data.length} rows.</div>
+                    </div>
+                `;
+
+                const footer = `
+                    <button class="btn btn-secondary" onclick="UI.closeModal('deptImportPreview')">Cancel</button>
+                    <button class="btn btn-primary" onclick="DepartmentModule.confirmImport('${deptId}')">Confirm Import</button>
+                `;
+
+                document.getElementById('modalsContainer').innerHTML = Components.modal('deptImportPreview', `${dept.name} - Excel Import Preview`, html, footer, 'xl');
+                UI.openModal('deptImportPreview');
+                DepartmentModule.importData = data;
+            },
+
+            confirmImport: (deptId) => {
+                const dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId);
+                const mapping = {};
+                document.querySelectorAll('#deptColumnMapping select').forEach(sel => {
+                    if (sel.value) mapping[sel.dataset.target] = sel.value;
+                });
+
+                if (!mapping['Work Order']) {
+                    UI.showToast('Please map the Work Order column', 'danger');
+                    return;
+                }
+
+                const deptData = APP_DATA.departmentData[deptId] || (APP_DATA.departmentData[deptId] = []);
+                let created = 0, updated = 0, errors = 0;
+                const synced = [];
+
+                DepartmentModule.importData.forEach(row => {
+                    const workOrder = String(row[mapping['Work Order']] || '').trim();
+                    if (!workOrder) { errors++; return; }
+
+                    const entry = {
+                        'Work Order': workOrder,
+                        'Status': String(row[mapping['Status']] || 'pending').toLowerCase().trim() || 'pending',
+                        'Entry Date': row[mapping['Entry Date']] || new Date().toISOString().split('T')[0],
+                        'Entry User': row[mapping['Entry User']] || 'Excel Import',
+                        'Remarks': row[mapping['Remarks']] || '',
+                        'Department': dept.name,
+                        'Timestamp': new Date().toISOString()
+                    };
+
+                    const idx = deptData.findIndex(e => e['Work Order'] === workOrder);
+                    if (idx >= 0) { deptData[idx] = entry; updated++; }
+                    else { deptData.unshift(entry); created++; }
+                    synced.push(entry);
+                });
+
+                if (synced.length) SheetSync.save('saveEntry', synced);
+                UI.showToast(`Import done: ${created} created, ${updated} updated${errors ? ', ' + errors + ' skipped (no Work Order)' : ''}`, synced.length ? 'success' : 'warning');
+                UI.closeModal('deptImportPreview');
+                DepartmentModule.init(deptId);
+            },
+
+            exportExcel: (deptId) => {
+                const dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId);
+                const source = DepartmentModule.filteredData.length ? DepartmentModule.filteredData : (APP_DATA.departmentData[deptId] || []);
+                const ws = XLSX.utils.json_to_sheet(source.map(d => ({
+                    'Work Order': d['Work Order'],
+                    'Status': d.Status,
+                    'Entry Date': d['Entry Date'],
+                    'Entry User': d['Entry User'],
+                    'Remarks': d.Remarks || ''
+                })));
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, dept.name.substring(0, 31));
+                XLSX.writeFile(wb, `${dept.name.replace(/\s+/g, '_')}_Entries_${new Date().toISOString().split('T')[0]}.xlsx`);
+                UI.showToast(`${dept.name} data exported`, 'success');
             }
         };
 
@@ -3706,10 +3945,11 @@
                 UI.updateNotificationBadge();
             },
             async call(action, data) {
-                const res = await fetch(SHEET_URL, { method: 'POST', body: JSON.stringify({ key: localStorage.getItem('mahrKey'), action, data }) });
+                if (!localStorage.getItem('mahrKey')) localStorage.setItem('mahrKey', prompt('Sheet password:') || '');
+                const res = await fetch(SHEET_URL, { method: 'POST', body: JSON.stringify({ key: localStorage.getItem('mahrKey'), action, data, ...Auth.creds }) });
                 const out = await res.json();
                 if (out.ok) return out;
-                if (out.error === 'BAD_KEY') { localStorage.removeItem('mahrKey'); throw new Error('Password ghalat hai, page reload karein'); }
+                if (out.error === 'BAD_KEY') { localStorage.removeItem('mahrKey'); throw new Error('Sheet password ghalat hai, dobara Login dabayein'); }
                 throw new Error(out.error);
             },
             async load() {
@@ -3743,6 +3983,179 @@
             setInterval(UI.updateDateTime, 1000);
         }
 
+        // ========================================
+        // MODULE: AUTH (login gate for Admin/User)
+        // ========================================
+        const Perm = {
+            pages: () => [['dashboard', 'Dashboard'], ['order-details', 'Order Details'], ['psr-report', 'PSR Report'], ...CONFIG.DEPARTMENTS.map(d => [d.id, d.name])],
+            level(page, u = State.currentUser) {
+                if (!u) return '';
+                return u.role === 'admin' ? 'e' : (u.perms?.[page] ?? u.perms?.['*'] ?? '');
+            }
+        };
+
+        // Edit wale tamam functions par permission check
+        function guard(obj, names, pageOf) {
+            names.forEach(n => {
+                const fn = obj[n];
+                if (fn) obj[n] = (...a) => Perm.level(pageOf(a[0])) === 'e' ? fn.apply(obj, a) : UI.showToast('Aap ko editing ki ijazat nahi', 'danger');
+            });
+        }
+        guard(OrderDetails, ['openAddModal', 'openEditModal', 'saveOrder', 'handleFileUpload', 'confirmImport'], () => 'order-details');
+        guard(DepartmentModule, ['openEntryModal', 'saveEntry', 'triggerImport', 'confirmImport'], id => id);
+
+        const Users = {
+            shared: false,   // true = users Google Sheet (Apps Script) mein save hain
+            list: [],
+            local() {
+                try { return JSON.parse(localStorage.getItem('mahrUsers')) || CONFIG.AUTH_USERS; } catch (e) { return CONFIG.AUTH_USERS; }
+            },
+            async authenticate(username, hash) {
+                if (SheetSync.on) {
+                    try {
+                        const r = await SheetSync.call('login');
+                        if (r.me) { this.shared = true; return r.me; }
+                    } catch (e) {
+                        if (e.message === 'LOGIN') return null;
+                        if (/ghalat|APP_KEY/.test(e.message)) throw e;
+                    }
+                }
+                return this.local().find(u => u.username === username && u.passwordHash === hash) || null;
+            },
+            async refresh() {
+                try {
+                    this.list = this.shared ? (await SheetSync.call('getUsers')).users : this.local();
+                } catch (e) { return UI.showToast('Users load nahi huay: ' + e.message, 'danger'); }
+                const box = document.getElementById('userList');
+                if (!box) return;
+                box.innerHTML = '<table class="table align-middle"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th></th></tr></thead><tbody>' +
+                    this.list.map(u => `<tr><td>${Utils.escapeHtml(u.name)}</td><td>${Utils.escapeHtml(u.username)}</td><td>${u.role === 'admin' ? 'Admin' : 'User'}</td>
+                    <td class="text-end"><button class="btn btn-sm btn-secondary" onclick="Users.open('${u.username}')">Edit rights / password</button>
+                    ${u.username === State.currentUser.username ? '' : `<button class="btn btn-sm btn-outline-danger" onclick="Users.remove('${u.username}')">Delete</button>`}</td></tr>`).join('') + '</tbody></table>';
+            },
+            open(username) {
+                const u = this.list.find(x => x.username === username);
+                const self = u && u.username === State.currentUser.username;
+                const opts = v => [['', 'No access'], ['v', 'View only'], ['e', 'View + Edit']].map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('');
+                const field = (id, label, value, extra = '') => `<div class="col-md-6"><label class="form-label">${label}</label><input class="form-control" id="${id}" value="${Utils.escapeHtml(value)}" ${extra}></div>`;
+                const body = `<div class="row g-3">
+                    ${field('umName', 'Full name', u?.name || '')}
+                    ${field('umUser', 'Username', u?.username || '', u ? 'readonly' : '')}
+                    ${field('umPass', u ? 'New password (khali = purana)' : 'Password', '', 'type="password" autocomplete="new-password"')}
+                    <div class="col-md-6"><label class="form-label">Role</label><select class="form-select" id="umRole" ${self ? 'disabled' : ''}>
+                        <option value="user">User</option><option value="admin" ${u?.role === 'admin' ? 'selected' : ''}>Admin (full rights)</option></select></div>
+                    <div class="col-12"><label class="form-label">Sab pages par ek saath</label>
+                        <select class="form-select" onchange="document.querySelectorAll('.um-perm').forEach(s => s.value = this.value)">${opts('')}</select></div>
+                    ${Perm.pages().map(([id, name]) => `<div class="col-7">${name}</div><div class="col-5"><select class="form-select form-select-sm um-perm" data-page="${id}">${opts(u ? Perm.level(id, u) : '')}</select></div>`).join('')}
+                </div>`;
+                document.getElementById('modalsContainer').innerHTML = Components.modal('userModal', u ? 'Edit user' : 'Add user', body,
+                    `<button class="btn btn-secondary" onclick="UI.closeModal('userModal')">Cancel</button>
+                     <button class="btn btn-primary" onclick="Users.save('${u?.username || ''}')">Save user</button>`);
+                UI.openModal('userModal');
+            },
+            async save(original) {
+                const val = id => document.getElementById(id).value.trim();
+                const username = val('umUser').toLowerCase(), name = val('umName'), password = document.getElementById('umPass').value;
+                const fail = m => UI.showToast(m, 'danger');
+                if (!name || !/^[a-z0-9._-]+$/.test(username)) return fail('Name aur username likhein (username mein space na ho)');
+                if (!original && this.list.some(u => u.username === username)) return fail('Yeh username pehle se hai');
+                if ((!original || password) && password.length < 6) return fail('Password kam az kam 6 characters ka ho');
+                const old = this.list.find(u => u.username === original);
+                const user = { ...old, username, name, role: val('umRole'),
+                    perms: Object.fromEntries([...document.querySelectorAll('.um-perm')].map(s => [s.dataset.page, s.value])) };
+                if (password) user.passwordHash = await Auth.hash(password);
+                const next = original ? this.list.map(u => u.username === original ? user : u) : [...this.list, user];
+                if (!await this.store(next)) return;
+                if (password && username === State.currentUser.username) {
+                    Auth.creds.hash = user.passwordHash;
+                    sessionStorage.setItem(Auth.SESSION_KEY, JSON.stringify(Auth.creds));
+                }
+                UI.closeModal('userModal');
+                this.refresh();
+            },
+            async remove(username) {
+                if (confirm(`"${username}" ko delete karein?`) && await this.store(this.list.filter(u => u.username !== username))) this.refresh();
+            },
+            async store(next) {
+                try {
+                    if (this.shared) await SheetSync.call('saveUsers', next);
+                    else localStorage.setItem('mahrUsers', JSON.stringify(next));
+                    UI.showToast('User save ho gaya', 'success');
+                    return true;
+                } catch (e) { UI.showToast('Save nahi hua: ' + e.message, 'danger'); return false; }
+            }
+        };
+
+        PAGES['user-management'] = {
+            title: 'User Management',
+            subtitle: 'Users, passwords aur view / edit rights',
+            render: () => `<div class="card"><div class="card-body">
+                <button class="btn btn-primary mb-3" onclick="Users.open()"><i class="bi bi-person-plus"></i> Add user</button>
+                ${Users.shared ? '' : '<div class="alert alert-warning">Users abhi sirf isi browser mein save ho rahe hain. Sab computers ke liye Apps Script update karein.</div>'}
+                <div class="table-responsive" id="userList">Loading...</div></div></div>`,
+            init: () => Users.refresh()
+        };
+        PAGES['no-access'] = { title: 'No access', render: () => '<div class="card"><div class="card-body">Admin ne abhi kisi page ki ijazat nahi di.</div></div>' };
+
+        const Auth = {
+            SESSION_KEY: 'mahrAuthUser',
+            creds: {},
+
+            async hash(text) {
+                const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+                return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+            },
+
+            async start(username, hash) {
+                Auth.creds = { user: username, hash };
+                const user = await Users.authenticate(username, hash);
+                if (!user) return false;
+                sessionStorage.setItem(Auth.SESSION_KEY, JSON.stringify(Auth.creds));
+                Auth.enter(user);
+                return true;
+            },
+
+            async login(evt) {
+                evt.preventDefault();
+                const errorBox = document.getElementById('loginError');
+                errorBox.classList.remove('show');
+                const username = document.getElementById('loginUsername').value.trim().toLowerCase();
+                try {
+                    if (await Auth.start(username, await Auth.hash(document.getElementById('loginPassword').value))) return;
+                    errorBox.textContent = 'Username ya password ghalat hai';
+                } catch (e) { errorBox.textContent = e.message; }
+                errorBox.classList.add('show');
+            },
+
+            logout() {
+                sessionStorage.removeItem(Auth.SESSION_KEY);
+                location.reload();
+            },
+
+            enter(user) {
+                State.currentUser = user;
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('app').style.display = '';
+                document.getElementById('sidebarUserAvatar').textContent = user.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+                document.getElementById('sidebarUserName').textContent = user.name;
+                document.getElementById('sidebarUserRole').textContent = user.role === 'admin' ? 'Administrator' : 'User';
+                document.getElementById('adminNavSection').style.display = user.role === 'admin' ? '' : 'none';
+                Perm.pages().forEach(([id]) => {
+                    const item = document.querySelector(`.nav-item[data-page="${id}"]`);
+                    if (item) item.style.display = Perm.level(id) ? '' : 'none';
+                });
+                initApp();
+            },
+
+            init() {
+                try {
+                    const saved = JSON.parse(sessionStorage.getItem(Auth.SESSION_KEY));
+                    if (saved?.hash) return void Auth.start(saved.user, saved.hash).catch(() => {});
+                } catch (e) { /* login screen dikhayein */ }
+                document.getElementById('loginUsername')?.focus();
+            }
+        };
+
         async function initApp() {
             initEventListeners();
             initDateTime();
@@ -3757,11 +4170,11 @@
             console.log('%c Mahr Textiles Sublimation PSR ERP ', 'background: #1B4D3E; color: white; font-size: 14px; padding: 4px 8px; border-radius: 4px;');
         }
 
-        // Start the app when DOM is ready
+        // Start with the login screen (or resume a session already active in this tab)
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initApp);
+            document.addEventListener('DOMContentLoaded', Auth.init);
         } else {
-            initApp();
+            Auth.init();
         }
 
         // Expose key modules globally for inline handlers
@@ -3774,6 +4187,7 @@
         window.CONFIG = CONFIG;
         window.APP_DATA = APP_DATA;
         window.State = State;
+        window.Auth = Auth;
     </script>
 </body>
 </html>
