@@ -119,6 +119,12 @@
             -moz-osx-font-smoothing: grayscale;
         }
 
+        /* Chote screen par sab cheez khud ba khud thori choti ho jati hai,
+           taake manually zoom-out karne ki zaroorat na pare */
+        @media (max-width: 1600px) { html { font-size: 13px; } }
+        @media (max-width: 1366px) { html { font-size: 12.5px; } }
+        @media (max-width: 1200px) { html { font-size: 12px; } }
+
         body {
             font-family: var(--font-sans);
             font-size: var(--text-base);
@@ -126,6 +132,8 @@
             color: var(--grey-900);
             background: var(--grey-100);
             overflow-x: hidden;
+            overflow-y: auto;
+            min-height: 100vh;
         }
 
         /* Scrollbar */
@@ -822,6 +830,8 @@
         .btn-warning { background: var(--warning); border-color: var(--warning); color: var(--white); }
         .btn-warning:hover { background: #E67700; border-color: #E67700; }
         .btn-danger { background: var(--danger); border-color: var(--danger); color: var(--white); }
+        .text-danger { color: var(--danger); }
+        .btn-ghost.text-danger:hover { background: #FDECEA; }
         .btn-danger:hover { background: #B71C1C; border-color: #B71C1C; }
         .btn-info { background: var(--info); border-color: var(--info); color: var(--white); }
         .btn-info:hover { background: #026AA7; border-color: #026AA7; }
@@ -1633,7 +1643,17 @@
         }
         .login-error.show { display: block; }
         .no-order-edit [onclick*="openAddModal"], .no-order-edit [onclick*="openEditModal"], .no-order-edit #excelUpload,
+        .no-order-edit [onclick*="deleteOrder"], .no-order-edit [onclick*="deleteAll"],
         .no-dept-edit [onclick*="openEntryModal"], .no-dept-edit [onclick*="triggerImport"] { display: none !important; }
+            /* Fast data entry (department pages) */
+        .dq-act { border: 1px solid var(--primary-200); background: transparent; color: var(--primary); border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; margin-right: 4px; min-height: 32px; }
+        .dq-act:hover { background: var(--primary-50); }
+        .dq-act.dq-done { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .dq-act.dq-done:hover { background: var(--primary-light); }
+        .dq-pcs { white-space: nowrap; font-weight: 600; }
+        .dq-pcs i { font-size: 11px; opacity: .55; margin-right: 4px; }
+        .dq-acts { white-space: nowrap; }
+        .dq-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 13px; }
     </style>
 </head>
 <body>
@@ -2623,6 +2643,7 @@
                                 ${Components.uploadZone('excelUpload')}
                                 <button class="btn btn-primary" onclick="OrderDetails.openAddModal()"><i class="bi bi-plus"></i> Add New Work Order</button>
                                 <button class="btn btn-secondary" onclick="OrderDetails.exportExcel()"><i class="bi bi-download"></i> Export Excel</button>
+                                <button class="btn btn-danger" onclick="OrderDetails.deleteAll()"><i class="bi bi-trash3"></i> Delete All</button>
                             </div>
                         </div>
                         <div class="card-body">
@@ -2925,6 +2946,7 @@
                         <div class="btn-group">
                             <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation(); OrderDetails.openDetailModal('${row['Work Order']}')" title="View Details"><i class="bi bi-eye"></i></button>
                             <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation(); OrderDetails.openEditModal('${row['Work Order']}')" title="Edit"><i class="bi bi-pencil"></i></button>
+                            <button class="btn btn-sm btn-ghost text-danger" onclick="event.stopPropagation(); OrderDetails.deleteOrder('${row['Work Order']}')" title="Delete"><i class="bi bi-trash3"></i></button>
                         </div>
                     `
                 });
@@ -3014,6 +3036,37 @@
                 OrderDetails.applyFilters();
             },
 
+            // Ek Work Order ko uski department entries samet delete kar deta hai
+            deleteOrder: (workOrder) => {
+                if (!confirm(`"${workOrder}" ko delete karein? Iski saari department entries bhi mit jayengi. Ye wapas nahi hoga.`)) return;
+
+                APP_DATA.orders = APP_DATA.orders.filter(o => o['Work Order'] !== workOrder);
+                CONFIG.DEPARTMENTS.forEach(d => {
+                    APP_DATA.departmentData[d.id] = (APP_DATA.departmentData[d.id] || []).filter(e => e['Work Order'] !== workOrder);
+                });
+
+                SheetSync.save('deleteOrders', [workOrder]);
+                OrderDetails.populateFilters();
+                OrderDetails.applyFilters();
+                UI.showToast('Work Order delete ho gaya', 'success');
+            },
+
+            // Sab Work Orders aur unki department entries delete kar deta hai
+            deleteAll: () => {
+                if (!APP_DATA.orders.length) return UI.showToast('Delete karne ke liye koi Work Order nahi hai', 'info');
+                if (!confirm(`Sab ${APP_DATA.orders.length} Work Orders aur unki department entries delete karein? Ye wapas nahi hoga.`)) return;
+                if (prompt("Confirm karne ke liye 'DELETE' likhein:") !== 'DELETE') return UI.showToast('Delete cancel ho gaya', 'info');
+
+                const ids = APP_DATA.orders.map(o => o['Work Order']);
+                APP_DATA.orders = [];
+                CONFIG.DEPARTMENTS.forEach(d => APP_DATA.departmentData[d.id] = []);
+
+                SheetSync.save('deleteOrders', ids);
+                OrderDetails.populateFilters();
+                OrderDetails.applyFilters();
+                UI.showToast('Sab Work Orders delete ho gaye', 'success');
+            },
+
             openDetailModal: (workOrder) => {
                 const order = APP_DATA.orders.find(o => o['Work Order'] === workOrder);
                 if (!order) return;
@@ -3090,57 +3143,68 @@
             currentDepartment: null,
             filteredData: [],
 
-            render: (deptId) => {
-                const dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId);
-                const data = APP_DATA.departmentData[deptId] || [];
-                const stats = {
-                    total: data.length,
-                    pending: data.filter(d => d.Status === 'pending').length,
-                    inProgress: data.filter(d => d.Status === 'inprogress').length,
-                    completed: data.filter(d => d.Status === 'completed').length,
-                    overdue: data.filter(d => d.Status !== 'completed' && d.Status !== 'na' && new Date(APP_DATA.orders.find(o => o['Work Order'] === d['Work Order'])?.['X Factory Date']) < new Date()).length
-                };
+            currentStatusFilter: 'all',
+            searchQuery: '',
+            selected: new Set(),
+            PAGE_SIZE: 50,
 
+            today: () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
+            esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+
+            // Is department ke saare orders (EMB = No Of Embroidery > 0, HTL = No Of Stickers > 0, baaqi = sab) + unki entry
+            rows: (deptId) => {
+                const f = CONFIG.DEPARTMENTS.find(d => d.id === deptId)?.filter;
+                const entries = new Map((APP_DATA.departmentData[deptId] || []).map(e => [String(e['Work Order']).trim(), e]));
+                const seen = new Set(), out = [];
+                const add = (o, wo) => { seen.add(wo); const e = entries.get(wo) || null; out.push({ wo, order: o, entry: e, status: e?.Status || 'pending' }); };
+                APP_DATA.orders.forEach(o => {
+                    const wo = String(o['Work Order']).trim();
+                    if (!f || Number(o[f.field]) > f.value || entries.has(wo)) add(o, wo);
+                });
+                entries.forEach((e, wo) => { if (!seen.has(wo)) add({ 'Work Order': wo }, wo); });
+                return out.sort((a, b) => String(a.order['X Factory Date'] || '9999').localeCompare(String(b.order['X Factory Date'] || '9999')) || a.wo.localeCompare(b.wo));
+            },
+
+            deptHead: (deptId) => {
+                const M = DepartmentModule, rows = M.rows(deptId), now = new Date();
+                const n = s => rows.filter(r => r.status === s).length;
+                const overdue = rows.filter(r => r.status !== 'completed' && r.status !== 'na' && r.order['X Factory Date'] && new Date(r.order['X Factory Date']) < now).length;
+                const tab = (k, label, c, cls) => `<button class="tab-btn ${M.currentStatusFilter === k ? 'active' : ''}" data-status="${k}" onclick="DepartmentModule.switchTab('${deptId}', '${k}')">${label} <span class="badge bg-${cls}">${c}</span></button>`;
+                return `
+                    <div class="row g-3 mb-4">
+                        <div class="col-xl-2 col-md-4">${Components.kpiCard('Total Orders', rows.length, 'bi-list-ul', 'primary')}</div>
+                        <div class="col-xl-2 col-md-4">${Components.kpiCard('Pending', n('pending'), 'bi-clock', 'warning')}</div>
+                        <div class="col-xl-2 col-md-4">${Components.kpiCard('In Progress', n('inprogress'), 'bi-arrow-repeat', 'info')}</div>
+                        <div class="col-xl-2 col-md-4">${Components.kpiCard('Completed', n('completed'), 'bi-check-circle', 'success')}</div>
+                        <div class="col-xl-2 col-md-4">${Components.kpiCard('Overdue', overdue, 'bi-exclamation-triangle', 'danger')}</div>
+                    </div>
+                    <div class="tabs" id="deptTabs">
+                        ${tab('all', 'All', rows.length, 'secondary')}${tab('pending', 'Pending', n('pending'), 'warning')}${tab('inprogress', 'In Progress', n('inprogress'), 'info')}${tab('completed', 'Completed', n('completed'), 'success')}${tab('onhold', 'On Hold', n('onhold'), 'purple')}
+                    </div>`;
+            },
+
+            render: (deptId) => {
+                const M = DepartmentModule, dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId), edit = Perm.level(deptId) === 'e';
+                M.currentStatusFilter = 'all'; M.searchQuery = ''; M.selected.clear();
                 return `
                     <div class="card mb-4">
                         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
                             <h3 class="card-title"><i class="bi ${dept.icon}"></i> ${dept.name}</h3>
                             <div class="d-flex gap-2 flex-wrap align-items-center">
-                                <button class="btn btn-primary" onclick="DepartmentModule.openEntryModal('${deptId}')"><i class="bi bi-plus"></i> Add Entry</button>
-                                <button class="btn btn-secondary" onclick="DepartmentModule.triggerImport('${deptId}')"><i class="bi bi-upload"></i> Import Excel</button>
+                                ${edit ? `<button class="btn btn-secondary" onclick="DepartmentModule.triggerImport('${deptId}')"><i class="bi bi-upload"></i> Import Excel</button>` : ''}
                                 <button class="btn btn-secondary" onclick="DepartmentModule.exportExcel('${deptId}')"><i class="bi bi-download"></i> Export Excel</button>
                                 <input type="file" id="deptExcelInput_${deptId}" accept=".xlsx,.xls" style="display:none;" onchange="DepartmentModule.handleFileUpload('${deptId}', this.files[0]); this.value='';">
                             </div>
                         </div>
                         <div class="card-body">
-                            <!-- Stats Row -->
-                            <div class="row g-3 mb-4">
-                                <div class="col-xl-2 col-md-4">${Components.kpiCard('Total', stats.total, 'bi-list-ul', 'primary')}</div>
-                                <div class="col-xl-2 col-md-4">${Components.kpiCard('Pending', stats.pending, 'bi-clock', 'warning')}</div>
-                                <div class="col-xl-2 col-md-4">${Components.kpiCard('In Progress', stats.inProgress, 'bi-arrow-repeat', 'info')}</div>
-                                <div class="col-xl-2 col-md-4">${Components.kpiCard('Completed', stats.completed, 'bi-check-circle', 'success')}</div>
-                                <div class="col-xl-2 col-md-4">${Components.kpiCard('Overdue', stats.overdue, 'bi-exclamation-triangle', 'danger')}</div>
-                            </div>
-
-                            <!-- Filters -->
-                            <div class="row g-3 mb-4">
-                                <div class="col-md-3"><input type="text" class="form-control" id="deptSearch" placeholder="Search Work Order..." oninput="DepartmentModule.handleSearch('${deptId}', this.value)"></div>
-                                <div class="col-md-2"><select class="form-select" id="deptFilterCustomer" onchange="DepartmentModule.applyFilters('${deptId}')"><option value="">All Customers</option></select></div>
-                                <div class="col-md-2"><select class="form-select" id="deptFilterStatus" onchange="DepartmentModule.applyFilters('${deptId}')"><option value="">All Status</option><option value="pending">Pending</option><option value="inprogress">In Progress</option><option value="completed">Completed</option><option value="onhold">On Hold</option></select></div>
-                                <div class="col-md-2"><input type="date" class="form-control" id="deptFilterDateFrom" onchange="DepartmentModule.applyFilters('${deptId}')"></div>
-                                <div class="col-md-2"><input type="date" class="form-control" id="deptFilterDateTo" onchange="DepartmentModule.applyFilters('${deptId}')"></div>
+                            <div id="deptHead">${M.deptHead(deptId)}</div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-4"><input type="text" class="form-control" id="deptSearch" autocomplete="off" placeholder="${edit ? 'Work Order likhein/scan karein, Enter = Completed' : 'Search Work Order...'}" oninput="DepartmentModule.handleSearch('${deptId}', this.value)" onkeydown="if(event.key==='Enter')DepartmentModule.enterKey('${deptId}')"></div>
+                                <div class="col-md-3"><select class="form-select" id="deptFilterCustomer" onchange="DepartmentModule.applyFilters('${deptId}')"><option value="">All Customers</option></select></div>
+                                <div class="col-md-2"><input type="date" class="form-control" id="deptFilterDateFrom" title="Entry date from" onchange="DepartmentModule.applyFilters('${deptId}')"></div>
+                                <div class="col-md-2"><input type="date" class="form-control" id="deptFilterDateTo" title="Entry date to" onchange="DepartmentModule.applyFilters('${deptId}')"></div>
                                 <div class="col-md-1"><button class="btn btn-secondary w-100" onclick="DepartmentModule.clearFilters('${deptId}')"><i class="bi bi-x-circle"></i></button></div>
                             </div>
-
-                            <!-- Tabs for Status -->
-                            <div class="tabs" id="deptTabs">
-                                <button class="tab-btn active" data-status="all" onclick="DepartmentModule.switchTab('${deptId}', 'all')">All <span class="badge bg-secondary">${stats.total}</span></button>
-                                <button class="tab-btn" data-status="pending" onclick="DepartmentModule.switchTab('${deptId}', 'pending')">Pending <span class="badge bg-warning">${stats.pending}</span></button>
-                                <button class="tab-btn" data-status="inprogress" onclick="DepartmentModule.switchTab('${deptId}', 'inprogress')">In Progress <span class="badge bg-info">${stats.inProgress}</span></button>
-                                <button class="tab-btn" data-status="completed" onclick="DepartmentModule.switchTab('${deptId}', 'completed')">Completed <span class="badge bg-success">${stats.completed}</span></button>
-                                <button class="tab-btn" data-status="onhold" onclick="DepartmentModule.switchTab('${deptId}', 'onhold')">On Hold <span class="badge bg-purple">${stats.onhold || 0}</span></button>
-                            </div>
-
                             <div id="deptTableContainer"></div>
                             <div id="deptPagination"></div>
                         </div>
@@ -3152,16 +3216,14 @@
                 DepartmentModule.currentDepartment = deptId;
                 DepartmentModule.populateFilters(deptId);
                 DepartmentModule.applyFilters(deptId);
+                DepartmentModule.updateBadges();
+                if (window.matchMedia('(pointer: fine)').matches) document.getElementById('deptSearch')?.focus();
             },
 
             populateFilters: (deptId) => {
-                const data = APP_DATA.departmentData[deptId] || [];
-                const workOrders = data.map(d => d['Work Order']);
-                const orders = APP_DATA.orders.filter(o => workOrders.includes(o['Work Order']));
-                const customers = [...new Set(orders.map(o => o.Customer))].sort();
-                
+                const customers = [...new Set(DepartmentModule.rows(deptId).map(r => r.order.Customer).filter(Boolean))].sort();
                 const sel = document.getElementById('deptFilterCustomer');
-                if (sel) sel.innerHTML = '<option value="">All Customers</option>' + customers.map(c => `<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('');
+                if (sel) sel.innerHTML = '<option value="">All Customers</option>' + customers.map(c => `<option value="${DepartmentModule.esc(c)}">${DepartmentModule.esc(c)}</option>`).join('');
             },
 
             handleSearch: (deptId, query) => {
@@ -3171,108 +3233,130 @@
 
             switchTab: (deptId, status) => {
                 DepartmentModule.currentStatusFilter = status;
-                document.querySelectorAll('#deptTabs .tab-btn').forEach(btn => {
-                    btn.classList.toggle('active', btn.dataset.status === status);
-                });
+                document.querySelectorAll('#deptTabs .tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.status === status));
                 DepartmentModule.applyFilters(deptId);
             },
 
-            applyFilters: (deptId) => {
-                const customer = document.getElementById('deptFilterCustomer')?.value || '';
-                const status = DepartmentModule.currentStatusFilter || 'all';
-                const dateFrom = document.getElementById('deptFilterDateFrom')?.value || '';
-                const dateTo = document.getElementById('deptFilterDateTo')?.value || '';
-                const search = DepartmentModule.searchQuery || '';
-                
-                let data = APP_DATA.departmentData[deptId] || [];
-                
-                // Join with order data for customer filtering
-                const workOrderMap = {};
-                APP_DATA.orders.forEach(o => workOrderMap[o['Work Order']] = o);
-                
-                data = data.filter(d => {
-                    const order = workOrderMap[d['Work Order']];
-                    if (customer && order?.Customer !== customer) return false;
-                    if (status !== 'all' && d.Status !== status) return false;
-                    if (dateFrom && d['Entry Date'] < dateFrom) return false;
-                    if (dateTo && d['Entry Date'] > dateTo) return false;
-                    if (search && !d['Work Order'].toLowerCase().includes(search) && !order?.Customer.toLowerCase().includes(search)) return false;
+            applyFilters: (deptId, keepPage) => {
+                const M = DepartmentModule, g = id => document.getElementById(id)?.value || '';
+                const customer = g('deptFilterCustomer'), from = g('deptFilterDateFrom'), to = g('deptFilterDateTo');
+                const q = M.searchQuery.trim(), st = M.currentStatusFilter;
+                M.filteredData = M.rows(deptId).filter(r => {
+                    const o = r.order, d = String(r.entry?.['Entry Date'] || '');
+                    if (customer && o.Customer !== customer) return false;
+                    if (st !== 'all' && r.status !== st) return false;
+                    if ((from || to) && (!d || (from && d < from) || (to && d > to))) return false;
+                    if (q && ![r.wo, o.Customer, o.Style, o.Color, o['Cust Job Id'], o['Pattern Code']].some(v => String(v ?? '').toLowerCase().includes(q))) return false;
                     return true;
                 });
-                
-                // Sort
-                if (State.sort.column) {
-                    data = Utils.sortData(data, State.sort.column, State.sort.direction);
-                }
-                
-                DepartmentModule.filteredData = data;
-                State.pagination.page = 1;
-                DepartmentModule.renderTable(deptId);
+                if (!keepPage) State.pagination.page = 1;
+                M.renderTable(deptId);
             },
 
             clearFilters: (deptId) => {
                 DepartmentModule.searchQuery = '';
                 DepartmentModule.currentStatusFilter = 'all';
-                document.getElementById('deptSearch').value = '';
-                document.getElementById('deptFilterCustomer').value = '';
-                document.getElementById('deptFilterStatus').value = '';
-                document.getElementById('deptFilterDateFrom').value = '';
-                document.getElementById('deptFilterDateTo').value = '';
+                ['deptSearch', 'deptFilterCustomer', 'deptFilterDateFrom', 'deptFilterDateTo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
                 document.querySelectorAll('#deptTabs .tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.status === 'all'));
                 DepartmentModule.applyFilters(deptId);
             },
 
+            // Status badalne ke baad stats, tabs, table aur sidebar badges dobara bana deta hai
+            refresh: (deptId) => {
+                const h = document.getElementById('deptHead');
+                if (h) h.innerHTML = DepartmentModule.deptHead(deptId);
+                DepartmentModule.applyFilters(deptId, true);
+                DepartmentModule.updateBadges();
+            },
+
+            // Sidebar badge = abhi baqi (pending / in progress) orders
+            updateBadges: () => ['emb', 'htl'].forEach(id => {
+                const el = document.getElementById(id + 'Badge');
+                if (el) el.textContent = DepartmentModule.rows(id).filter(r => r.status !== 'completed' && r.status !== 'na').length;
+            }),
+
             renderTable: (deptId) => {
-                const dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId);
-                const columns = [
-                    { field: 'Work Order', label: 'Work Order' },
-                    { field: 'Customer', label: 'Customer', render: (v, row) => {
-                        const order = APP_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
-                        return order?.Customer || '-';
-                    }},
-                    { field: 'Style', label: 'Style', render: (v, row) => {
-                        const order = APP_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
-                        return order?.Style || '-';
-                    }},
-                    { field: 'Color', label: 'Color', render: (v, row) => {
-                        const order = APP_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
-                        return order?.Color || '-';
-                    }},
-                    { field: 'Pcs', label: 'Pcs', render: (v, row) => {
-                        const order = APP_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
-                        return order ? Utils.formatNumber(order.Pcs) : '-';
-                    }},
-                    { field: 'Status', label: 'Status', render: v => Utils.getStatusBadge(v) },
-                    { field: 'Entry Date', label: 'Entry Date', render: v => Utils.formatDate(v) },
-                    { field: 'Entry User', label: 'User' },
-                    { field: 'Remarks', label: 'Remarks' }
-                ];
+                const M = DepartmentModule, edit = Perm.level(deptId) === 'e', rows = M.filteredData, fmt = d => d ? Utils.formatDate(d) : '-';
+                const pages = Utils.getTotalPages(rows, M.PAGE_SIZE);
+                State.pagination.page = Math.min(State.pagination.page, Math.max(1, pages));
+                const pageRows = Utils.paginateData(rows, State.pagination.page, M.PAGE_SIZE);
+                const body = pageRows.map(r => {
+                    const o = r.order, e = r.entry, wo = M.esc(r.wo), st = r.status;
+                    const btn = (s, label, cls) => `<button class="dq-act ${cls}" data-wo="${wo}" onclick="DepartmentModule.quickSet('${deptId}', this.dataset.wo, '${s}')">${label}</button>`;
+                    const acts = !edit ? '' : st === 'completed' ? btn('pending', 'Reopen', '') : (st === 'inprogress' ? '' : btn('inprogress', 'Start', '')) + btn('completed', 'Done', 'dq-done');
+                    return `<tr>
+                        ${edit ? `<td><input type="checkbox" data-wo="${wo}" ${M.selected.has(r.wo) ? 'checked' : ''} onchange="DepartmentModule.toggle(this.dataset.wo, this.checked)"></td>` : ''}
+                        <td><strong>${wo}</strong></td><td>${M.esc(o.Customer || '-')}</td><td>${M.esc(o.Style || '-')}</td><td>${M.esc(o.Color || '-')}</td>
+                        <td class="dq-pcs" title="Order qty se khud aati hai (locked)"><i class="bi bi-lock-fill"></i>${o.Pcs != null && o.Pcs !== '' ? Utils.formatNumber(Number(o.Pcs)) : '-'}</td>
+                        <td>${fmt(o['X Factory Date'])}</td><td>${Utils.getStatusBadge(st)}</td>
+                        <td>${e ? M.esc(e['Entry User'] || '') + '<br><small class="text-muted">' + fmt(e['Entry Date']) + '</small>' : '-'}</td>
+                        <td class="dq-acts">${acts}${edit ? `<button class="dq-act" data-wo="${wo}" title="Remarks / status" onclick="DepartmentModule.openEntryModal('${deptId}', this.dataset.wo)"><i class="bi bi-pencil"></i></button>` : ''}<button class="dq-act" data-wo="${wo}" title="Details" onclick="DepartmentModule.openDetailModal(this.dataset.wo)"><i class="bi bi-eye"></i></button></td>
+                    </tr>`;
+                }).join('');
+                const tools = edit ? `<div class="dq-tools"><span><strong id="deptSelCount">${M.selected.size}</strong> selected</span>
+                    <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'inprogress')">Start selected</button>
+                    <button class="dq-act dq-done" onclick="DepartmentModule.bulkSet('${deptId}', 'completed')">Complete selected</button>
+                    <span class="text-muted">Pcs har process me order qty se khud aate hain (locked). Entry date aur user khud lag jate hain.</span></div>` : '';
+                const head = `<tr>${edit ? '<th><input type="checkbox" title="Is page ke sab" onchange="DepartmentModule.toggleAll(\'' + deptId + '\', this.checked)"></th>' : ''}<th>Work Order</th><th>Customer</th><th>Style</th><th>Color</th><th>Pcs</th><th>X Factory</th><th>Status</th><th>Last entry</th><th></th></tr>`;
+                document.getElementById('deptTableContainer').innerHTML = tools + (rows.length
+                    ? `<div class="table-wrapper"><table class="table"><thead>${head}</thead><tbody>${body}</tbody></table></div>`
+                    : `<div class="empty-state"><div class="empty-state-title">Koi order nahi mila</div><div class="empty-state-text">${CONFIG.DEPARTMENTS.find(d => d.id === deptId).filter ? 'Sirf wo orders yahan aate hain jinme ' + CONFIG.DEPARTMENTS.find(d => d.id === deptId).filter.field + ' zyada hai.' : 'Filter ya search badal kar dekhein.'}</div></div>`);
+                document.getElementById('deptPagination').innerHTML = Components.pagination(State.pagination.page, pages, 'DepartmentModule.goPage');
+            },
 
-                const pageData = Utils.paginateData(DepartmentModule.filteredData, State.pagination.page, State.pagination.pageSize);
-                const totalPages = Utils.getTotalPages(DepartmentModule.filteredData, State.pagination.pageSize);
-                
-                const tableHtml = Components.table(columns, pageData, {
-                    keyField: 'Work Order',
-                    rowClick: 'DepartmentModule.openDetailModal',
-                    actions: (row) => `
-                        <div class="btn-group">
-                            <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation(); DepartmentModule.openDetailModal('${row['Work Order']}')" title="View Details"><i class="bi bi-eye"></i></button>
-                            <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation(); DepartmentModule.openEntryModal('${deptId}', '${row['Work Order']}')" title="Edit"><i class="bi bi-pencil"></i></button>
-                        </div>
-                    `
+            goPage: (page) => {
+                State.pagination.page = page;
+                DepartmentModule.renderTable(DepartmentModule.currentDepartment);
+            },
+
+            toggle: (wo, on) => {
+                DepartmentModule.selected[on ? 'add' : 'delete'](wo);
+                const c = document.getElementById('deptSelCount'); if (c) c.textContent = DepartmentModule.selected.size;
+            },
+
+            toggleAll: (deptId, on) => {
+                const M = DepartmentModule;
+                Utils.paginateData(M.filteredData, State.pagination.page, M.PAGE_SIZE).forEach(r => M.selected[on ? 'add' : 'delete'](r.wo));
+                M.renderTable(deptId);
+            },
+
+            // Entry banana: Date aur User khud, purani Remarks barqarar. Pcs order se aata hai (store nahi hota, locked)
+            makeEntry: (deptId, wo, status) => {
+                const old = (APP_DATA.departmentData[deptId] || []).find(e => String(e['Work Order']).trim() === wo);
+                return { ...(old || {}), 'Work Order': wo, Department: CONFIG.DEPARTMENTS.find(d => d.id === deptId).name, Status: status,
+                    'Entry Date': DepartmentModule.today(), 'Entry User': State.currentUser?.name || 'User', Remarks: old?.Remarks || '', Timestamp: new Date().toISOString() };
+            },
+
+            store: (deptId, entries) => {
+                const list = APP_DATA.departmentData[deptId] || (APP_DATA.departmentData[deptId] = []);
+                entries.forEach(n => {
+                    const i = list.findIndex(e => String(e['Work Order']).trim() === n['Work Order']);
+                    if (i >= 0) list[i] = n; else list.unshift(n);
                 });
+                SheetSync.save('saveEntry', entries);
+                DepartmentModule.refresh(deptId);
+            },
 
-                const paginationHtml = Components.pagination(State.pagination.page, totalPages, `DepartmentModule.goToPage('${deptId}')`);
+            quickSet: (deptId, wo, status) => DepartmentModule.store(deptId, [DepartmentModule.makeEntry(deptId, wo, status)]),
 
-                document.getElementById('deptTableContainer').innerHTML = tableHtml;
-                document.getElementById('deptPagination').innerHTML = paginationHtml;
+            bulkSet: (deptId, status) => {
+                const M = DepartmentModule, wos = [...M.selected];
+                if (!wos.length) return UI.showToast('Pehle orders tick karein', 'warning');
+                M.selected.clear();
+                M.store(deptId, wos.map(wo => M.makeEntry(deptId, wo, status)));
+            },
 
-                // Sort handlers
-                document.querySelectorAll('#deptTableContainer .sortable').forEach(th => {
-                    th.addEventListener('click', () => {
-                        DepartmentModule.handleSort(th.dataset.column, deptId);
-                    });
-                });
+            // Search box me Work Order likh kar (ya barcode scan kar ke) Enter = Completed
+            enterKey: (deptId) => {
+                const M = DepartmentModule, q = M.searchQuery.trim(), rows = M.filteredData;
+                if (!q) return;
+                const hit = rows.find(r => r.wo.toLowerCase() === q) || (rows.length === 1 ? rows[0] : null);
+                if (!hit) return UI.showToast(rows.length ? 'Kai orders mil rahe hain, poora Work Order likhein' : 'Is Work Order ka order nahi mila', 'warning');
+                if (Perm.level(deptId) !== 'e') return UI.showToast('Aap ko editing ki ijazat nahi', 'danger');
+                const box = document.getElementById('deptSearch');
+                box.value = ''; M.searchQuery = '';
+                M.quickSet(deptId, hit.wo, 'completed');
+                box.focus();
             },
 
             handleSort: (column, deptId) => {
@@ -3291,78 +3375,35 @@
             },
 
             openEntryModal: (deptId, workOrder = null) => {
-                const dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId);
-                const isNew = !workOrder;
-                let order = null;
-                
-                if (!isNew) {
-                    const data = APP_DATA.departmentData[deptId] || [];
-                    const entry = data.find(e => e['Work Order'] === workOrder);
-                    if (entry) order = entry;
-                } else {
-                    // Pre-fill with order data if available
-                    const orderData = APP_DATA.orders.find(o => o['Work Order'] === workOrder);
-                    if (orderData) {
-                        order = { 'Work Order': workOrder };
-                    }
-                }
-
+                const M = DepartmentModule, dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId), wo = String(workOrder || '').trim();
+                if (!wo) return UI.showToast('List me order ki row par pencil dabayein', 'warning');
+                const entry = (APP_DATA.departmentData[deptId] || []).find(e => String(e['Work Order']).trim() === wo);
+                const order = APP_DATA.orders.find(o => String(o['Work Order']).trim() === wo);
                 const fields = [
-                    { name: 'Work Order', label: 'Work Order', type: 'text', required: true, disabled: !isNew, value: workOrder || '' },
-                    { name: 'Status', label: 'Status', type: 'select', required: true, value: order?.Status || 'pending', options: CONFIG.STATUS_OPTIONS.map(s => ({ value: s.value, label: s.label })) },
-                    { name: 'Entry Date', label: 'Entry Date', type: 'date', required: true, value: order?.['Entry Date'] || new Date().toISOString().split('T')[0] },
-                    { name: 'Entry User', label: 'Entry User', type: 'text', required: true, value: order?.['Entry User'] || 'Current User' },
-                    { name: 'Remarks', label: 'Remarks', type: 'textarea', value: order?.Remarks || '' }
+                    { name: 'Work Order', label: 'Work Order', type: 'text', disabled: true, value: wo },
+                    { name: 'PcsView', label: 'Pcs (order qty, locked)', type: 'text', disabled: true, value: order?.Pcs ?? '' },
+                    { name: 'Status', label: 'Status', type: 'select', required: true, value: entry?.Status || 'pending', options: CONFIG.STATUS_OPTIONS.map(s => ({ value: s.value, label: s.label })) },
+                    { name: 'Entry Date', label: 'Entry Date', type: 'date', required: true, value: entry?.['Entry Date'] || M.today() },
+                    { name: 'Entry User', label: 'Entry User', type: 'text', required: true, value: entry?.['Entry User'] || State.currentUser?.name || '' },
+                    { name: 'Remarks', label: 'Remarks', type: 'textarea', value: entry?.Remarks || '' }
                 ];
-
-                let fieldsHtml = '';
-                fields.forEach(f => {
-                    fieldsHtml += Components.formField({ ...f, cols: f.name === 'Remarks' ? 12 : 6 });
-                });
-
-                const html = `<form id="deptEntryForm" class="row g-2">${fieldsHtml}</form>`;
+                const fieldsHtml = fields.map(f => Components.formField({ ...f, cols: f.name === 'Remarks' ? 12 : 6 })).join('');
                 const footer = `
                     <button class="btn btn-secondary" onclick="UI.closeModal('deptEntryModal')">Cancel</button>
-                    <button class="btn btn-primary" onclick="DepartmentModule.saveEntry('${deptId}', ${isNew ? 'null' : `'${workOrder}'`})">${isNew ? 'Create' : 'Update'}</button>
+                    <button class="btn btn-primary" data-wo="${M.esc(wo)}" onclick="DepartmentModule.saveEntry('${deptId}', this.dataset.wo)">Save</button>
                 `;
-
-                document.getElementById('modalsContainer').innerHTML = Components.modal('deptEntryModal', `${isNew ? 'Add' : 'Edit'} ${dept.name} Entry`, html, footer);
+                document.getElementById('modalsContainer').innerHTML = Components.modal('deptEntryModal', `${dept.name} - ${M.esc(wo)}`, `<form id="deptEntryForm" class="row g-2">${fieldsHtml}</form>`, footer);
                 UI.openModal('deptEntryModal');
             },
 
             saveEntry: (deptId, workOrder) => {
-                const form = document.getElementById('deptEntryForm');
-                const formData = new FormData(form);
-                const data = {};
-                formData.forEach((v, k) => data[k] = v);
-                if (workOrder) data['Work Order'] = workOrder;
-                
-                if (!data['Work Order']) {
-                    UI.showToast('Work Order is required', 'danger');
-                    return;
-                }
-
-                const deptData = APP_DATA.departmentData[deptId] || [];
-                const isNew = workOrder === null;
-                data.Department = CONFIG.DEPARTMENTS.find(d => d.id === deptId).name;
-                
-                if (isNew) {
-                    data.Department = CONFIG.DEPARTMENTS.find(d => d.id === deptId).name;
-                    data.Timestamp = new Date().toISOString();
-                    deptData.unshift(data);
-                    UI.showToast('Entry created successfully', 'success');
-                } else {
-                    const idx = deptData.findIndex(e => e['Work Order'] === workOrder);
-                    if (idx >= 0) {
-                        data.Timestamp = new Date().toISOString();
-                        deptData[idx] = data;
-                        UI.showToast('Entry updated successfully', 'success');
-                    }
-                }
-                
-                if (data.Timestamp) SheetSync.save('saveEntry', [data]);
+                const M = DepartmentModule, data = {};
+                new FormData(document.getElementById('deptEntryForm')).forEach((v, k) => data[k] = v);
+                const wo = String(workOrder || '').trim();
+                if (!wo) return UI.showToast('Work Order is required', 'danger');
+                const e = { ...M.makeEntry(deptId, wo, data.Status || 'pending'), 'Entry Date': data['Entry Date'] || M.today(), 'Entry User': data['Entry User'] || State.currentUser?.name || 'User', Remarks: data.Remarks || '' };
                 UI.closeModal('deptEntryModal');
-                DepartmentModule.init(deptId);
+                M.store(deptId, [e]);
             },
 
             openDetailModal: (workOrder) => {
@@ -3499,13 +3540,17 @@
 
             exportExcel: (deptId) => {
                 const dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId);
-                const source = DepartmentModule.filteredData.length ? DepartmentModule.filteredData : (APP_DATA.departmentData[deptId] || []);
-                const ws = XLSX.utils.json_to_sheet(source.map(d => ({
-                    'Work Order': d['Work Order'],
-                    'Status': d.Status,
-                    'Entry Date': d['Entry Date'],
-                    'Entry User': d['Entry User'],
-                    'Remarks': d.Remarks || ''
+                const rows = DepartmentModule.filteredData.length ? DepartmentModule.filteredData : DepartmentModule.rows(deptId);
+                const ws = XLSX.utils.json_to_sheet(rows.map(r => ({
+                    'Work Order': r.wo,
+                    'Customer': r.order.Customer || '',
+                    'Style': r.order.Style || '',
+                    'Color': r.order.Color || '',
+                    'Pcs': r.order.Pcs ?? '',
+                    'Status': r.status,
+                    'Entry Date': r.entry?.['Entry Date'] || '',
+                    'Entry User': r.entry?.['Entry User'] || '',
+                    'Remarks': r.entry?.Remarks || ''
                 })));
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, dept.name.substring(0, 31));
@@ -4001,8 +4046,8 @@
                 if (fn) obj[n] = (...a) => Perm.level(pageOf(a[0])) === 'e' ? fn.apply(obj, a) : UI.showToast('Aap ko editing ki ijazat nahi', 'danger');
             });
         }
-        guard(OrderDetails, ['openAddModal', 'openEditModal', 'saveOrder', 'handleFileUpload', 'confirmImport'], () => 'order-details');
-        guard(DepartmentModule, ['openEntryModal', 'saveEntry', 'triggerImport', 'confirmImport'], id => id);
+        guard(OrderDetails, ['openAddModal', 'openEditModal', 'saveOrder', 'handleFileUpload', 'confirmImport', 'deleteOrder', 'deleteAll'], () => 'order-details');
+        guard(DepartmentModule, ['openEntryModal', 'saveEntry', 'triggerImport', 'confirmImport', 'quickSet', 'bulkSet'], id => id);
 
         const Users = {
             shared: false,   // true = users Google Sheet (Apps Script) mein save hain
@@ -4164,8 +4209,7 @@
             UI.navigate('dashboard');
             
             // Update EMB/HTL badges
-            document.getElementById('embBadge').textContent = APP_DATA.kpis.embRequired;
-            document.getElementById('htlBadge').textContent = APP_DATA.kpis.htlRequired;
+            DepartmentModule.updateBadges();
             
             console.log('%c Mahr Textiles Sublimation PSR ERP ', 'background: #1B4D3E; color: white; font-size: 14px; padding: 4px 8px; border-radius: 4px;');
         }
