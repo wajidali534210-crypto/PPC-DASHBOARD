@@ -1484,22 +1484,6 @@
         .alert-warning { background: var(--warning-light); color: var(--warning); border: 1px solid var(--warning); }
         .alert-danger { background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger); }
 
-        /* Demo Data Notice */
-        .demo-notice {
-            background: var(--warning-light);
-            border: 1px solid var(--warning);
-            border-radius: var(--border-radius);
-            padding: 12px 16px;
-            margin-bottom: 20px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-size: var(--text-sm);
-            color: var(--warning);
-        }
-
-        .demo-notice i { font-size: 1.25rem; flex-shrink: 0; }
-
         /* Loading */
         .loading-overlay {
             position: absolute;
@@ -1755,30 +1739,10 @@
                     <div class="dropdown" id="notificationDropdown">
                         <button class="nav-icon-btn" id="notificationBtn" aria-label="Notifications">
                             <i class="bi bi-bell"></i>
-                            <span class="badge" id="notificationCount">3</span>
+                            <span class="badge" id="notificationCount">0</span>
                         </button>
                         <div class="dropdown-menu" id="notificationMenu">
-                            <div class="dropdown-item">
-                                <i class="bi bi-exclamation-triangle text-warning"></i>
-                                <div>
-                                    <div class="fw-medium">5 Orders Overdue</div>
-                                    <small class="text-muted">Cutting department</small>
-                                </div>
-                            </div>
-                            <div class="dropdown-item">
-                                <i class="bi bi-clock text-info"></i>
-                                <div>
-                                    <div class="fw-medium">CAD Approval Pending</div>
-                                    <small class="text-muted">WO-2024-0156, WO-2024-0157</small>
-                                </div>
-                            </div>
-                            <div class="dropdown-item">
-                                <i class="bi bi-check-circle text-success"></i>
-                                <div>
-                                    <div class="fw-medium">Dispatch Completed</div>
-                                    <small class="text-muted">WO-2024-0142 shipped</small>
-                                </div>
-                            </div>
+                            <div id="notificationList"></div>
                             <div class="dropdown-divider"></div>
                             <a href="#" class="dropdown-item text-center text-primary">View All Notifications</a>
                         </div>
@@ -1861,132 +1825,17 @@
                 { value: 'onhold', label: 'On Hold', class: 'status-onhold' },
                 { value: 'na', label: 'N/A', class: 'status-na' }
             ],
-            PAGINATION: { pageSize: 15 },
-            API: {
-                BASE_URL: '/api',
-                ENDPOINTS: {
-                    ORDERS: '/orders',
-                    DEPARTMENTS: '/departments',
-                    USERS: '/users',
-                    REPORTS: '/reports',
-                    UPLOAD: '/upload'
-                }
-            }
+            PAGINATION: { pageSize: 15 }
         };
 
         // ========================================
-        // DEMONSTRATION DATA GENERATION
+        // LIVE DATA STORE (Google Sheet se load hota hai)
         // ========================================
-        const DEMO_DATA = (() => {
-            const customers = ['H&M', 'Zara', 'Uniqlo', 'Gap', 'Next', 'M&S', 'Primark', 'C&A', 'Esprit', 'Tommy Hilfiger'];
-            const divisions = ['Sublimation', 'Digital Print', 'Screen Print', 'Embroidery'];
-            const orderTypes = ['Bulk', 'Sample', 'Reorder', 'Development'];
-            const orderKinds = ['Export', 'Domestic', 'Inter-company'];
-            const fabrics = ['Polyester 100%', 'Poly/Cotton 65/35', 'Poly/Viscose 80/20', 'Nylon Spandex', 'Polyester Spandex'];
-            const colors = ['Navy', 'Black', 'White', 'Red', 'Royal Blue', 'Forest Green', 'Charcoal', 'Burgundy', 'Mustard', 'Teal'];
-            const patterns = ['FLR-001', 'FLR-002', 'GEO-001', 'STR-001', 'ABST-001', 'ANI-001', 'CAMO-001', 'TIE-001'];
-            const styles = ['T-Shirt', 'Polo', 'Hoodie', 'Leggings', 'Dress', 'Shorts', 'Jacket', 'Skirt', 'Top', 'Shirt'];
-            const subCategories = ['Activewear', 'Casual', 'Formal', 'Kids', 'Plus Size', 'Maternity'];
-            const statuses = ['pending', 'inprogress', 'completed', 'onhold', 'na'];
-
-            function randomDate(start, end) {
-                return new Date(start.getTime() + Math.random() * (end.getTime() - start.getTime()));
-            }
-
-            function formatDate(date) {
-                return date.toISOString().split('T')[0];
-            }
-
-            function generateWorkOrder(index) {
-                const baseDate = randomDate(new Date('2024-01-01'), new Date('2024-12-31'));
-                const xFactoryDate = new Date(baseDate);
-                xFactoryDate.setDate(xFactoryDate.getDate() + 30 + Math.floor(Math.random() * 60));
-                
-                const hasEmbroidery = Math.random() > 0.6;
-                const hasStickers = Math.random() > 0.7;
-                
-                return {
-                    'Orderrcvdate': formatDate(randomDate(new Date('2023-12-01'), baseDate)),
-                    'Mrp Date': formatDate(randomDate(new Date(baseDate), new Date(baseDate.getTime() + 7*24*60*60*1000))),
-                    'Posted Status': Math.random() > 0.3 ? 'Posted' : 'Draft',
-                    'Posted Date': Math.random() > 0.3 ? formatDate(randomDate(baseDate, new Date(baseDate.getTime() + 3*24*60*60*1000))) : '',
-                    'Order Kind': orderKinds[Math.floor(Math.random() * orderKinds.length)],
-                    'Division': divisions[Math.floor(Math.random() * divisions.length)],
-                    'Order Type': orderTypes[Math.floor(Math.random() * orderTypes.length)],
-                    'Customer': customers[Math.floor(Math.random() * customers.length)],
-                    'Work Order': `WO-2024-${String(index + 1000).padStart(4, '0')}`,
-                    'Cust Job Id': `CJ-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`,
-                    'Pattern Code': patterns[Math.floor(Math.random() * patterns.length)],
-                    'Style': styles[Math.floor(Math.random() * styles.length)],
-                    'Sub Categoryname': subCategories[Math.floor(Math.random() * subCategories.length)],
-                    'Color': colors[Math.floor(Math.random() * colors.length)],
-                    'Fabric': fabrics[Math.floor(Math.random() * fabrics.length)],
-                    'Trim Fabric': Math.random() > 0.5 ? fabrics[Math.floor(Math.random() * fabrics.length)] : '',
-                    'Main Weight': Math.floor(Math.random() * 200) + 100,
-                    'Trim Weight': Math.floor(Math.random() * 50),
-                    'Pcs': Math.floor(Math.random() * 5000) + 500,
-                    'No Of Embroidery': hasEmbroidery ? Math.floor(Math.random() * 5) + 1 : 0,
-                    'No Of Stickers': hasStickers ? Math.floor(Math.random() * 3) + 1 : 0,
-                    'Knitted Parts': Math.floor(Math.random() * 10) + 1,
-                    'X Factory Date': formatDate(xFactoryDate)
-                };
-            }
-
-            function generateDepartmentEntry(workOrder, department, index) {
-                const status = statuses[Math.floor(Math.random() * statuses.length)];
-                const entryDate = new Date(workOrder['Orderrcvdate']);
-                entryDate.setDate(entryDate.getDate() + index * 2 + Math.floor(Math.random() * 5));
-                
-                return {
-                    'Work Order': workOrder['Work Order'],
-                    'Department': department.name,
-                    'Status': status,
-                    'Entry Date': formatDate(entryDate),
-                    'Entry User': `User${Math.floor(Math.random() * 10) + 1}`,
-                    'Remarks': status === 'completed' ? 'Completed successfully' : 
-                              status === 'inprogress' ? 'Work in progress' :
-                              status === 'onhold' ? 'Waiting for approval' : 'Pending start',
-                    'Timestamp': entryDate.toISOString()
-                };
-            }
-
-            // Generate orders
-            const orders = Array.from({ length: 50 }, (_, i) => generateWorkOrder(i));
-            
-            // Generate department data
-            const departmentData = {};
-            CONFIG.DEPARTMENTS.forEach(dept => {
-                departmentData[dept.id] = orders
-                    .filter(o => {
-                        if (dept.filter) {
-                            const val = parseInt(o[dept.filter.field]) || 0;
-                            if (dept.filter.operator === '>') return val > dept.filter.value;
-                        }
-                        return true;
-                    })
-                    .map((o, i) => generateDepartmentEntry(o, dept, i));
-            });
-
-            // Generate KPI data
-            const kpis = {
-                totalOrders: orders.length,
-                totalPcs: orders.reduce((sum, o) => sum + o.Pcs, 0),
-                pendingOrders: orders.filter(o => o['Posted Status'] === 'Draft').length,
-                inProgress: orders.filter(o => {
-                    const deptStatuses = Object.values(departmentData).flat().filter(d => d['Work Order'] === o['Work Order']);
-                    return deptStatuses.some(s => s.Status === 'inprogress');
-                }).length,
-                completedOrders: orders.filter(o => {
-                    const deptStatuses = Object.values(departmentData).flat().filter(d => d['Work Order'] === o['Work Order']);
-                    return deptStatuses.every(s => s.Status === 'completed' || s.Status === 'na');
-                }).length,
-                overdueOrders: orders.filter(o => new Date(o['X Factory Date']) < new Date()).length,
-                embRequired: orders.filter(o => o['No Of Embroidery'] > 0).length,
-                htlRequired: orders.filter(o => o['No Of Stickers'] > 0).length
-            };
-
-            return { orders, departmentData, kpis };
-        })();
+        const APP_DATA = {
+            orders: [],
+            departmentData: Object.fromEntries(CONFIG.DEPARTMENTS.map(d => [d.id, []])),
+            kpis: { totalOrders: 0, totalPcs: 0, pendingOrders: 0, inProgress: 0, completedOrders: 0, overdueOrders: 0, embRequired: 0, htlRequired: 0 }
+        };
 
         // ========================================
         // STATE MANAGEMENT
@@ -2000,11 +1849,7 @@
             pagination: { page: 1, pageSize: CONFIG.PAGINATION.pageSize },
             selectedWorkOrder: null,
             modalStack: [],
-            notifications: [
-                { id: 1, type: 'warning', title: '5 Orders Overdue', message: 'Cutting department', time: '10 min ago', read: false },
-                { id: 2, type: 'info', title: 'CAD Approval Pending', message: 'WO-2024-0156, WO-2024-0157', time: '1 hour ago', read: false },
-                { id: 3, type: 'success', title: 'Dispatch Completed', message: 'WO-2024-0142 shipped', time: '2 hours ago', read: false }
-            ],
+            notifications: [],
             theme: 'light'
         };
 
@@ -2063,45 +1908,6 @@
                 return data.slice(start, start + pageSize);
             },
             getTotalPages: (data, pageSize) => Math.ceil(data.length / pageSize)
-        };
-
-        // ========================================
-        // API SERVICE LAYER (Placeholder for Google Apps Script)
-        // ========================================
-        const ApiService = {
-            async request(endpoint, options = {}) {
-                console.log(`[API] ${options.method || 'GET'} ${CONFIG.API.BASE_URL}${endpoint}`, options);
-                
-                // Simulate network delay
-                await new Promise(resolve => setTimeout(resolve, 300 + Math.random() * 500));
-                
-                // Return mock responses based on endpoint
-                if (endpoint === CONFIG.API.ENDPOINTS.ORDERS) {
-                    return { success: true, data: DEMO_DATA.orders };
-                }
-                
-                return { success: true, data: [] };
-            },
-
-            async getOrders() { return this.request(CONFIG.API.ENDPOINTS.ORDERS); },
-            async getOrder(workOrder) { return this.request(`${CONFIG.API.ENDPOINTS.ORDERS}/${workOrder}`); },
-            async createOrder(data) { return this.request(CONFIG.API.ENDPOINTS.ORDERS, { method: 'POST', body: data }); },
-            async updateOrder(workOrder, data) { return this.request(`${CONFIG.API.ENDPOINTS.ORDERS}/${workOrder}`, { method: 'PUT', body: data }); },
-            async deleteOrder(workOrder) { return this.request(`${CONFIG.API.ENDPOINTS.ORDERS}/${workOrder}`, { method: 'DELETE' }); },
-            
-            async getDepartmentData(department) { 
-                return { success: true, data: DEMO_DATA.departmentData[department] || [] };
-            },
-            async createDepartmentEntry(department, data) { 
-                return this.request(`${CONFIG.API.ENDPOINTS.DEPARTMENTS}/${department}/entries`, { method: 'POST', body: data });
-            },
-            async updateDepartmentEntry(department, id, data) { 
-                return this.request(`${CONFIG.API.ENDPOINTS.DEPARTMENTS}/${department}/entries/${id}`, { method: 'PUT', body: data });
-            },
-
-            async getUsers() { return this.request(CONFIG.API.ENDPOINTS.USERS); },
-            async getReports(params) { return this.request(CONFIG.API.ENDPOINTS.REPORTS, { method: 'POST', body: params }); },
-            async uploadExcel(file) { return this.request(CONFIG.API.ENDPOINTS.UPLOAD, { method: 'POST', body: file }); }
         };
 
         // ========================================
@@ -2307,13 +2113,13 @@
                 </div>
             `,
 
-            // Demo Notice
-            demoNotice: () => `
-                <div class="demo-notice">
-                    <i class="bi bi-flask"></i>
+            // Google Sheet connect na ho to sirf warning dikhao
+            sheetNotice: () => SheetSync.on ? '' : `
+                <div class="alert alert-danger" style="margin-bottom: 20px;">
+                    <i class="bi bi-exclamation-triangle"></i>
                     <div>
-                        <strong>Demo Mode Active</strong> - This frontend uses simulated data for demonstration purposes. 
-                        All data will be replaced when connected to Google Sheets backend.
+                        <strong>Google Sheet connect nahi hai</strong> - SHEET_URL khali hai, is liye data load ya save nahi hoga.
+                        Apps Script ka /exec wala link file ke upar SHEET_URL mein paste karein.
                     </div>
                 </div>
             `
@@ -2485,11 +2291,11 @@
                 const content = document.getElementById('pageContent');
                 const renderer = PAGES[page]?.render;
                 if (renderer) {
-                    content.innerHTML = Components.demoNotice() + renderer();
+                    content.innerHTML = Components.sheetNotice() + renderer();
                     // Initialize page-specific functionality
                     PAGES[page]?.init?.();
                 } else {
-                    content.innerHTML = Components.demoNotice() + '<div class="empty-state"><i class="bi bi-construction"></i><div class="empty-state-title">Page Under Construction</div><div class="empty-state-text">This module is being developed</div></div>';
+                    content.innerHTML = Components.sheetNotice() + '<div class="empty-state"><i class="bi bi-construction"></i><div class="empty-state-title">Page Under Construction</div><div class="empty-state-text">This module is being developed</div></div>';
                 }
             },
 
@@ -2549,6 +2355,15 @@
             },
 
             updateNotificationBadge: () => {
+                const list = document.getElementById('notificationList');
+                if (list) list.innerHTML = State.notifications.length ? State.notifications.map(n => `
+                    <div class="dropdown-item">
+                        <i class="bi ${n.type === 'warning' ? 'bi-exclamation-triangle text-warning' : 'bi-info-circle text-info'}"></i>
+                        <div>
+                            <div class="fw-medium">${Utils.escapeHtml(n.title)}</div>
+                            <small class="text-muted">${Utils.escapeHtml(n.message)}</small>
+                        </div>
+                    </div>`).join('') : '<div class="dropdown-item"><small class="text-muted">Koi notification nahi</small></div>';
                 const count = State.notifications.filter(n => !n.read).length;
                 document.getElementById('notificationCount').textContent = count;
                 document.getElementById('notificationCount').style.display = count > 0 ? 'flex' : 'none';
@@ -2612,7 +2427,7 @@
                 title: 'Dashboard',
                 subtitle: 'Sublimation Production Status Overview',
                 render: () => {
-                    const k = DEMO_DATA.kpis;
+                    const k = APP_DATA.kpis;
                     return `
                         <!-- KPI Cards -->
                         <div class="row g-3 mb-4">
@@ -2824,8 +2639,8 @@
             },
 
             populateFilters: () => {
-                const customers = [...new Set(DEMO_DATA.orders.map(o => o.Customer))].sort();
-                const divisions = [...new Set(DEMO_DATA.orders.map(o => o.Division))].sort();
+                const customers = [...new Set(APP_DATA.orders.map(o => o.Customer))].sort();
+                const divisions = [...new Set(APP_DATA.orders.map(o => o.Division))].sort();
                 
                 document.getElementById('filterCustomer').innerHTML = '<option value="">All Customers</option>' + 
                     customers.map(c => `<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('');
@@ -2930,22 +2745,22 @@
                     if (sel.value) mapping[sel.dataset.target] = sel.value;
                 });
                 
-                // Process import (demo)
+                // Process import
                 let imported = 0, duplicates = 0, errors = 0;
                 OrderDetails.importData.forEach(row => {
                     const workOrder = row[mapping['Work Order']];
                     if (!workOrder) { errors++; return; }
-                    if (DEMO_DATA.orders.some(o => o['Work Order'] === workOrder)) { duplicates++; return; }
+                    if (APP_DATA.orders.some(o => o['Work Order'] === workOrder)) { duplicates++; return; }
                     
                     const newOrder = {};
                     CONFIG.ORDER_FIELDS.forEach(field => {
                         newOrder[field] = row[mapping[field]] || '';
                     });
-                    DEMO_DATA.orders.push(SheetSync.fix(newOrder));
+                    APP_DATA.orders.push(SheetSync.fix(newOrder));
                     imported++;
                 });
                 
-                if (imported) SheetSync.save('saveOrders', DEMO_DATA.orders.slice(-imported));
+                if (imported) SheetSync.save('saveOrders', APP_DATA.orders.slice(-imported));
                 UI.showToast(`Import completed: ${imported} added, ${duplicates} duplicates skipped, ${errors} errors`, imported > 0 ? 'success' : 'warning');
                 UI.closeModal('importPreview');
                 OrderDetails.applyFilters();
@@ -2962,7 +2777,7 @@
                 const division = document.getElementById('filterDivision').value;
                 const dateFrom = document.getElementById('filterDateFrom').value;
                 
-                let data = DEMO_DATA.orders;
+                let data = APP_DATA.orders;
                 
                 if (OrderDetails.searchQuery) {
                     data = data.filter(o => 
@@ -3052,7 +2867,7 @@
             openAddModal: () => OrderDetails.openEditModal(null),
 
             openEditModal: (workOrder) => {
-                const order = workOrder ? DEMO_DATA.orders.find(o => o['Work Order'] === workOrder) : {};
+                const order = workOrder ? APP_DATA.orders.find(o => o['Work Order'] === workOrder) : {};
                 const isNew = !workOrder;
                 
                 let fieldsHtml = '';
@@ -3091,15 +2906,15 @@
                 }
 
                 if (workOrder === 'new') {
-                    if (DEMO_DATA.orders.some(o => o['Work Order'] === data['Work Order'])) {
+                    if (APP_DATA.orders.some(o => o['Work Order'] === data['Work Order'])) {
                         UI.showToast('Work Order already exists', 'danger');
                         return;
                     }
-                    DEMO_DATA.orders.unshift(data);
+                    APP_DATA.orders.unshift(data);
                     UI.showToast('Work Order created successfully', 'success');
                 } else {
-                    const idx = DEMO_DATA.orders.findIndex(o => o['Work Order'] === workOrder);
-                    if (idx >= 0) DEMO_DATA.orders[idx] = data;
+                    const idx = APP_DATA.orders.findIndex(o => o['Work Order'] === workOrder);
+                    if (idx >= 0) APP_DATA.orders[idx] = data;
                     UI.showToast('Work Order updated successfully', 'success');
                 }
                 
@@ -3109,7 +2924,7 @@
             },
 
             openDetailModal: (workOrder) => {
-                const order = DEMO_DATA.orders.find(o => o['Work Order'] === workOrder);
+                const order = APP_DATA.orders.find(o => o['Work Order'] === workOrder);
                 if (!order) return;
 
                 State.selectedWorkOrder = workOrder;
@@ -3132,7 +2947,7 @@
                 // Get timeline data
                 const timelineData = [];
                 CONFIG.DEPARTMENTS.forEach(dept => {
-                    const entries = (DEMO_DATA.departmentData[dept.id] || []).filter(e => e['Work Order'] === workOrder);
+                    const entries = (APP_DATA.departmentData[dept.id] || []).filter(e => e['Work Order'] === workOrder);
                     entries.forEach(e => timelineData.push({ ...e, Department: dept.name }));
                 });
                 timelineData.sort((a, b) => new Date(a.Timestamp) - new Date(b.Timestamp));
@@ -3186,13 +3001,13 @@
 
             render: (deptId) => {
                 const dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId);
-                const data = DEMO_DATA.departmentData[deptId] || [];
+                const data = APP_DATA.departmentData[deptId] || [];
                 const stats = {
                     total: data.length,
                     pending: data.filter(d => d.Status === 'pending').length,
                     inProgress: data.filter(d => d.Status === 'inprogress').length,
                     completed: data.filter(d => d.Status === 'completed').length,
-                    overdue: data.filter(d => d.Status === 'pending' && new Date() > new Date('2024-12-31')).length // demo
+                    overdue: data.filter(d => d.Status !== 'completed' && d.Status !== 'na' && new Date(APP_DATA.orders.find(o => o['Work Order'] === d['Work Order'])?.['X Factory Date']) < new Date()).length
                 };
 
                 return `
@@ -3244,9 +3059,9 @@
             },
 
             populateFilters: (deptId) => {
-                const data = DEMO_DATA.departmentData[deptId] || [];
+                const data = APP_DATA.departmentData[deptId] || [];
                 const workOrders = data.map(d => d['Work Order']);
-                const orders = DEMO_DATA.orders.filter(o => workOrders.includes(o['Work Order']));
+                const orders = APP_DATA.orders.filter(o => workOrders.includes(o['Work Order']));
                 const customers = [...new Set(orders.map(o => o.Customer))].sort();
                 
                 const sel = document.getElementById('deptFilterCustomer');
@@ -3273,11 +3088,11 @@
                 const dateTo = document.getElementById('deptFilterDateTo')?.value || '';
                 const search = DepartmentModule.searchQuery || '';
                 
-                let data = DEMO_DATA.departmentData[deptId] || [];
+                let data = APP_DATA.departmentData[deptId] || [];
                 
                 // Join with order data for customer filtering
                 const workOrderMap = {};
-                DEMO_DATA.orders.forEach(o => workOrderMap[o['Work Order']] = o);
+                APP_DATA.orders.forEach(o => workOrderMap[o['Work Order']] = o);
                 
                 data = data.filter(d => {
                     const order = workOrderMap[d['Work Order']];
@@ -3316,19 +3131,19 @@
                 const columns = [
                     { field: 'Work Order', label: 'Work Order' },
                     { field: 'Customer', label: 'Customer', render: (v, row) => {
-                        const order = DEMO_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
+                        const order = APP_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
                         return order?.Customer || '-';
                     }},
                     { field: 'Style', label: 'Style', render: (v, row) => {
-                        const order = DEMO_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
+                        const order = APP_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
                         return order?.Style || '-';
                     }},
                     { field: 'Color', label: 'Color', render: (v, row) => {
-                        const order = DEMO_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
+                        const order = APP_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
                         return order?.Color || '-';
                     }},
                     { field: 'Pcs', label: 'Pcs', render: (v, row) => {
-                        const order = DEMO_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
+                        const order = APP_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
                         return order ? Utils.formatNumber(order.Pcs) : '-';
                     }},
                     { field: 'Status', label: 'Status', render: v => Utils.getStatusBadge(v) },
@@ -3385,12 +3200,12 @@
                 let order = null;
                 
                 if (!isNew) {
-                    const data = DEMO_DATA.departmentData[deptId] || [];
+                    const data = APP_DATA.departmentData[deptId] || [];
                     const entry = data.find(e => e['Work Order'] === workOrder);
                     if (entry) order = entry;
                 } else {
                     // Pre-fill with order data if available
-                    const orderData = DEMO_DATA.orders.find(o => o['Work Order'] === workOrder);
+                    const orderData = APP_DATA.orders.find(o => o['Work Order'] === workOrder);
                     if (orderData) {
                         order = { 'Work Order': workOrder };
                     }
@@ -3431,7 +3246,7 @@
                     return;
                 }
 
-                const deptData = DEMO_DATA.departmentData[deptId] || [];
+                const deptData = APP_DATA.departmentData[deptId] || [];
                 const isNew = workOrder === null;
                 data.Department = CONFIG.DEPARTMENTS.find(d => d.id === deptId).name;
                 
@@ -3472,8 +3287,8 @@
             },
 
             populateFilters: () => {
-                const customers = [...new Set(DEMO_DATA.orders.map(o => o.Customer))].sort();
-                const styles = [...new Set(DEMO_DATA.orders.map(o => o.Style))].sort();
+                const customers = [...new Set(APP_DATA.orders.map(o => o.Customer))].sort();
+                const styles = [...new Set(APP_DATA.orders.map(o => o.Style))].sort();
                 
                 document.getElementById('psrFilterCustomer').innerHTML = '<option value="">All Customers</option>' + customers.map(c => `<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('');
                 document.getElementById('psrFilterStyle').innerHTML = '<option value="">All Styles</option>' + styles.map(s => `<option value="${Utils.escapeHtml(s)}">${Utils.escapeHtml(s)}</option>`).join('');
@@ -3491,7 +3306,7 @@
                 const dateTo = document.getElementById('psrFilterDateTo').value;
                 const search = PSRReport.searchQuery || '';
                 
-                let data = DEMO_DATA.orders;
+                let data = APP_DATA.orders;
                 
                 if (search) {
                     data = data.filter(o => 
@@ -3509,7 +3324,7 @@
                 PSRReport.filteredData = data.map(order => {
                     const timeline = [];
                     CONFIG.DEPARTMENTS.forEach(dept => {
-                        const entries = (DEMO_DATA.departmentData[dept.id] || []).filter(e => e['Work Order'] === order['Work Order']);
+                        const entries = (APP_DATA.departmentData[dept.id] || []).filter(e => e['Work Order'] === order['Work Order']);
                         if (entries.length > 0) {
                             const latest = entries.sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp))[0];
                             timeline[dept.id] = latest.Status;
@@ -3550,7 +3365,7 @@
                     // Latest remarks
                     let latestRemarks = '-';
                     for (const stage of [...stages].reverse()) {
-                        const entries = (DEMO_DATA.departmentData[stage] || []).filter(e => e['Work Order'] === order['Work Order']);
+                        const entries = (APP_DATA.departmentData[stage] || []).filter(e => e['Work Order'] === order['Work Order']);
                         if (entries.length > 0 && entries[0].Remarks) {
                             latestRemarks = entries[0].Remarks;
                             break;
@@ -3644,7 +3459,7 @@
         // DASHBOARD HELPER FUNCTIONS
         // ========================================
         function renderUpcomingShipments() {
-            const upcoming = DEMO_DATA.orders
+            const upcoming = APP_DATA.orders
                 .filter(o => new Date(o['X Factory Date']) >= new Date())
                 .sort((a, b) => new Date(a['X Factory Date']) - new Date(b['X Factory Date']))
                 .slice(0, 10);
@@ -3673,7 +3488,7 @@
 
         function renderRecentActivity() {
             const activities = [];
-            Object.entries(DEMO_DATA.departmentData).forEach(([deptId, entries]) => {
+            Object.entries(APP_DATA.departmentData).forEach(([deptId, entries]) => {
                 entries.slice(0, 3).forEach(e => {
                     activities.push({
                         dept: CONFIG.DEPARTMENTS.find(d => d.id === deptId)?.name || deptId,
@@ -3710,7 +3525,7 @@
         }
 
         function renderCriticalOrders() {
-            const critical = DEMO_DATA.orders
+            const critical = APP_DATA.orders
                 .filter(o => new Date(o['X Factory Date']) < new Date(Date.now() + 7*24*60*60*1000))
                 .slice(0, 10);
             
@@ -3740,7 +3555,7 @@
 
         function renderLatestUpdates() {
             const updates = [];
-            Object.entries(DEMO_DATA.departmentData).forEach(([deptId, entries]) => {
+            Object.entries(APP_DATA.departmentData).forEach(([deptId, entries]) => {
                 entries.slice(0, 2).forEach(e => {
                     updates.push({
                         dept: CONFIG.DEPARTMENTS.find(d => d.id === deptId)?.name || deptId,
@@ -3779,9 +3594,9 @@
             if (deptCtx) {
                 const deptData = {
                     labels: CONFIG.DEPARTMENTS.map(d => d.name),
-                    pending: CONFIG.DEPARTMENTS.map(d => (DEMO_DATA.departmentData[d.id] || []).filter(e => e.Status === 'pending').length),
-                    inProgress: CONFIG.DEPARTMENTS.map(d => (DEMO_DATA.departmentData[d.id] || []).filter(e => e.Status === 'inprogress').length),
-                    completed: CONFIG.DEPARTMENTS.map(d => (DEMO_DATA.departmentData[d.id] || []).filter(e => e.Status === 'completed').length)
+                    pending: CONFIG.DEPARTMENTS.map(d => (APP_DATA.departmentData[d.id] || []).filter(e => e.Status === 'pending').length),
+                    inProgress: CONFIG.DEPARTMENTS.map(d => (APP_DATA.departmentData[d.id] || []).filter(e => e.Status === 'inprogress').length),
+                    completed: CONFIG.DEPARTMENTS.map(d => (APP_DATA.departmentData[d.id] || []).filter(e => e.Status === 'completed').length)
                 };
                 Charts.instances.deptChart = Charts.initDepartmentChart(deptCtx, deptData);
             }
@@ -3789,13 +3604,13 @@
             // Progress Chart
             const progressCtx = document.getElementById('progressChart')?.getContext('2d');
             if (progressCtx) {
-                const completed = DEMO_DATA.orders.filter(o => {
-                    const statuses = Object.values(DEMO_DATA.departmentData).flat().filter(d => d['Work Order'] === o['Work Order']);
+                const completed = APP_DATA.orders.filter(o => {
+                    const statuses = Object.values(APP_DATA.departmentData).flat().filter(d => d['Work Order'] === o['Work Order']);
                     return statuses.length && statuses.every(s => s.Status === 'completed' || s.Status === 'na');
                 }).length;
-                const inProgress = DEMO_DATA.kpis.inProgress;
-                const pending = DEMO_DATA.kpis.pendingOrders;
-                const overdue = DEMO_DATA.kpis.overdueOrders;
+                const inProgress = APP_DATA.kpis.inProgress;
+                const pending = APP_DATA.kpis.pendingOrders;
+                const overdue = APP_DATA.kpis.overdueOrders;
                 
                 Charts.instances.progressChart = Charts.initProgressChart(progressCtx, [completed, inProgress, pending, overdue]);
             }
@@ -3876,7 +3691,7 @@
                 return o;
             },
             recalc() {
-                const o = DEMO_DATA.orders, k = DEMO_DATA.kpis, all = Object.values(DEMO_DATA.departmentData).flat();
+                const o = APP_DATA.orders, k = APP_DATA.kpis, all = Object.values(APP_DATA.departmentData).flat();
                 const st = x => all.filter(d => d['Work Order'] === x['Work Order']);
                 k.totalOrders = o.length;
                 k.totalPcs = o.reduce((t, x) => t + x.Pcs, 0);
@@ -3886,6 +3701,9 @@
                 k.overdueOrders = o.filter(x => new Date(x['X Factory Date']) < new Date()).length;
                 k.embRequired = o.filter(x => x['No Of Embroidery'] > 0).length;
                 k.htlRequired = o.filter(x => x['No Of Stickers'] > 0).length;
+                const nt = `${k.overdueOrders} Orders Overdue`, was = State.notifications[0];
+                State.notifications = k.overdueOrders ? [{ type: 'warning', title: nt, message: 'X Factory Date guzar chuki hai', read: !!(was && was.title === nt && was.read) }] : [];
+                UI.updateNotificationBadge();
             },
             async call(action, data) {
                 const res = await fetch(SHEET_URL, { method: 'POST', body: JSON.stringify({ key: localStorage.getItem('mahrKey'), action, data }) });
@@ -3896,17 +3714,17 @@
             },
             async load() {
                 if (!this.on) return;
-                DEMO_DATA.orders.length = 0;
-                CONFIG.DEPARTMENTS.forEach(d => DEMO_DATA.departmentData[d.id] = []);
+                APP_DATA.orders.length = 0;
+                CONFIG.DEPARTMENTS.forEach(d => APP_DATA.departmentData[d.id] = []);
                 State.notifications.length = 0;
                 this.recalc();
                 if (!localStorage.getItem('mahrKey')) localStorage.setItem('mahrKey', prompt('Sheet password:') || '');
                 try {
                     const r = await this.call('load');
-                    DEMO_DATA.orders.push(...r.orders.map(this.fix));
+                    APP_DATA.orders.push(...r.orders.map(this.fix));
                     r.entries.forEach(e => {
                         const d = CONFIG.DEPARTMENTS.find(x => x.name === e.Department);
-                        if (d) DEMO_DATA.departmentData[d.id].push(e);
+                        if (d) APP_DATA.departmentData[d.id].push(e);
                     });
                     this.recalc();
                 } catch (e) { UI.showToast('Sheet load failed: ' + e.message, 'danger'); }
@@ -3933,12 +3751,10 @@
             UI.navigate('dashboard');
             
             // Update EMB/HTL badges
-            document.getElementById('embBadge').textContent = DEMO_DATA.kpis.embRequired;
-            document.getElementById('htlBadge').textContent = DEMO_DATA.kpis.htlRequired;
+            document.getElementById('embBadge').textContent = APP_DATA.kpis.embRequired;
+            document.getElementById('htlBadge').textContent = APP_DATA.kpis.htlRequired;
             
             console.log('%c Mahr Textiles Sublimation PSR ERP ', 'background: #1B4D3E; color: white; font-size: 14px; padding: 4px 8px; border-radius: 4px;');
-            console.log('%c Version 1.0.0 - Demo Mode ', 'background: #F57F17; color: white; font-size: 12px; padding: 2px 6px; border-radius: 4px;');
-            console.log('Frontend ready for Google Apps Script integration');
         }
 
         // Start the app when DOM is ready
@@ -3956,7 +3772,7 @@
         window.Charts = Charts;
         window.Utils = Utils;
         window.CONFIG = CONFIG;
-        window.DEMO_DATA = DEMO_DATA;
+        window.APP_DATA = APP_DATA;
         window.State = State;
     </script>
 </body>
