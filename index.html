@@ -1,0 +1,3963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mahr Textiles | Sublimation PSR ERP</title>
+    
+    <!-- External Libraries -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    
+    <style>
+        /* ========================================
+           CSS VARIABLES & DESIGN SYSTEM
+           ======================================== */
+        :root {
+            /* Brand Colors - Dark Green & White */
+            --primary: #1B4D3E;
+            --primary-light: #2D6B58;
+            --primary-dark: #0F2E24;
+            --primary-50: #E8F4F0;
+            --primary-100: #D1E8E0;
+            --primary-200: #A3D1C1;
+            --primary-600: #165C4A;
+            --primary-700: #114739;
+            
+            /* Neutral Colors */
+            --white: #FFFFFF;
+            --grey-50: #F8FAF9;
+            --grey-100: #F1F4F3;
+            --grey-200: #E2E8E6;
+            --grey-300: #C4D0CC;
+            --grey-400: #96A8A0;
+            --grey-500: #6E867D;
+            --grey-600: #526B60;
+            --grey-700: #3D4F47;
+            --grey-800: #2C3A34;
+            --grey-900: #1A2521;
+            
+            /* Semantic Colors */
+            --success: #1E7D32;
+            --success-light: #E8F5E9;
+            --warning: #F57F17;
+            --warning-light: #FFF8E1;
+            --danger: #C62828;
+            --danger-light: #FDEDEC;
+            --info: #0277BD;
+            --info-light: #E1F5FE;
+            
+            /* Status Colors */
+            --status-pending: #F57F17;
+            --status-inprogress: #0277BD;
+            --status-completed: #1E7D32;
+            --status-onhold: #6A1B9A;
+            --status-na: #757575;
+            --status-overdue: #C62828;
+            
+            /* Layout */
+            --sidebar-width: 280px;
+            --sidebar-collapsed: 72px;
+            --topnav-height: 64px;
+            --border-radius: 8px;
+            --border-radius-sm: 4px;
+            --border-radius-lg: 12px;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+            --shadow: 0 2px 8px rgba(0,0,0,0.06);
+            --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.1);
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            
+            /* Typography */
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --text-xs: 0.7rem;
+            --text-sm: 0.8125rem;
+            --text-base: 0.9375rem;
+            --text-lg: 1.0625rem;
+            --text-xl: 1.25rem;
+            --text-2xl: 1.5rem;
+            --text-3xl: 1.875rem;
+        }
+
+        /* Dark mode variables */
+        [data-theme="dark"] {
+            --white: #1A2521;
+            --grey-50: #1A2521;
+            --grey-100: #23302B;
+            --grey-200: #2C3A34;
+            --grey-300: #3D4F47;
+            --grey-400: #526B60;
+            --grey-500: #6E867D;
+            --grey-600: #96A8A0;
+            --grey-700: #C4D0CC;
+            --grey-800: #E2E8E6;
+            --grey-900: #F1F4F3;
+            --primary-50: #0F2E24;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.2);
+            --shadow: 0 2px 8px rgba(0,0,0,0.3);
+            --shadow-md: 0 4px 16px rgba(0,0,0,0.4);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.5);
+        }
+
+        /* ========================================
+           RESET & BASE STYLES
+           ======================================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            font-size: 14px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            font-size: var(--text-base);
+            line-height: 1.5;
+            color: var(--grey-900);
+            background: var(--grey-100);
+            overflow-x: hidden;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--grey-100); }
+        ::-webkit-scrollbar-thumb { background: var(--grey-300); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--grey-400); }
+
+        /* Focus */
+        :focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+
+        /* Selection */
+        ::selection { background: var(--primary-200); color: var(--primary-dark); }
+
+        /* ========================================
+           LAYOUT STRUCTURE
+           ======================================== */
+        .erp-app {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: var(--white);
+            border-right: 1px solid var(--grey-200);
+            display: flex;
+            flex-direction: column;
+            transition: var(--transition);
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed {
+            width: var(--sidebar-collapsed);
+        }
+
+        .sidebar-header {
+            height: var(--topnav-height);
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--grey-200);
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed .sidebar-brand-text,
+        .sidebar.collapsed .sidebar-brand-tagline {
+            opacity: 0;
+            width: 0;
+        }
+
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .brand-logo i {
+            font-size: 1.25rem;
+            color: var(--white);
+        }
+
+        .sidebar-brand-text {
+            font-weight: 700;
+            font-size: var(--text-lg);
+            color: var(--primary);
+            letter-spacing: -0.02em;
+            transition: var(--transition);
+        }
+
+        .sidebar-brand-tagline {
+            font-size: var(--text-xs);
+            color: var(--grey-500);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .sidebar-toggle {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: var(--grey-100);
+            border-radius: var(--border-radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--grey-600);
+            cursor: pointer;
+            transition: var(--transition);
+            flex-shrink: 0;
+        }
+
+        .sidebar-toggle:hover {
+            background: var(--grey-200);
+            color: var(--grey-800);
+        }
+
+        .sidebar.collapsed .sidebar-toggle i::before {
+            content: "\F104" !important; /* chevron-right */
+        }
+
+        /* Sidebar Navigation */
+        .sidebar-nav {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 8px;
+        }
+
+        .nav-section {
+            margin-bottom: 24px;
+        }
+
+        .nav-section-title {
+            font-size: var(--text-xs);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--grey-500);
+            padding: 0 12px 8px;
+            margin-bottom: 4px;
+            transition: var(--transition);
+        }
+
+        .sidebar.collapsed .nav-section-title {
+            opacity: 0;
+            height: 0;
+            padding: 0 12px;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: var(--border-radius);
+            color: var(--grey-600);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: var(--text-sm);
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+        }
+
+        .nav-item:hover {
+            background: var(--primary-50);
+            color: var(--primary);
+        }
+
+        .nav-item.active {
+            background: var(--primary);
+            color: var(--white);
+        }
+
+        .nav-item.active:hover {
+            background: var(--primary-light);
+            color: var(--white);
+        }
+
+        .nav-item i {
+            font-size: 1.125rem;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: var(--transition);
+        }
+
+        .nav-item .badge {
+            margin-left: auto;
+            font-size: var(--text-xs);
+            padding: 2px 6px;
+            border-radius: 10px;
+            background: var(--grey-200);
+            color: var(--grey-600);
+        }
+
+        .nav-item.active .badge {
+            background: rgba(255,255,255,0.2);
+            color: var(--white);
+        }
+
+        .sidebar.collapsed .nav-item {
+            justify-content: center;
+            padding: 10px;
+        }
+
+        .sidebar.collapsed .nav-item span,
+        .sidebar.collapsed .nav-item .badge {
+            display: none;
+        }
+
+        .sidebar.collapsed .nav-item i {
+            margin: 0;
+            font-size: 1.25rem;
+        }
+
+        .sidebar-footer {
+            padding: 16px;
+            border-top: 1px solid var(--grey-200);
+            flex-shrink: 0;
+        }
+
+        .sidebar-user {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px;
+            border-radius: var(--border-radius);
+            transition: var(--transition);
+        }
+
+        .sidebar-user:hover {
+            background: var(--grey-100);
+        }
+
+        .sidebar.collapsed .sidebar-user {
+            justify-content: center;
+        }
+
+        .sidebar.collapsed .sidebar-user-info {
+            display: none;
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--white);
+            font-weight: 600;
+            font-size: var(--text-sm);
+            flex-shrink: 0;
+        }
+
+        .user-info {
+            min-width: 0;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: var(--text-sm);
+            color: var(--grey-800);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-role {
+            font-size: var(--text-xs);
+            color: var(--grey-500);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: var(--transition);
+        }
+
+        .sidebar.collapsed ~ .main-content {
+            margin-left: var(--sidebar-collapsed);
+        }
+
+        /* Top Navigation */
+        .top-nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            height: var(--topnav-height);
+            background: var(--white);
+            border-bottom: 1px solid var(--grey-200);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            flex-shrink: 0;
+        }
+
+        .top-nav-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .mobile-menu-toggle {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: none;
+            border-radius: var(--border-radius);
+            color: var(--grey-600);
+            cursor: pointer;
+        }
+
+        .mobile-menu-toggle:hover {
+            background: var(--grey-100);
+            color: var(--grey-800);
+        }
+
+        .page-title {
+            font-size: var(--text-xl);
+            font-weight: 600;
+            color: var(--grey-900);
+            letter-spacing: -0.02em;
+        }
+
+        .page-subtitle {
+            font-size: var(--text-sm);
+            color: var(--grey-500);
+            margin-top: 2px;
+        }
+
+        .top-nav-center {
+            flex: 1;
+            max-width: 600px;
+            margin: 0 32px;
+        }
+
+        .global-search {
+            position: relative;
+            width: 100%;
+        }
+
+        .global-search-input {
+            width: 100%;
+            padding: 10px 16px 10px 44px;
+            border: 1px solid var(--grey-200);
+            border-radius: var(--border-radius-lg);
+            background: var(--grey-50);
+            font-size: var(--text-sm);
+            color: var(--grey-800);
+            transition: var(--transition);
+        }
+
+        .global-search-input:focus {
+            background: var(--white);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-50);
+        }
+
+        .global-search-input::placeholder {
+            color: var(--grey-400);
+        }
+
+        .global-search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--grey-400);
+            pointer-events: none;
+        }
+
+        .top-nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-icon-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: none;
+            border-radius: var(--border-radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--grey-600);
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .nav-icon-btn:hover {
+            background: var(--grey-100);
+            color: var(--grey-800);
+        }
+
+        .nav-icon-btn .badge {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            font-size: var(--text-xs);
+            padding: 2px 5px;
+            border-radius: 10px;
+            background: var(--danger);
+            color: var(--white);
+            font-weight: 600;
+            min-width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .datetime-display {
+            font-size: var(--text-sm);
+            font-family: var(--font-mono);
+            color: var(--grey-600);
+            background: var(--grey-100);
+            padding: 6px 12px;
+            border-radius: var(--border-radius);
+            font-weight: 500;
+        }
+
+        .user-menu-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 12px 6px 6px;
+            border: none;
+            background: var(--grey-100);
+            border-radius: var(--border-radius-lg);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .user-menu-btn:hover {
+            background: var(--grey-200);
+        }
+
+        .user-menu-btn .user-avatar {
+            width: 32px;
+            height: 32px;
+            font-size: var(--text-xs);
+        }
+
+        .user-menu-btn .user-name {
+            font-size: var(--text-sm);
+            font-weight: 500;
+        }
+
+        .user-menu-btn i:last-child {
+            font-size: var(--text-xs);
+            color: var(--grey-500);
+        }
+
+        /* Page Content */
+        .page-content {
+            flex: 1;
+            padding: 24px;
+            overflow-x: auto;
+        }
+
+        /* ========================================
+           COMPONENTS
+           ======================================== */
+
+        /* Cards */
+        .card {
+            background: var(--white);
+            border: 1px solid var(--grey-200);
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow);
+        }
+
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--grey-200);
+            background: var(--grey-50);
+            border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .card-title {
+            font-size: var(--text-lg);
+            font-weight: 600;
+            color: var(--grey-900);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-title i {
+            color: var(--primary);
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        .card-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--grey-200);
+            background: var(--grey-50);
+            border-radius: 0 0 var(--border-radius-lg) var(--border-radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        /* KPI Cards */
+        .kpi-card {
+            background: var(--white);
+            border: 1px solid var(--grey-200);
+            border-radius: var(--border-radius-lg);
+            padding: 20px;
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--primary);
+        }
+
+        .kpi-card.success::before { background: var(--success); }
+        .kpi-card.warning::before { background: var(--warning); }
+        .kpi-card.danger::before { background: var(--danger); }
+        .kpi-card.info::before { background: var(--info); }
+
+        .kpi-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .kpi-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .kpi-label {
+            font-size: var(--text-sm);
+            font-weight: 500;
+            color: var(--grey-600);
+        }
+
+        .kpi-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--border-radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            background: var(--primary-50);
+            color: var(--primary);
+        }
+
+        .kpi-card.success .kpi-icon { background: var(--success-light); color: var(--success); }
+        .kpi-card.warning .kpi-icon { background: var(--warning-light); color: var(--warning); }
+        .kpi-card.danger .kpi-icon { background: var(--danger-light); color: var(--danger); }
+        .kpi-card.info .kpi-icon { background: var(--info-light); color: var(--info); }
+
+        .kpi-value {
+            font-size: var(--text-3xl);
+            font-weight: 700;
+            color: var(--grey-900);
+            line-height: 1.2;
+            letter-spacing: -0.02em;
+            margin-bottom: 4px;
+        }
+
+        .kpi-change {
+            font-size: var(--text-xs);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .kpi-change.positive { color: var(--success); }
+        .kpi-change.negative { color: var(--danger); }
+        .kpi-change.neutral { color: var(--grey-500); }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px;
+            font-size: var(--text-sm);
+            font-weight: 500;
+            border-radius: var(--border-radius);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+            text-decoration: none;
+        }
+
+        .btn-sm { padding: 6px 12px; font-size: var(--text-xs); }
+        .btn-lg { padding: 14px 28px; font-size: var(--text-base); }
+        .btn-icon { padding: 10px; }
+
+        .btn-primary {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+            border-color: var(--primary-light);
+            color: var(--white);
+        }
+
+        .btn-primary:active {
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background: var(--white);
+            border-color: var(--grey-300);
+            color: var(--grey-700);
+        }
+
+        .btn-secondary:hover {
+            background: var(--grey-50);
+            border-color: var(--grey-400);
+            color: var(--grey-900);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--primary-50);
+            color: var(--primary-dark);
+        }
+
+        .btn-success { background: var(--success); border-color: var(--success); color: var(--white); }
+        .btn-success:hover { background: #1B6B2D; border-color: #1B6B2D; }
+        .btn-warning { background: var(--warning); border-color: var(--warning); color: var(--white); }
+        .btn-warning:hover { background: #E67700; border-color: #E67700; }
+        .btn-danger { background: var(--danger); border-color: var(--danger); color: var(--white); }
+        .btn-danger:hover { background: #B71C1C; border-color: #B71C1C; }
+        .btn-info { background: var(--info); border-color: var(--info); color: var(--white); }
+        .btn-info:hover { background: #026AA7; border-color: #026AA7; }
+
+        .btn-ghost {
+            background: transparent;
+            border-color: transparent;
+            color: var(--grey-600);
+        }
+
+        .btn-ghost:hover {
+            background: var(--grey-100);
+            color: var(--grey-800);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Form Controls */
+        .form-label {
+            display: block;
+            font-size: var(--text-sm);
+            font-weight: 500;
+            color: var(--grey-700);
+            margin-bottom: 6px;
+        }
+
+        .form-control,
+        .form-select {
+            width: 100%;
+            padding: 10px 14px;
+            font-size: var(--text-sm);
+            color: var(--grey-900);
+            background: var(--white);
+            border: 1px solid var(--grey-300);
+            border-radius: var(--border-radius);
+            transition: var(--transition);
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-50);
+            outline: none;
+        }
+
+        .form-control::placeholder {
+            color: var(--grey-400);
+        }
+
+        .form-control-sm { padding: 6px 10px; font-size: var(--text-xs); }
+        .form-control-lg { padding: 12px 16px; font-size: var(--text-base); }
+
+        .form-text {
+            font-size: var(--text-xs);
+            color: var(--grey-500);
+            margin-top: 4px;
+        }
+
+        .form-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .form-check-input {
+            width: 18px;
+            height: 18px;
+            border: 1px solid var(--grey-300);
+            border-radius: 4px;
+            appearance: none;
+            cursor: pointer;
+            transition: var(--transition);
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .form-check-input:checked {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .form-check-input:checked::after {
+            content: '\F26E';
+            font-family: 'bootstrap-icons';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--white);
+            font-size: 10px;
+        }
+
+        .form-check-label {
+            font-size: var(--text-sm);
+            color: var(--grey-700);
+        }
+
+        /* Tables */
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--grey-200);
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: var(--text-sm);
+        }
+
+        .table thead th {
+            background: var(--grey-50);
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: var(--text-xs);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--grey-600);
+            border-bottom: 1px solid var(--grey-200);
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .table tbody td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--grey-100);
+            color: var(--grey-800);
+            vertical-align: middle;
+            transition: var(--transition);
+        }
+
+        .table tbody tr {
+            transition: var(--transition);
+        }
+
+        .table tbody tr:hover {
+            background: var(--grey-50);
+        }
+
+        .table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .table .sortable {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .table .sortable:hover {
+            color: var(--primary);
+        }
+
+        .table .sort-icon {
+            display: inline-flex;
+            margin-left: 4px;
+            opacity: 0.4;
+            transition: var(--transition);
+        }
+
+        .table .sortable.asc .sort-icon::before { content: '\F236'; opacity: 1; } /* arrow-up */
+        .table .sortable.desc .sort-icon::before { content: '\F239'; opacity: 1; } /* arrow-down */
+        .table .sortable:not(.asc):not(.desc) .sort-icon::before { content: '\F23D'; } /* arrows-expand */
+
+        /* Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            font-size: var(--text-xs);
+            font-weight: 600;
+            border-radius: 20px;
+            line-height: 1;
+        }
+
+        .badge-primary { background: var(--primary-50); color: var(--primary); }
+        .badge-success { background: var(--success-light); color: var(--success); }
+        .badge-warning { background: var(--warning-light); color: var(--warning); }
+        .badge-danger { background: var(--danger-light); color: var(--danger); }
+        .badge-info { background: var(--info-light); color: var(--info); }
+        .badge-secondary { background: var(--grey-100); color: var(--grey-600); }
+        .badge-dark { background: var(--grey-800); color: var(--white); }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            font-size: var(--text-xs);
+            font-weight: 600;
+            border-radius: 20px;
+        }
+
+        .status-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        .status-pending { background: var(--warning-light); color: var(--warning); }
+        .status-pending::before { background: var(--warning); }
+        .status-inprogress { background: var(--info-light); color: var(--info); }
+        .status-inprogress::before { background: var(--info); }
+        .status-completed { background: var(--success-light); color: var(--success); }
+        .status-completed::before { background: var(--success); }
+        .status-onhold { background: #F3E5F5; color: #6A1B9A; }
+        .status-onhold::before { background: #6A1B9A; }
+        .status-na { background: var(--grey-100); color: var(--grey-500); }
+        .status-na::before { background: var(--grey-400); }
+        .status-overdue { background: var(--danger-light); color: var(--danger); }
+        .status-overdue::before { background: var(--danger); }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(2px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: var(--white);
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow-lg);
+            max-width: 900px;
+            width: 100%;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            transform: scale(0.95);
+            transition: var(--transition);
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--grey-200);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .modal-title {
+            font-size: var(--text-lg);
+            font-weight: 600;
+            color: var(--grey-900);
+        }
+
+        .modal-close {
+            width: 36px;
+            height: 36px;
+            border: none;
+            background: var(--grey-100);
+            border-radius: var(--border-radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--grey-500);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .modal-close:hover {
+            background: var(--grey-200);
+            color: var(--grey-800);
+        }
+
+        .modal-body {
+            padding: 24px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--grey-200);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--grey-200);
+            margin-bottom: 20px;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            padding: 12px 20px;
+            border: none;
+            background: none;
+            font-size: var(--text-sm);
+            font-weight: 500;
+            color: var(--grey-500);
+            cursor: pointer;
+            position: relative;
+            white-space: nowrap;
+            transition: var(--transition);
+        }
+
+        .tab-btn:hover {
+            color: var(--grey-800);
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--primary);
+            border-radius: 2px 2px 0 0;
+        }
+
+        .tab-btn .badge {
+            margin-left: 8px;
+            font-size: var(--text-xs);
+            padding: 2px 6px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Dropdown */
+        .dropdown {
+            position: relative;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            min-width: 220px;
+            background: var(--white);
+            border: 1px solid var(--grey-200);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-lg);
+            padding: 8px;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(8px);
+            transition: var(--transition);
+        }
+
+        .dropdown-menu.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: var(--border-radius-sm);
+            font-size: var(--text-sm);
+            color: var(--grey-700);
+            text-decoration: none;
+            transition: var(--transition);
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .dropdown-item:hover {
+            background: var(--grey-100);
+            color: var(--grey-900);
+        }
+
+        .dropdown-item i {
+            width: 20px;
+            text-align: center;
+        }
+
+        .dropdown-divider {
+            height: 1px;
+            background: var(--grey-200);
+            margin: 8px 0;
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+        }
+
+        .tooltip::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%) translateY(-8px);
+            background: var(--grey-900);
+            color: var(--white);
+            font-size: var(--text-xs);
+            padding: 6px 10px;
+            border-radius: var(--border-radius-sm);
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition);
+            z-index: 100;
+        }
+
+        .tooltip:hover::after {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(-4px);
+        }
+
+        /* Progress */
+        .progress {
+            height: 6px;
+            background: var(--grey-200);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding-left: 24px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 6px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--grey-200);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 24px;
+        }
+
+        .timeline-item:last-child {
+            padding-bottom: 0;
+        }
+
+        .timeline-marker {
+            position: absolute;
+            left: -20px;
+            top: 2px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 3px solid var(--white);
+            box-shadow: var(--shadow-sm);
+            z-index: 1;
+        }
+
+        .timeline-marker.pending { background: var(--warning); }
+        .timeline-marker.inprogress { background: var(--info); }
+        .timeline-marker.completed { background: var(--success); }
+        .timeline-marker.onhold { background: #6A1B9A; }
+        .timeline-marker.na { background: var(--grey-400); }
+
+        .timeline-content {
+            padding: 12px 16px;
+            background: var(--white);
+            border: 1px solid var(--grey-200);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .timeline-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .timeline-title {
+            font-weight: 600;
+            color: var(--grey-900);
+        }
+
+        .timeline-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: var(--text-xs);
+            color: var(--grey-500);
+        }
+
+        .timeline-remarks {
+            font-size: var(--text-sm);
+            color: var(--grey-600);
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--grey-100);
+        }
+
+        /* Charts */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .chart-sm { height: 200px; }
+
+        /* Upload Zone */
+        .upload-zone {
+            border: 2px dashed var(--grey-300);
+            border-radius: var(--border-radius-lg);
+            padding: 40px 24px;
+            text-align: center;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .upload-zone:hover,
+        .upload-zone.drag-active {
+            border-color: var(--primary);
+            background: var(--primary-50);
+        }
+
+        .upload-zone i {
+            font-size: 3rem;
+            color: var(--grey-400);
+            margin-bottom: 16px;
+        }
+
+        .upload-zone.drag-active i {
+            color: var(--primary);
+        }
+
+        .upload-zone-title {
+            font-size: var(--text-lg);
+            font-weight: 600;
+            color: var(--grey-900);
+            margin-bottom: 8px;
+        }
+
+        .upload-zone-text {
+            font-size: var(--text-sm);
+            color: var(--grey-500);
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            margin-top: 20px;
+        }
+
+        .page-btn {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--grey-200);
+            background: var(--white);
+            border-radius: var(--border-radius);
+            font-size: var(--text-sm);
+            color: var(--grey-600);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background: var(--primary-50);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .page-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: var(--white);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .page-info {
+            padding: 0 16px;
+            font-size: var(--text-sm);
+            color: var(--grey-500);
+        }
+
+        /* Alerts */
+        .alert {
+            padding: 12px 16px;
+            border-radius: var(--border-radius);
+            font-size: var(--text-sm);
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .alert-info { background: var(--info-light); color: var(--info); border: 1px solid var(--info); }
+        .alert-success { background: var(--success-light); color: var(--success); border: 1px solid var(--success); }
+        .alert-warning { background: var(--warning-light); color: var(--warning); border: 1px solid var(--warning); }
+        .alert-danger { background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger); }
+
+        /* Demo Data Notice */
+        .demo-notice {
+            background: var(--warning-light);
+            border: 1px solid var(--warning);
+            border-radius: var(--border-radius);
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: var(--text-sm);
+            color: var(--warning);
+        }
+
+        .demo-notice i { font-size: 1.25rem; flex-shrink: 0; }
+
+        /* Loading */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255,255,255,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            border-radius: var(--border-radius);
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--grey-200);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 24px;
+            color: var(--grey-500);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 16px;
+            color: var(--grey-300);
+        }
+
+        .empty-state-title {
+            font-size: var(--text-lg);
+            font-weight: 600;
+            color: var(--grey-700);
+            margin-bottom: 8px;
+        }
+
+        .empty-state-text {
+            font-size: var(--text-sm);
+            margin-bottom: 20px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .top-nav-center { display: none; }
+            .datetime-display { display: none; }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.mobile-open {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .mobile-menu-toggle { display: flex; }
+
+            .page-content { padding: 16px; }
+
+            .card-header { flex-direction: column; align-items: flex-start; }
+
+            .modal { margin: 12px; max-height: calc(100vh - 24px); }
+
+            .kpi-card { padding: 16px; }
+
+            .kpi-value { font-size: var(--text-2xl); }
+        }
+
+        @media (max-width: 576px) {
+            .top-nav { padding: 0 12px; }
+            .page-title { font-size: var(--text-lg); }
+            .btn { padding: 8px 16px; }
+            .table thead th, .table tbody td { padding: 8px 12px; }
+        }
+
+        /* Print Styles */
+        @media print {
+            .sidebar, .top-nav, .btn, .modal-overlay, .pagination, .tabs { display: none !important; }
+            .main-content { margin-left: 0; }
+            .page-content { padding: 0; }
+            .card { box-shadow: none; border: 1px solid #ccc; }
+            .table thead th { background: #f5f5f5 !important; -webkit-print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+    <div class="erp-app" id="app">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-brand">
+                    <div class="brand-logo">
+                        <i class="bi bi-thread-needle"></i>
+                    </div>
+                    <div>
+                        <div class="sidebar-brand-text">Mahr Textiles</div>
+                        <div class="sidebar-brand-tagline">Sublimation PSR ERP</div>
+                    </div>
+                </div>
+                <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+            </div>
+            
+            <nav class="sidebar-nav" id="sidebarNav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <button class="nav-item active" data-page="dashboard">
+                        <i class="bi bi-speedometer2"></i>
+                        <span>Dashboard</span>
+                    </button>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">Core Modules</div>
+                    <button class="nav-item" data-page="order-details">
+                        <i class="bi bi-file-earmark-text"></i>
+                        <span>Order Details</span>
+                    </button>
+                    <button class="nav-item" data-page="psr-report">
+                        <i class="bi bi-bar-chart-line"></i>
+                        <span>PSR Report</span>
+                    </button>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">Production Departments</div>
+                    <button class="nav-item" data-page="cad">
+                        <i class="bi bi-pencil-square"></i>
+                        <span>CAD</span>
+                    </button>
+                    <button class="nav-item" data-page="cad-approval">
+                        <i class="bi bi-check2-square"></i>
+                        <span>CAD Approval</span>
+                    </button>
+                    <button class="nav-item" data-page="made-up">
+                        <i class="bi bi-scissors"></i>
+                        <span>Made Up</span>
+                    </button>
+                    <button class="nav-item" data-page="nesting">
+                        <i class="bi bi-diagram-3"></i>
+                        <span>Nesting</span>
+                    </button>
+                    <button class="nav-item" data-page="design-audit">
+                        <i class="bi bi-search"></i>
+                        <span>Design Audit</span>
+                    </button>
+                    <button class="nav-item" data-page="print">
+                        <i class="bi bi-printer"></i>
+                        <span>Print</span>
+                    </button>
+                    <button class="nav-item" data-page="transfer">
+                        <i class="bi bi-arrow-left-right"></i>
+                        <span>Transfer</span>
+                    </button>
+                    <button class="nav-item" data-page="cutting">
+                        <i class="bi bi-scissors"></i>
+                        <span>Cutting</span>
+                    </button>
+                    <button class="nav-item" data-page="emb">
+                        <i class="bi bi-vector-pen"></i>
+                        <span>EMB</span>
+                        <span class="badge" id="embBadge">0</span>
+                    </button>
+                    <button class="nav-item" data-page="htl">
+                        <i class="bi bi-tag"></i>
+                        <span>HTL</span>
+                        <span class="badge" id="htlBadge">0</span>
+                    </button>
+                    <button class="nav-item" data-page="rfi">
+                        <i class="bi bi-question-circle"></i>
+                        <span>RFI</span>
+                    </button>
+                    <button class="nav-item" data-page="induction">
+                        <i class="bi bi-person-plus"></i>
+                        <span>Induction</span>
+                    </button>
+                    <button class="nav-item" data-page="offline">
+                        <i class="bi bi-hdd-stack"></i>
+                        <span>Offline</span>
+                    </button>
+                    <button class="nav-item" data-page="dispatch">
+                        <i class="bi bi-truck"></i>
+                        <span>Dispatch</span>
+                    </button>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">Administration</div>
+                    <button class="nav-item" data-page="user-management">
+                        <i class="bi bi-people"></i>
+                        <span>User Management</span>
+                    </button>
+                    <button class="nav-item" data-page="settings">
+                        <i class="bi bi-gear"></i>
+                        <span>Settings</span>
+                    </button>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-user" id="sidebarUser">
+                    <div class="user-avatar">PD</div>
+                    <div class="user-info sidebar-user-info">
+                        <div class="user-name">PPC Director</div>
+                        <div class="user-role">Production Planning & Control</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" id="mainContent">
+            <!-- Top Navigation -->
+            <header class="top-nav" id="topNav">
+                <div class="top-nav-left">
+                    <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Open menu">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    <div>
+                        <div class="page-title" id="pageTitle">Dashboard</div>
+                        <div class="page-subtitle" id="pageSubtitle">Sublimation Production Status Overview</div>
+                    </div>
+                </div>
+
+                <div class="top-nav-center">
+                    <div class="global-search">
+                        <i class="bi bi-search global-search-icon"></i>
+                        <input type="text" class="global-search-input" id="globalSearch" placeholder="Search Work Order, Customer, Style, Pattern..." aria-label="Global search">
+                    </div>
+                </div>
+
+                <div class="top-nav-right">
+                    <div class="datetime-display" id="datetimeDisplay"></div>
+                    
+                    <div class="dropdown" id="notificationDropdown">
+                        <button class="nav-icon-btn" id="notificationBtn" aria-label="Notifications">
+                            <i class="bi bi-bell"></i>
+                            <span class="badge" id="notificationCount">3</span>
+                        </button>
+                        <div class="dropdown-menu" id="notificationMenu">
+                            <div class="dropdown-item">
+                                <i class="bi bi-exclamation-triangle text-warning"></i>
+                                <div>
+                                    <div class="fw-medium">5 Orders Overdue</div>
+                                    <small class="text-muted">Cutting department</small>
+                                </div>
+                            </div>
+                            <div class="dropdown-item">
+                                <i class="bi bi-clock text-info"></i>
+                                <div>
+                                    <div class="fw-medium">CAD Approval Pending</div>
+                                    <small class="text-muted">WO-2024-0156, WO-2024-0157</small>
+                                </div>
+                            </div>
+                            <div class="dropdown-item">
+                                <i class="bi bi-check-circle text-success"></i>
+                                <div>
+                                    <div class="fw-medium">Dispatch Completed</div>
+                                    <small class="text-muted">WO-2024-0142 shipped</small>
+                                </div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a href="#" class="dropdown-item text-center text-primary">View All Notifications</a>
+                        </div>
+                    </div>
+
+                    <div class="dropdown" id="userDropdown">
+                        <button class="user-menu-btn" id="userMenuBtn" aria-label="User menu">
+                            <div class="user-avatar">PD</div>
+                            <span class="user-name">PPC Director</span>
+                            <i class="bi bi-chevron-down"></i>
+                        </button>
+                        <div class="dropdown-menu" id="userMenu">
+                            <div class="dropdown-item">
+                                <i class="bi bi-person"></i>
+                                <span>Profile</span>
+                            </div>
+                            <div class="dropdown-item">
+                                <i class="bi bi-gear"></i>
+                                <span>Settings</span>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <div class="dropdown-item text-danger">
+                                <i class="bi bi-box-arrow-right"></i>
+                                <span>Logout</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content" id="pageContent">
+                <!-- Pages will be rendered here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals Container -->
+    <div id="modalsContainer"></div>
+
+    <!-- Mobile Sidebar Overlay -->
+    <div class="modal-overlay" id="sidebarOverlay" style="z-index: 999;"></div>
+
+    <script>
+        // Apps Script Web App ka URL (/exec wala) yahan paste karein:
+        const SHEET_URL = '';
+        // ========================================
+        // GLOBAL CONFIGURATION & CONSTANTS
+        // ========================================
+        const CONFIG = {
+            APP_NAME: 'Mahr Textiles Sublimation PSR ERP',
+            VERSION: '1.0.0',
+            DEPARTMENTS: [
+                { id: 'cad', name: 'CAD', icon: 'bi-pencil-square', order: 1 },
+                { id: 'cad-approval', name: 'CAD Approval', icon: 'bi-check2-square', order: 2 },
+                { id: 'made-up', name: 'Made Up', icon: 'bi-scissors', order: 3 },
+                { id: 'nesting', name: 'Nesting', icon: 'bi-diagram-3', order: 4 },
+                { id: 'design-audit', name: 'Design Audit', icon: 'bi-search', order: 5 },
+                { id: 'print', name: 'Print', icon: 'bi-printer', order: 6 },
+                { id: 'transfer', name: 'Transfer', icon: 'bi-arrow-left-right', order: 7 },
+                { id: 'cutting', name: 'Cutting', icon: 'bi-scissors', order: 8 },
+                { id: 'emb', name: 'EMB', icon: 'bi-vector-pen', order: 9, filter: { field: 'No Of Embroidery', operator: '>', value: 0 } },
+                { id: 'htl', name: 'HTL', icon: 'bi-tag', order: 10, filter: { field: 'No Of Stickers', operator: '>', value: 0 } },
+                { id: 'rfi', name: 'RFI', icon: 'bi-question-circle', order: 11 },
+                { id: 'induction', name: 'Induction', icon: 'bi-person-plus', order: 12 },
+                { id: 'offline', name: 'Offline', icon: 'bi-hdd-stack', order: 13 },
+                { id: 'dispatch', name: 'Dispatch', icon: 'bi-truck', order: 14 }
+            ],
+            ORDER_FIELDS: [
+                'Orderrcvdate', 'Mrp Date', 'Posted Status', 'Posted Date', 'Order Kind', 
+                'Division', 'Order Type', 'Customer', 'Work Order', 'Cust Job Id', 
+                'Pattern Code', 'Style', 'Sub Categoryname', 'Color', 'Fabric', 
+                'Trim Fabric', 'Main Weight', 'Trim Weight', 'Pcs', 'No Of Embroidery', 
+                'No Of Stickers', 'Knitted Parts', 'X Factory Date'
+            ],
+            STATUS_OPTIONS: [
+                { value: 'pending', label: 'Pending', class: 'status-pending' },
+                { value: 'inprogress', label: 'In Progress', class: 'status-inprogress' },
+                { value: 'completed', label: 'Completed', class: 'status-completed' },
+                { value: 'onhold', label: 'On Hold', class: 'status-onhold' },
+                { value: 'na', label: 'N/A', class: 'status-na' }
+            ],
+            PAGINATION: { pageSize: 15 },
+            API: {
+                BASE_URL: '/api',
+                ENDPOINTS: {
+                    ORDERS: '/orders',
+                    DEPARTMENTS: '/departments',
+                    USERS: '/users',
+                    REPORTS: '/reports',
+                    UPLOAD: '/upload'
+                }
+            }
+        };
+
+        // ========================================
+        // DEMONSTRATION DATA GENERATION
+        // ========================================
+        const DEMO_DATA = (() => {
+            const customers = ['H&M', 'Zara', 'Uniqlo', 'Gap', 'Next', 'M&S', 'Primark', 'C&A', 'Esprit', 'Tommy Hilfiger'];
+            const divisions = ['Sublimation', 'Digital Print', 'Screen Print', 'Embroidery'];
+            const orderTypes = ['Bulk', 'Sample', 'Reorder', 'Development'];
+            const orderKinds = ['Export', 'Domestic', 'Inter-company'];
+            const fabrics = ['Polyester 100%', 'Poly/Cotton 65/35', 'Poly/Viscose 80/20', 'Nylon Spandex', 'Polyester Spandex'];
+            const colors = ['Navy', 'Black', 'White', 'Red', 'Royal Blue', 'Forest Green', 'Charcoal', 'Burgundy', 'Mustard', 'Teal'];
+            const patterns = ['FLR-001', 'FLR-002', 'GEO-001', 'STR-001', 'ABST-001', 'ANI-001', 'CAMO-001', 'TIE-001'];
+            const styles = ['T-Shirt', 'Polo', 'Hoodie', 'Leggings', 'Dress', 'Shorts', 'Jacket', 'Skirt', 'Top', 'Shirt'];
+            const subCategories = ['Activewear', 'Casual', 'Formal', 'Kids', 'Plus Size', 'Maternity'];
+            const statuses = ['pending', 'inprogress', 'completed', 'onhold', 'na'];
+
+            function randomDate(start, end) {
+                return new Date(start.getTime() + Math.random() * (end.getTime() - start.getTime()));
+            }
+
+            function formatDate(date) {
+                return date.toISOString().split('T')[0];
+            }
+
+            function generateWorkOrder(index) {
+                const baseDate = randomDate(new Date('2024-01-01'), new Date('2024-12-31'));
+                const xFactoryDate = new Date(baseDate);
+                xFactoryDate.setDate(xFactoryDate.getDate() + 30 + Math.floor(Math.random() * 60));
+                
+                const hasEmbroidery = Math.random() > 0.6;
+                const hasStickers = Math.random() > 0.7;
+                
+                return {
+                    'Orderrcvdate': formatDate(randomDate(new Date('2023-12-01'), baseDate)),
+                    'Mrp Date': formatDate(randomDate(new Date(baseDate), new Date(baseDate.getTime() + 7*24*60*60*1000))),
+                    'Posted Status': Math.random() > 0.3 ? 'Posted' : 'Draft',
+                    'Posted Date': Math.random() > 0.3 ? formatDate(randomDate(baseDate, new Date(baseDate.getTime() + 3*24*60*60*1000))) : '',
+                    'Order Kind': orderKinds[Math.floor(Math.random() * orderKinds.length)],
+                    'Division': divisions[Math.floor(Math.random() * divisions.length)],
+                    'Order Type': orderTypes[Math.floor(Math.random() * orderTypes.length)],
+                    'Customer': customers[Math.floor(Math.random() * customers.length)],
+                    'Work Order': `WO-2024-${String(index + 1000).padStart(4, '0')}`,
+                    'Cust Job Id': `CJ-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`,
+                    'Pattern Code': patterns[Math.floor(Math.random() * patterns.length)],
+                    'Style': styles[Math.floor(Math.random() * styles.length)],
+                    'Sub Categoryname': subCategories[Math.floor(Math.random() * subCategories.length)],
+                    'Color': colors[Math.floor(Math.random() * colors.length)],
+                    'Fabric': fabrics[Math.floor(Math.random() * fabrics.length)],
+                    'Trim Fabric': Math.random() > 0.5 ? fabrics[Math.floor(Math.random() * fabrics.length)] : '',
+                    'Main Weight': Math.floor(Math.random() * 200) + 100,
+                    'Trim Weight': Math.floor(Math.random() * 50),
+                    'Pcs': Math.floor(Math.random() * 5000) + 500,
+                    'No Of Embroidery': hasEmbroidery ? Math.floor(Math.random() * 5) + 1 : 0,
+                    'No Of Stickers': hasStickers ? Math.floor(Math.random() * 3) + 1 : 0,
+                    'Knitted Parts': Math.floor(Math.random() * 10) + 1,
+                    'X Factory Date': formatDate(xFactoryDate)
+                };
+            }
+
+            function generateDepartmentEntry(workOrder, department, index) {
+                const status = statuses[Math.floor(Math.random() * statuses.length)];
+                const entryDate = new Date(workOrder['Orderrcvdate']);
+                entryDate.setDate(entryDate.getDate() + index * 2 + Math.floor(Math.random() * 5));
+                
+                return {
+                    'Work Order': workOrder['Work Order'],
+                    'Department': department.name,
+                    'Status': status,
+                    'Entry Date': formatDate(entryDate),
+                    'Entry User': `User${Math.floor(Math.random() * 10) + 1}`,
+                    'Remarks': status === 'completed' ? 'Completed successfully' : 
+                              status === 'inprogress' ? 'Work in progress' :
+                              status === 'onhold' ? 'Waiting for approval' : 'Pending start',
+                    'Timestamp': entryDate.toISOString()
+                };
+            }
+
+            // Generate orders
+            const orders = Array.from({ length: 50 }, (_, i) => generateWorkOrder(i));
+            
+            // Generate department data
+            const departmentData = {};
+            CONFIG.DEPARTMENTS.forEach(dept => {
+                departmentData[dept.id] = orders
+                    .filter(o => {
+                        if (dept.filter) {
+                            const val = parseInt(o[dept.filter.field]) || 0;
+                            if (dept.filter.operator === '>') return val > dept.filter.value;
+                        }
+                        return true;
+                    })
+                    .map((o, i) => generateDepartmentEntry(o, dept, i));
+            });
+
+            // Generate KPI data
+            const kpis = {
+                totalOrders: orders.length,
+                totalPcs: orders.reduce((sum, o) => sum + o.Pcs, 0),
+                pendingOrders: orders.filter(o => o['Posted Status'] === 'Draft').length,
+                inProgress: orders.filter(o => {
+                    const deptStatuses = Object.values(departmentData).flat().filter(d => d['Work Order'] === o['Work Order']);
+                    return deptStatuses.some(s => s.Status === 'inprogress');
+                }).length,
+                completedOrders: orders.filter(o => {
+                    const deptStatuses = Object.values(departmentData).flat().filter(d => d['Work Order'] === o['Work Order']);
+                    return deptStatuses.every(s => s.Status === 'completed' || s.Status === 'na');
+                }).length,
+                overdueOrders: orders.filter(o => new Date(o['X Factory Date']) < new Date()).length,
+                embRequired: orders.filter(o => o['No Of Embroidery'] > 0).length,
+                htlRequired: orders.filter(o => o['No Of Stickers'] > 0).length
+            };
+
+            return { orders, departmentData, kpis };
+        })();
+
+        // ========================================
+        // STATE MANAGEMENT
+        // ========================================
+        const State = {
+            currentPage: 'dashboard',
+            sidebarCollapsed: false,
+            sidebarMobileOpen: false,
+            filters: {},
+            sort: { column: null, direction: 'asc' },
+            pagination: { page: 1, pageSize: CONFIG.PAGINATION.pageSize },
+            selectedWorkOrder: null,
+            modalStack: [],
+            notifications: [
+                { id: 1, type: 'warning', title: '5 Orders Overdue', message: 'Cutting department', time: '10 min ago', read: false },
+                { id: 2, type: 'info', title: 'CAD Approval Pending', message: 'WO-2024-0156, WO-2024-0157', time: '1 hour ago', read: false },
+                { id: 3, type: 'success', title: 'Dispatch Completed', message: 'WO-2024-0142 shipped', time: '2 hours ago', read: false }
+            ],
+            theme: 'light'
+        };
+
+        // ========================================
+        // UTILITY FUNCTIONS
+        // ========================================
+        const Utils = {
+            formatNumber: (num) => num.toLocaleString(),
+            formatDate: (dateStr) => {
+                if (!dateStr) return '-';
+                const date = new Date(dateStr);
+                return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            },
+            formatDateTime: (dateStr) => {
+                if (!dateStr) return '-';
+                const date = new Date(dateStr);
+                return date.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            },
+            getStatusBadge: (status) => {
+                const s = CONFIG.STATUS_OPTIONS.find(o => o.value === status) || { class: 'status-na', label: 'N/A' };
+                return `<span class="status-badge ${s.class}">${s.label}</span>`;
+            },
+            debounce: (fn, delay) => {
+                let timeoutId;
+                return (...args) => {
+                    clearTimeout(timeoutId);
+                    timeoutId = setTimeout(() => fn.apply(null, args), delay);
+                };
+            },
+            generateId: () => Math.random().toString(36).substr(2, 9),
+            escapeHtml: (text) => {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            },
+            sortData: (data, column, direction) => {
+                return [...data].sort((a, b) => {
+                    let valA = a[column];
+                    let valB = b[column];
+                    
+                    if (valA === null || valA === undefined) valA = '';
+                    if (valB === null || valB === undefined) valB = '';
+                    
+                    if (typeof valA === 'string') {
+                        valA = valA.toLowerCase();
+                        valB = valB.toLowerCase();
+                    }
+                    
+                    if (valA < valB) return direction === 'asc' ? -1 : 1;
+                    if (valA > valB) return direction === 'asc' ? 1 : -1;
+                    return 0;
+                });
+            },
+            paginateData: (data, page, pageSize) => {
+                const start = (page - 1) * pageSize;
+                return data.slice(start, start + pageSize);
+            },
+            getTotalPages: (data, pageSize) => Math.ceil(data.length / pageSize)
+        };
+
+        // ========================================
+        // API SERVICE LAYER (Placeholder for Google Apps Script)
+        // ========================================
+        const ApiService = {
+            async request(endpoint, options = {}) {
+                console.log(`[API] ${options.method || 'GET'} ${CONFIG.API.BASE_URL}${endpoint}`, options);
+                
+                // Simulate network delay
+                await new Promise(resolve => setTimeout(resolve, 300 + Math.random() * 500));
+                
+                // Return mock responses based on endpoint
+                if (endpoint === CONFIG.API.ENDPOINTS.ORDERS) {
+                    return { success: true, data: DEMO_DATA.orders };
+                }
+                
+                return { success: true, data: [] };
+            },
+
+            async getOrders() { return this.request(CONFIG.API.ENDPOINTS.ORDERS); },
+            async getOrder(workOrder) { return this.request(`${CONFIG.API.ENDPOINTS.ORDERS}/${workOrder}`); },
+            async createOrder(data) { return this.request(CONFIG.API.ENDPOINTS.ORDERS, { method: 'POST', body: data }); },
+            async updateOrder(workOrder, data) { return this.request(`${CONFIG.API.ENDPOINTS.ORDERS}/${workOrder}`, { method: 'PUT', body: data }); },
+            async deleteOrder(workOrder) { return this.request(`${CONFIG.API.ENDPOINTS.ORDERS}/${workOrder}`, { method: 'DELETE' }); },
+            
+            async getDepartmentData(department) { 
+                return { success: true, data: DEMO_DATA.departmentData[department] || [] };
+            },
+            async createDepartmentEntry(department, data) { 
+                return this.request(`${CONFIG.API.ENDPOINTS.DEPARTMENTS}/${department}/entries`, { method: 'POST', body: data });
+            },
+            async updateDepartmentEntry(department, id, data) { 
+                return this.request(`${CONFIG.API.ENDPOINTS.DEPARTMENTS}/${department}/entries/${id}`, { method: 'PUT', body: data });
+            },
+
+            async getUsers() { return this.request(CONFIG.API.ENDPOINTS.USERS); },
+            async getReports(params) { return this.request(CONFIG.API.ENDPOINTS.REPORTS, { method: 'POST', body: params }); },
+            async uploadExcel(file) { return this.request(CONFIG.API.ENDPOINTS.UPLOAD, { method: 'POST', body: file }); }
+        };
+
+        // ========================================
+        // COMPONENT RENDERERS
+        // ========================================
+        const Components = {
+            // KPI Card
+            kpiCard: (title, value, icon, variant = 'primary', change = null, changeLabel = '') => `
+                <div class="kpi-card ${variant}">
+                    <div class="kpi-header">
+                        <span class="kpi-label">${Utils.escapeHtml(title)}</span>
+                        <div class="kpi-icon"><i class="bi ${icon}"></i></div>
+                    </div>
+                    <div class="kpi-value">${Utils.formatNumber(value)}</div>
+                    ${change !== null ? `
+                        <div class="kpi-change ${change >= 0 ? 'positive' : 'negative'}">
+                            <i class="bi bi-${change >= 0 ? 'arrow-up' : 'arrow-down'}"></i>
+                            <span>${Math.abs(change)}%</span>
+                            <span class="text-muted">${Utils.escapeHtml(changeLabel)}</span>
+                        </div>
+                    ` : ''}
+                </div>
+            `,
+
+            // Status Badge
+            statusBadge: (status) => Utils.getStatusBadge(status),
+
+            // Table
+            table: (columns, data, options = {}) => {
+                const { 
+                    keyField = 'Work Order', 
+                    sortable = true, 
+                    actions = null,
+                    rowClick = null,
+                    emptyMessage = 'No data available'
+                } = options;
+
+                if (!data || data.length === 0) {
+                    return `
+                        <div class="empty-state">
+                            <i class="bi bi-table"></i>
+                            <div class="empty-state-title">No Data</div>
+                            <div class="empty-state-text">${Utils.escapeHtml(emptyMessage)}</div>
+                        </div>
+                    `;
+                }
+
+                let thead = '<thead><tr>';
+                columns.forEach(col => {
+                    const sortClass = sortable ? 'sortable' : '';
+                    const sortIcon = sortable ? '<span class="sort-icon"></span>' : '';
+                    thead += `<th class="${sortClass}" data-column="${col.field}">${Utils.escapeHtml(col.label)}${sortIcon}</th>`;
+                });
+                if (actions) thead += '<th style="width: 100px;">Actions</th>';
+                thead += '</tr></thead>';
+
+                let tbody = '<tbody>';
+                data.forEach(row => {
+                    const rowId = row[keyField];
+                    const clickAttr = rowClick ? `onclick="${rowClick}('${rowId}')" style="cursor: pointer;"` : '';
+                    tbody += `<tr ${clickAttr}>`;
+                    columns.forEach(col => {
+                        let value = row[col.field];
+                        if (col.render) value = col.render(value, row);
+                        else if (value === null || value === undefined) value = '-';
+                        tbody += `<td>${value}</td>`;
+                    });
+                    if (actions) {
+                        tbody += `<td>${actions(row)}</td>`;
+                    }
+                    tbody += '</tr>';
+                });
+                tbody += '</tbody>';
+
+                return `<div class="table-wrapper"><table class="table">${thead}${tbody}</table></div>`;
+            },
+
+            // Pagination
+            pagination: (currentPage, totalPages, onPageChange) => {
+                if (totalPages <= 1) return '';
+                
+                let html = '<div class="pagination">';
+                html += `<button class="page-btn" ${currentPage === 1 ? 'disabled' : ''} onclick="${onPageChange}(1)"><i class="bi bi-chevron-double-left"></i></button>`;
+                html += `<button class="page-btn" ${currentPage === 1 ? 'disabled' : ''} onclick="${onPageChange}(${currentPage - 1})"><i class="bi bi-chevron-left"></i></button>`;
+
+                let start = Math.max(1, currentPage - 2);
+                let end = Math.min(totalPages, currentPage + 2);
+                
+                if (start > 1) {
+                    html += `<button class="page-btn" onclick="${onPageChange}(1)">1</button>`;
+                    if (start > 2) html += `<span class="page-btn" style="border-color: transparent; background: none; cursor: default;">...</span>`;
+                }
+
+                for (let i = start; i <= end; i++) {
+                    html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="${onPageChange}(${i})">${i}</button>`;
+                }
+
+                if (end < totalPages) {
+                    if (end < totalPages - 1) html += `<span class="page-btn" style="border-color: transparent; background: none; cursor: default;">...</span>`;
+                    html += `<button class="page-btn" onclick="${onPageChange}(${totalPages})">${totalPages}</button>`;
+                }
+
+                html += `<button class="page-btn" ${currentPage === totalPages ? 'disabled' : ''} onclick="${onPageChange}(${currentPage + 1})"><i class="bi bi-chevron-right"></i></button>`;
+                html += `<button class="page-btn" ${currentPage === totalPages ? 'disabled' : ''} onclick="${onPageChange}(${totalPages})"><i class="bi bi-chevron-double-right"></i></button>`;
+                html += `<span class="page-info">Page ${currentPage} of ${totalPages}</span>`;
+                html += '</div>';
+                return html;
+            },
+
+            // Modal
+            modal: (id, title, body, footer, size = 'lg') => {
+                const sizeClass = size === 'sm' ? 'max-w-400' : size === 'xl' ? 'max-w-900' : 'max-w-700';
+                return `
+                    <div class="modal-overlay" id="${id}Overlay">
+                        <div class="modal ${sizeClass}" id="${id}" role="dialog" aria-labelledby="${id}Title" aria-modal="true">
+                            <div class="modal-header">
+                                <h3 class="modal-title" id="${id}Title">${Utils.escapeHtml(title)}</h3>
+                                <button class="modal-close" onclick="UI.closeModal('${id}')" aria-label="Close">
+                                    <i class="bi bi-x"></i>
+                                </button>
+                            </div>
+                            <div class="modal-body">${body}</div>
+                            ${footer ? `<div class="modal-footer">${footer}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            },
+
+            // Form Field
+            formField: (field) => {
+                const { name, label, type = 'text', required = false, options = [], value = '', placeholder = '', disabled = false, cols = 12 } = field;
+                const req = required ? 'required' : '';
+                const dis = disabled ? 'disabled' : '';
+                
+                let input = '';
+                if (type === 'select') {
+                    input = `<select class="form-select" name="${name}" ${req} ${dis}><option value="">Select...</option>${options.map(o => `<option value="${o.value}" ${o.value === value ? 'selected' : ''}>${o.label}</option>`).join('')}</select>`;
+                } else if (type === 'textarea') {
+                    input = `<textarea class="form-control" name="${name}" rows="3" ${req} ${dis} placeholder="${placeholder}">${Utils.escapeHtml(value)}</textarea>`;
+                } else if (type === 'date') {
+                    input = `<input type="date" class="form-control" name="${name}" value="${value}" ${req} ${dis} placeholder="${placeholder}">`;
+                } else if (type === 'number') {
+                    input = `<input type="number" class="form-control" name="${name}" value="${value}" ${req} ${dis} placeholder="${placeholder}" step="any">`;
+                } else {
+                    input = `<input type="${type}" class="form-control" name="${name}" value="${Utils.escapeHtml(value)}" ${req} ${dis} placeholder="${placeholder}">`;
+                }
+
+                return `
+                    <div class="col-md-${cols} mb-3">
+                        <label class="form-label">${Utils.escapeHtml(label)}${required ? ' <span class="text-danger">*</span>' : ''}</label>
+                        ${input}
+                    </div>
+                `;
+            },
+
+            // Timeline
+            timeline: (items) => {
+                if (!items || items.length === 0) return '<div class="empty-state"><i class="bi bi-clock-history"></i><div class="empty-state-title">No Timeline Data</div><div class="empty-state-text">No production history available for this Work Order</div></div>';
+                
+                let html = '<div class="timeline">';
+                items.forEach((item, index) => {
+                    const status = item.Status || 'pending';
+                    html += `
+                        <div class="timeline-item">
+                            <div class="timeline-marker ${status}"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-header">
+                                    <div class="timeline-title">${Utils.escapeHtml(item.Department || 'Process')}</div>
+                                    <div class="timeline-meta">
+                                        <span>${Utils.formatDateTime(item.Timestamp || item['Entry Date'])}</span>
+                                        <span>${Utils.escapeHtml(item['Entry User'] || '')}</span>
+                                        ${Components.statusBadge(status)}
+                                    </div>
+                                </div>
+                                ${item.Remarks ? `<div class="timeline-remarks">${Utils.escapeHtml(item.Remarks)}</div>` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                return html;
+            },
+
+            // Chart Containers
+            chartContainer: (id, height = 300) => `<div class="chart-container" style="height: ${height}px;"><canvas id="${id}"></canvas></div>`,
+
+            // Alert
+            alert: (message, type = 'info', dismissible = false) => `
+                <div class="alert alert-${type}" role="alert">
+                    <i class="bi bi-${type === 'success' ? 'check-circle' : type === 'danger' ? 'x-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i>
+                    <div>${message}</div>
+                    ${dismissible ? '<button type="button" class="btn-close" aria-label="Close"></button>' : ''}
+                </div>
+            `,
+
+            // Upload Zone
+            uploadZone: (id, accept = '.xlsx,.xls') => `
+                <div class="upload-zone" id="${id}" data-accept="${accept}">
+                    <i class="bi bi-cloud-upload"></i>
+                    <div class="upload-zone-title">Drag & Drop Excel File</div>
+                    <div class="upload-zone-text">or click to browse<br><small>Supports: ${accept}</small></div>
+                    <input type="file" id="${id}Input" accept="${accept}" style="display: none;">
+                </div>
+            `,
+
+            // Demo Notice
+            demoNotice: () => `
+                <div class="demo-notice">
+                    <i class="bi bi-flask"></i>
+                    <div>
+                        <strong>Demo Mode Active</strong> - This frontend uses simulated data for demonstration purposes. 
+                        All data will be replaced when connected to Google Sheets backend.
+                    </div>
+                </div>
+            `
+        };
+
+        // ========================================
+        // CHART MANAGEMENT
+        // ========================================
+        const Charts = {
+            instances: {},
+            colors: {
+                primary: '#1B4D3E',
+                primaryLight: '#2D6B58',
+                success: '#1E7D32',
+                warning: '#F57F17',
+                danger: '#C62828',
+                info: '#0277BD',
+                grey: '#96A8A0',
+                greyLight: '#E2E8E6'
+            },
+            
+            defaultOptions: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#1A2521',
+                        titleColor: '#FFFFFF',
+                        bodyColor: '#FFFFFF',
+                        padding: 12,
+                        cornerRadius: 8,
+                        displayColors: true,
+                        borderColor: '#2C3A34',
+                        borderWidth: 1
+                    }
+                },
+                interaction: { intersect: false, mode: 'index' },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: '#6E867D', font: { size: 11 } } },
+                    y: { grid: { color: '#F1F4F3' }, ticks: { color: '#6E867D', font: { size: 11 }, stepSize: 10 } }
+                }
+            },
+
+            initDepartmentChart: (ctx, data) => {
+                return new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            label: 'Pending',
+                            data: data.pending,
+                            backgroundColor: Charts.colors.warning,
+                            borderRadius: 4
+                        }, {
+                            label: 'In Progress',
+                            data: data.inProgress,
+                            backgroundColor: Charts.colors.info,
+                            borderRadius: 4
+                        }, {
+                            label: 'Completed',
+                            data: data.completed,
+                            backgroundColor: Charts.colors.success,
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        ...Charts.defaultOptions,
+                        plugins: { ...Charts.defaultOptions.plugins, legend: { display: true, position: 'bottom', labels: { usePointStyle: true, padding: 16, font: { size: 11 } } } },
+                        scales: { ...Charts.defaultOptions.scales, x: { stacked: true, ...Charts.defaultOptions.scales.x }, y: { stacked: true, ...Charts.defaultOptions.scales.y, beginAtZero: true } }
+                    }
+                });
+            },
+
+            initProgressChart: (ctx, data) => {
+                return new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Completed', 'In Progress', 'Pending', 'Overdue'],
+                        datasets: [{
+                            data: data,
+                            backgroundColor: [Charts.colors.success, Charts.colors.info, Charts.colors.warning, Charts.colors.danger],
+                            borderWidth: 0,
+                            cutout: '70%'
+                        }]
+                    },
+                    options: {
+                        ...Charts.defaultOptions,
+                        plugins: { ...Charts.defaultOptions.plugins, legend: { display: true, position: 'bottom', labels: { usePointStyle: true, padding: 16, font: { size: 11 } } } },
+                        scales: {}
+                    }
+                });
+            },
+
+            initTrendChart: (ctx, data) => {
+                return new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            label: 'Orders Received',
+                            data: data.received,
+                            borderColor: Charts.colors.primary,
+                            backgroundColor: 'rgba(27, 77, 62, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        }, {
+                            label: 'Orders Completed',
+                            data: data.completed,
+                            borderColor: Charts.colors.success,
+                            backgroundColor: 'rgba(30, 125, 50, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        }]
+                    },
+                    options: { ...Charts.defaultOptions, plugins: { ...Charts.defaultOptions.plugins, legend: { display: true, position: 'bottom', labels: { usePointStyle: true, padding: 16, font: { size: 11 } } } } }
+                });
+            },
+
+            destroy: (id) => {
+                if (Charts.instances[id]) {
+                    Charts.instances[id].destroy();
+                    delete Charts.instances[id];
+                }
+            },
+
+            destroyAll: () => {
+                Object.keys(Charts.instances).forEach(id => Charts.destroy(id));
+            }
+        };
+
+        // ========================================
+        // UI CONTROLLER
+        // ========================================
+        const UI = {
+            // Navigation
+            navigate: (page) => {
+                State.currentPage = page;
+                State.pagination.page = 1;
+                State.filters = {};
+                State.sort = { column: null, direction: 'asc' };
+                State.selectedWorkOrder = null;
+                
+                // Update sidebar
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.classList.toggle('active', item.dataset.page === page);
+                });
+                
+                // Update page title
+                const pageConfig = PAGES[page] || {};
+                document.getElementById('pageTitle').textContent = pageConfig.title || 'Dashboard';
+                document.getElementById('pageSubtitle').textContent = pageConfig.subtitle || '';
+                
+                // Close mobile sidebar
+                UI.closeMobileSidebar();
+                
+                // Render page
+                UI.renderPage(page);
+                
+                // Scroll to top
+                document.getElementById('pageContent').scrollTop = 0;
+            },
+
+            renderPage: (page) => {
+                const content = document.getElementById('pageContent');
+                const renderer = PAGES[page]?.render;
+                if (renderer) {
+                    content.innerHTML = Components.demoNotice() + renderer();
+                    // Initialize page-specific functionality
+                    PAGES[page]?.init?.();
+                } else {
+                    content.innerHTML = Components.demoNotice() + '<div class="empty-state"><i class="bi bi-construction"></i><div class="empty-state-title">Page Under Construction</div><div class="empty-state-text">This module is being developed</div></div>';
+                }
+            },
+
+            // Sidebar
+            toggleSidebar: () => {
+                State.sidebarCollapsed = !State.sidebarCollapsed;
+                document.getElementById('sidebar').classList.toggle('collapsed', State.sidebarCollapsed);
+                document.getElementById('sidebarToggle').querySelector('i').className = State.sidebarCollapsed ? 'bi bi-chevron-right' : 'bi bi-chevron-left';
+            },
+
+            openMobileSidebar: () => {
+                State.sidebarMobileOpen = true;
+                document.getElementById('sidebar').classList.add('mobile-open');
+                document.getElementById('sidebarOverlay').classList.add('active');
+            },
+
+            closeMobileSidebar: () => {
+                State.sidebarMobileOpen = false;
+                document.getElementById('sidebar').classList.remove('mobile-open');
+                document.getElementById('sidebarOverlay').classList.remove('active');
+            },
+
+            // Modals
+            openModal: (id) => {
+                const overlay = document.getElementById(`${id}Overlay`);
+                if (overlay) {
+                    State.modalStack.push(id);
+                    overlay.classList.add('active');
+                    document.body.style.overflow = 'hidden';
+                    // Focus first input
+                    setTimeout(() => overlay.querySelector('input, select, textarea')?.focus(), 100);
+                }
+            },
+
+            closeModal: (id) => {
+                const overlay = document.getElementById(`${id}Overlay`);
+                if (overlay) {
+                    overlay.classList.remove('active');
+                    State.modalStack = State.modalStack.filter(m => m !== id);
+                    if (State.modalStack.length === 0) document.body.style.overflow = '';
+                }
+            },
+
+            closeAllModals: () => {
+                State.modalStack.forEach(id => UI.closeModal(id));
+            },
+
+            // Notifications
+            toggleNotifications: () => {
+                const menu = document.getElementById('notificationMenu');
+                menu.classList.toggle('active');
+            },
+
+            markNotificationsRead: () => {
+                State.notifications.forEach(n => n.read = true);
+                UI.updateNotificationBadge();
+            },
+
+            updateNotificationBadge: () => {
+                const count = State.notifications.filter(n => !n.read).length;
+                document.getElementById('notificationCount').textContent = count;
+                document.getElementById('notificationCount').style.display = count > 0 ? 'flex' : 'none';
+            },
+
+            // User Menu
+            toggleUserMenu: () => {
+                document.getElementById('userMenu').classList.toggle('active');
+            },
+
+            // Toast/Alert
+            showToast: (message, type = 'info', duration = 3000) => {
+                const toast = document.createElement('div');
+                toast.className = `alert alert-${type} position-fixed`;
+                toast.style.cssText = 'top: 80px; right: 24px; z-index: 3000; min-width: 300px; box-shadow: var(--shadow-lg); animation: slideIn 0.3s ease;';
+                toast.innerHTML = `<i class="bi bi-${type === 'success' ? 'check-circle' : type === 'danger' ? 'x-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i><div>${message}</div>`;
+                document.body.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.animation = 'slideOut 0.3s ease';
+                    setTimeout(() => toast.remove(), 300);
+                }, duration);
+            },
+
+            // Loading
+            showLoading: (container) => {
+                const el = typeof container === 'string' ? document.getElementById(container) : container;
+                if (el) {
+                    el.style.position = 'relative';
+                    el.insertAdjacentHTML('beforeend', '<div class="loading-overlay"><div class="spinner"></div></div>');
+                }
+            },
+
+            hideLoading: (container) => {
+                const el = typeof container === 'string' ? document.getElementById(container) : container;
+                if (el) {
+                    el.querySelector('.loading-overlay')?.remove();
+                }
+            },
+
+            // Date/Time
+            updateDateTime: () => {
+                const now = new Date();
+                const options = { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+                document.getElementById('datetimeDisplay').textContent = now.toLocaleString('en-GB', options);
+            },
+
+            // Global Search
+            handleGlobalSearch: (query) => {
+                if (query.length >= 2) {
+                    console.log('Global search:', query);
+                    // Implement search logic per page
+                }
+            }
+        };
+
+        // ========================================
+        // PAGE DEFINITIONS
+        // ========================================
+        const PAGES = {
+            dashboard: {
+                title: 'Dashboard',
+                subtitle: 'Sublimation Production Status Overview',
+                render: () => {
+                    const k = DEMO_DATA.kpis;
+                    return `
+                        <!-- KPI Cards -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-xl-3 col-md-6">${Components.kpiCard('Total Work Orders', k.totalOrders, 'bi-file-earmark-text', 'primary', 12, 'vs last month')}</div>
+                            <div class="col-xl-3 col-md-6">${Components.kpiCard('Total Pieces', k.totalPcs, 'bi-boxes', 'success', 8, 'vs last month')}</div>
+                            <div class="col-xl-3 col-md-6">${Components.kpiCard('Pending Orders', k.pendingOrders, 'bi-clock', 'warning', -5, 'vs last month')}</div>
+                            <div class="col-xl-3 col-md-6">${Components.kpiCard('In Progress', k.inProgress, 'bi-arrow-repeat', 'info', 15, 'vs last month')}</div>
+                            <div class="col-xl-3 col-md-6">${Components.kpiCard('Completed Orders', k.completedOrders, 'bi-check-circle', 'success', 22, 'vs last month')}</div>
+                            <div class="col-xl-3 col-md-6">${Components.kpiCard('Overdue Orders', k.overdueOrders, 'bi-exclamation-triangle', 'danger', -3, 'vs last month')}</div>
+                            <div class="col-xl-3 col-md-6">${Components.kpiCard('EMB Required', k.embRequired, 'bi-vector-pen', 'primary')}</div>
+                            <div class="col-xl-3 col-md-6">${Components.kpiCard('HTL Required', k.htlRequired, 'bi-tag', 'info')}</div>
+                        </div>
+
+                        <!-- Charts Row -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-xl-8">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h3 class="card-title"><i class="bi bi-bar-chart"></i> Department-wise Pending Work</h3>
+                                    </div>
+                                    <div class="card-body">
+                                        ${Components.chartContainer('deptChart', 300)}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-xl-4">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h3 class="card-title"><i class="bi bi-pie-chart"></i> Production Progress</h3>
+                                    </div>
+                                    <div class="card-body">
+                                        ${Components.chartContainer('progressChart', 300)}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Row -->
+                        <div class="row g-3">
+                            <div class="col-xl-6">
+                                <div class="card">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <h3 class="card-title"><i class="bi bi-calendar-event"></i> Upcoming Shipment Dates</h3>
+                                        <a href="#" class="btn btn-sm btn-outline" onclick="UI.navigate('psr-report')">View All</a>
+                                    </div>
+                                    <div class="card-body" id="upcomingShipments">
+                                        ${renderUpcomingShipments()}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-xl-6">
+                                <div class="card">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <h3 class="card-title"><i class="bi bi-clock-history"></i> Recent Activity</h3>
+                                        <a href="#" class="btn btn-sm btn-outline">View All</a>
+                                    </div>
+                                    <div class="card-body" id="recentActivity">
+                                        ${renderRecentActivity()}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mt-3">
+                            <div class="col-xl-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h3 class="card-title"><i class="bi bi-exclamation-octagon"></i> Critical Pending Orders</h3>
+                                    </div>
+                                    <div class="card-body" id="criticalOrders">
+                                        ${renderCriticalOrders()}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-xl-6">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h3 class="card-title"><i class="bi bi-arrow-up-circle"></i> Latest Work Order Updates</h3>
+                                    </div>
+                                    <div class="card-body" id="latestUpdates">
+                                        ${renderLatestUpdates()}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                },
+                init: () => {
+                    initDashboardCharts();
+                    initDashboardTables();
+                }
+            },
+
+            'order-details': {
+                title: 'Order Details',
+                subtitle: 'Master Work Order Management',
+                render: () => `
+                    <div class="card mb-4">
+                        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <h3 class="card-title"><i class="bi bi-file-earmark-text"></i> Work Orders</h3>
+                            <div class="d-flex gap-2 flex-wrap">
+                                ${Components.uploadZone('excelUpload')}
+                                <button class="btn btn-primary" onclick="OrderDetails.openAddModal()"><i class="bi bi-plus"></i> Add New Work Order</button>
+                                <button class="btn btn-secondary" onclick="OrderDetails.exportExcel()"><i class="bi bi-download"></i> Export Excel</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <!-- Filters -->
+                            <div class="row g-3 mb-4" id="orderFilters">
+                                <div class="col-md-3">
+                                    <label class="form-label">Search</label>
+                                    <input type="text" class="form-control" id="orderSearch" placeholder="Work Order, Customer, Style..." oninput="OrderDetails.handleSearch(this.value)">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Customer</label>
+                                    <select class="form-select" id="filterCustomer" onchange="OrderDetails.applyFilters()"><option value="">All Customers</option></select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Status</label>
+                                    <select class="form-select" id="filterStatus" onchange="OrderDetails.applyFilters()"><option value="">All Status</option><option value="Posted">Posted</option><option value="Draft">Draft</option></select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Division</label>
+                                    <select class="form-select" id="filterDivision" onchange="OrderDetails.applyFilters()"><option value="">All Divisions</option></select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Date From</label>
+                                    <input type="date" class="form-control" id="filterDateFrom" onchange="OrderDetails.applyFilters()">
+                                </div>
+                                <div class="col-md-1">
+                                    <label class="form-label">&nbsp;</label>
+                                    <button class="btn btn-secondary w-100" onclick="OrderDetails.clearFilters()"><i class="bi bi-x-circle"></i> Clear</button>
+                                </div>
+                            </div>
+
+                            <!-- Table -->
+                            <div id="orderTableContainer"></div>
+                            
+                            <!-- Pagination -->
+                            <div id="orderPagination"></div>
+                        </div>
+                    </div>
+                `,
+                init: () => OrderDetails.init()
+            },
+
+            'psr-report': {
+                title: 'PSR Report',
+                subtitle: 'Consolidated Production Status Report',
+                render: () => `
+                    <div class="card mb-4">
+                        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <h3 class="card-title"><i class="bi bi-bar-chart-line"></i> Production Status Report</h3>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button class="btn btn-primary" onclick="PSRReport.exportExcel()"><i class="bi bi-download"></i> Export Excel</button>
+                                <button class="btn btn-secondary" onclick="PSRReport.printReport()"><i class="bi bi-printer"></i> Print</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <!-- Filters -->
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-3"><input type="text" class="form-control" id="psrSearch" placeholder="Search Work Order..." oninput="PSRReport.handleSearch(this.value)"></div>
+                                <div class="col-md-2"><select class="form-select" id="psrFilterCustomer" onchange="PSRReport.applyFilters()"><option value="">All Customers</option></select></div>
+                                <div class="col-md-2"><select class="form-select" id="psrFilterStyle" onchange="PSRReport.applyFilters()"><option value="">All Styles</option></select></div>
+                                <div class="col-md-2"><input type="date" class="form-control" id="psrFilterDateFrom" onchange="PSRReport.applyFilters()"></div>
+                                <div class="col-md-2"><input type="date" class="form-control" id="psrFilterDateTo" onchange="PSRReport.applyFilters()"></div>
+                                <div class="col-md-1"><button class="btn btn-secondary w-100" onclick="PSRReport.clearFilters()"><i class="bi bi-x-circle"></i></button></div>
+                            </div>
+                            
+                            <div id="psrTableContainer"></div>
+                            <div id="psrPagination"></div>
+                        </div>
+                    </div>
+                `,
+                init: () => PSRReport.init()
+            }
+        };
+
+        // Generate department pages dynamically
+        CONFIG.DEPARTMENTS.forEach(dept => {
+            PAGES[dept.id] = {
+                title: dept.name,
+                subtitle: `${dept.name} Department - Production Tracking`,
+                render: () => DepartmentModule.render(dept.id),
+                init: () => DepartmentModule.init(dept.id)
+            };
+        });
+
+        // Add remaining pages
+        ['user-management', 'settings'].forEach(page => {
+            PAGES[page] = {
+                title: page === 'user-management' ? 'User Management' : 'Settings',
+                subtitle: page === 'user-management' ? 'Manage system users and permissions' : 'System configuration and preferences',
+                render: () => `<div class="card"><div class="card-body"><div class="empty-state"><i class="bi bi-construction"></i><div class="empty-state-title">${PAGES[page].title}</div><div class="empty-state-text">This module will be implemented in the next phase</div></div></div></div>`
+            };
+        });
+
+        // ========================================
+        // MODULE: ORDER DETAILS
+        // ========================================
+        const OrderDetails = {
+            filteredData: [],
+            searchQuery: '',
+            
+            init: () => {
+                OrderDetails.populateFilters();
+                OrderDetails.applyFilters();
+                OrderDetails.setupUploadZone();
+            },
+
+            populateFilters: () => {
+                const customers = [...new Set(DEMO_DATA.orders.map(o => o.Customer))].sort();
+                const divisions = [...new Set(DEMO_DATA.orders.map(o => o.Division))].sort();
+                
+                document.getElementById('filterCustomer').innerHTML = '<option value="">All Customers</option>' + 
+                    customers.map(c => `<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('');
+                document.getElementById('filterDivision').innerHTML = '<option value="">All Divisions</option>' + 
+                    divisions.map(d => `<option value="${Utils.escapeHtml(d)}">${Utils.escapeHtml(d)}</option>`).join('');
+            },
+
+            setupUploadZone: () => {
+                const zone = document.getElementById('excelUpload');
+                const input = document.getElementById('excelUploadInput');
+                
+                zone.addEventListener('click', () => input.click());
+                zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-active'); });
+                zone.addEventListener('dragleave', () => zone.classList.remove('drag-active'));
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('drag-active');
+                    if (e.dataTransfer.files.length) OrderDetails.handleFileUpload(e.dataTransfer.files[0]);
+                });
+                input.addEventListener('change', (e) => {
+                    if (e.target.files.length) OrderDetails.handleFileUpload(e.target.files[0]);
+                    e.target.value = '';
+                });
+            },
+
+            handleFileUpload: (file) => {
+                if (!file.name.match(/\.(xlsx|xls)$/)) {
+                    UI.showToast('Please upload a valid Excel file (.xlsx, .xls)', 'danger');
+                    return;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const sheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[sheetName];
+                        const json = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+                        
+                        OrderDetails.showImportPreview(json);
+                    } catch (err) {
+                        console.error(err);
+                        UI.showToast('Error reading Excel file: ' + err.message, 'danger');
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            },
+
+            showImportPreview: (data) => {
+                const columns = Object.keys(data[0] || {});
+                const expectedFields = CONFIG.ORDER_FIELDS;
+                
+                let html = `
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <h6>File Preview (${data.length} rows, ${columns.length} columns)</h6>
+                            <div class="table-wrapper" style="max-height: 300px;">
+                                <table class="table table-sm">
+                                    <thead><tr>${columns.map(c => `<th>${Utils.escapeHtml(c)}</th>`).join('')}</tr></thead>
+                                    <tbody>${data.slice(0, 10).map(row => `<tr>${columns.map(c => `<td>${Utils.escapeHtml(String(row[c] || ''))}</td>`).join('')}</tr>`).join('')}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <h6>Column Mapping</h6>
+                            <div class="row g-2" id="columnMapping">
+                                ${expectedFields.map(field => `
+                                    <div class="col-md-4">
+                                        <label class="form-label small mb-1">${Utils.escapeHtml(field)}</label>
+                                        <select class="form-select form-select-sm" data-target="${Utils.escapeHtml(field)}">
+                                            <option value="">-- Ignore --</option>
+                                            ${columns.map(c => `<option value="${Utils.escapeHtml(c)}" ${c.toLowerCase().replace(/\s+/g, '') === field.toLowerCase().replace(/\s+/g, '') ? 'selected' : ''}>${Utils.escapeHtml(c)}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <div>Review the mapping above. Click <strong>Confirm Import</strong> to add ${data.length} work orders to the system.</div>
+                    </div>
+                `;
+
+                const footer = `
+                    <button class="btn btn-secondary" onclick="UI.closeModal('importPreview')">Cancel</button>
+                    <button class="btn btn-primary" onclick="OrderDetails.confirmImport()">Confirm Import</button>
+                `;
+
+                document.getElementById('modalsContainer').innerHTML = Components.modal('importPreview', 'Excel Import Preview', html, footer, 'xl');
+                UI.openModal('importPreview');
+                OrderDetails.importData = data;
+                OrderDetails.importColumns = columns;
+            },
+
+            confirmImport: () => {
+                const mapping = {};
+                document.querySelectorAll('#columnMapping select').forEach(sel => {
+                    if (sel.value) mapping[sel.dataset.target] = sel.value;
+                });
+                
+                // Process import (demo)
+                let imported = 0, duplicates = 0, errors = 0;
+                OrderDetails.importData.forEach(row => {
+                    const workOrder = row[mapping['Work Order']];
+                    if (!workOrder) { errors++; return; }
+                    if (DEMO_DATA.orders.some(o => o['Work Order'] === workOrder)) { duplicates++; return; }
+                    
+                    const newOrder = {};
+                    CONFIG.ORDER_FIELDS.forEach(field => {
+                        newOrder[field] = row[mapping[field]] || '';
+                    });
+                    DEMO_DATA.orders.push(SheetSync.fix(newOrder));
+                    imported++;
+                });
+                
+                if (imported) SheetSync.save('saveOrders', DEMO_DATA.orders.slice(-imported));
+                UI.showToast(`Import completed: ${imported} added, ${duplicates} duplicates skipped, ${errors} errors`, imported > 0 ? 'success' : 'warning');
+                UI.closeModal('importPreview');
+                OrderDetails.applyFilters();
+            },
+
+            handleSearch: (query) => {
+                OrderDetails.searchQuery = query.toLowerCase();
+                OrderDetails.applyFilters();
+            },
+
+            applyFilters: () => {
+                const customer = document.getElementById('filterCustomer').value;
+                const status = document.getElementById('filterStatus').value;
+                const division = document.getElementById('filterDivision').value;
+                const dateFrom = document.getElementById('filterDateFrom').value;
+                
+                let data = DEMO_DATA.orders;
+                
+                if (OrderDetails.searchQuery) {
+                    data = data.filter(o => 
+                        o['Work Order'].toLowerCase().includes(OrderDetails.searchQuery) ||
+                        o.Customer.toLowerCase().includes(OrderDetails.searchQuery) ||
+                        o.Style.toLowerCase().includes(OrderDetails.searchQuery) ||
+                        o['Pattern Code'].toLowerCase().includes(OrderDetails.searchQuery)
+                    );
+                }
+                if (customer) data = data.filter(o => o.Customer === customer);
+                if (status) data = data.filter(o => o['Posted Status'] === status);
+                if (division) data = data.filter(o => o.Division === division);
+                if (dateFrom) data = data.filter(o => o['Orderrcvdate'] >= dateFrom);
+                
+                // Apply sorting
+                if (State.sort.column) {
+                    data = Utils.sortData(data, State.sort.column, State.sort.direction);
+                }
+                
+                OrderDetails.filteredData = data;
+                State.pagination.page = 1;
+                OrderDetails.renderTable();
+            },
+
+            clearFilters: () => {
+                document.getElementById('orderSearch').value = '';
+                document.getElementById('filterCustomer').value = '';
+                document.getElementById('filterStatus').value = '';
+                document.getElementById('filterDivision').value = '';
+                document.getElementById('filterDateFrom').value = '';
+                OrderDetails.searchQuery = '';
+                OrderDetails.applyFilters();
+            },
+
+            renderTable: () => {
+                const columns = [
+                    { field: 'Work Order', label: 'Work Order' },
+                    { field: 'Customer', label: 'Customer' },
+                    { field: 'Style', label: 'Style' },
+                    { field: 'Color', label: 'Color' },
+                    { field: 'Pcs', label: 'Pcs', render: v => Utils.formatNumber(v) },
+                    { field: 'X Factory Date', label: 'X Factory Date', render: v => Utils.formatDate(v) },
+                    { field: 'Posted Status', label: 'Status', render: v => Utils.getStatusBadge(v === 'Posted' ? 'completed' : 'pending') },
+                    { field: 'Orderrcvdate', label: 'Order Date', render: v => Utils.formatDate(v) }
+                ];
+
+                const pageData = Utils.paginateData(OrderDetails.filteredData, State.pagination.page, State.pagination.pageSize);
+                const totalPages = Utils.getTotalPages(OrderDetails.filteredData, State.pagination.pageSize);
+                
+                const tableHtml = Components.table(columns, pageData, {
+                    keyField: 'Work Order',
+                    rowClick: 'OrderDetails.openDetailModal',
+                    actions: (row) => `
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation(); OrderDetails.openDetailModal('${row['Work Order']}')" title="View Details"><i class="bi bi-eye"></i></button>
+                            <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation(); OrderDetails.openEditModal('${row['Work Order']}')" title="Edit"><i class="bi bi-pencil"></i></button>
+                        </div>
+                    `
+                });
+
+                const paginationHtml = Components.pagination(State.pagination.page, totalPages, 'OrderDetails.goToPage');
+
+                document.getElementById('orderTableContainer').innerHTML = tableHtml;
+                document.getElementById('orderPagination').innerHTML = paginationHtml;
+
+                // Add sort handlers
+                document.querySelectorAll('#orderTableContainer .sortable').forEach(th => {
+                    th.addEventListener('click', () => OrderDetails.handleSort(th.dataset.column));
+                });
+            },
+
+            handleSort: (column) => {
+                if (State.sort.column === column) {
+                    State.sort.direction = State.sort.direction === 'asc' ? 'desc' : 'asc';
+                } else {
+                    State.sort.column = column;
+                    State.sort.direction = 'asc';
+                }
+                OrderDetails.applyFilters();
+            },
+
+            goToPage: (page) => {
+                State.pagination.page = page;
+                OrderDetails.renderTable();
+            },
+
+            openAddModal: () => OrderDetails.openEditModal(null),
+
+            openEditModal: (workOrder) => {
+                const order = workOrder ? DEMO_DATA.orders.find(o => o['Work Order'] === workOrder) : {};
+                const isNew = !workOrder;
+                
+                let fieldsHtml = '';
+                CONFIG.ORDER_FIELDS.forEach((field, index) => {
+                    const cols = ['Main Weight', 'Trim Weight', 'Pcs', 'No Of Embroidery', 'No Of Stickers', 'Knitted Parts'].includes(field) ? 4 : 6;
+                    const type = ['Pcs', 'Main Weight', 'Trim Weight', 'No Of Embroidery', 'No Of Stickers', 'Knitted Parts'].includes(field) ? 'number' : 
+                                 ['Orderrcvdate', 'Mrp Date', 'Posted Date', 'X Factory Date'].includes(field) ? 'date' : 'text';
+                    fieldsHtml += Components.formField({
+                        name: field, label: field, type, value: order[field] || '',
+                        required: ['Work Order', 'Customer', 'Style'].includes(field),
+                        disabled: !isNew && field === 'Work Order',
+                        cols
+                    });
+                });
+
+                const html = `<form id="orderForm" class="row g-2">${fieldsHtml}</form>`;
+                const footer = `
+                    <button class="btn btn-secondary" onclick="UI.closeModal('orderModal')">Cancel</button>
+                    <button class="btn btn-primary" onclick="OrderDetails.saveOrder('${isNew ? 'new' : workOrder}')">${isNew ? 'Create' : 'Update'}</button>
+                `;
+
+                document.getElementById('modalsContainer').innerHTML = Components.modal('orderModal', isNew ? 'Add New Work Order' : 'Edit Work Order', html, footer, 'xl');
+                UI.openModal('orderModal');
+            },
+
+            saveOrder: (workOrder) => {
+                const form = document.getElementById('orderForm');
+                const formData = new FormData(form);
+                const data = {};
+                formData.forEach((v, k) => data[k] = v);
+                if (workOrder !== 'new') data['Work Order'] = workOrder;
+                
+                if (!data['Work Order']) {
+                    UI.showToast('Work Order is required', 'danger');
+                    return;
+                }
+
+                if (workOrder === 'new') {
+                    if (DEMO_DATA.orders.some(o => o['Work Order'] === data['Work Order'])) {
+                        UI.showToast('Work Order already exists', 'danger');
+                        return;
+                    }
+                    DEMO_DATA.orders.unshift(data);
+                    UI.showToast('Work Order created successfully', 'success');
+                } else {
+                    const idx = DEMO_DATA.orders.findIndex(o => o['Work Order'] === workOrder);
+                    if (idx >= 0) DEMO_DATA.orders[idx] = data;
+                    UI.showToast('Work Order updated successfully', 'success');
+                }
+                
+                SheetSync.save('saveOrders', [SheetSync.fix(data)]);
+                UI.closeModal('orderModal');
+                OrderDetails.applyFilters();
+            },
+
+            openDetailModal: (workOrder) => {
+                const order = DEMO_DATA.orders.find(o => o['Work Order'] === workOrder);
+                if (!order) return;
+
+                State.selectedWorkOrder = workOrder;
+                
+                // Build detail view with all fields + timeline
+                let fieldsHtml = '<div class="row g-3">';
+                CONFIG.ORDER_FIELDS.forEach(field => {
+                    const value = order[field];
+                    const displayValue = ['Pcs', 'Main Weight', 'Trim Weight', 'No Of Embroidery', 'No Of Stickers', 'Knitted Parts'].includes(field) ? Utils.formatNumber(value) :
+                                        ['Orderrcvdate', 'Mrp Date', 'Posted Date', 'X Factory Date'].includes(field) ? Utils.formatDate(value) : value || '-';
+                    fieldsHtml += `
+                        <div class="col-md-4">
+                            <label class="form-label text-muted small">${Utils.escapeHtml(field)}</label>
+                            <div class="form-control-plaintext">${Utils.escapeHtml(displayValue)}</div>
+                        </div>
+                    `;
+                });
+                fieldsHtml += '</div>';
+
+                // Get timeline data
+                const timelineData = [];
+                CONFIG.DEPARTMENTS.forEach(dept => {
+                    const entries = (DEMO_DATA.departmentData[dept.id] || []).filter(e => e['Work Order'] === workOrder);
+                    entries.forEach(e => timelineData.push({ ...e, Department: dept.name }));
+                });
+                timelineData.sort((a, b) => new Date(a.Timestamp) - new Date(b.Timestamp));
+
+                const timelineHtml = Components.timeline(timelineData);
+
+                const html = `
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="mb-3">Order Information</h5>
+                            ${fieldsHtml}
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row">
+                        <div class="col-12">
+                            <h5 class="mb-3">Production Timeline</h5>
+                            ${timelineHtml}
+                        </div>
+                    </div>
+                `;
+
+                const footer = `
+                    <button class="btn btn-secondary" onclick="UI.closeModal('detailModal')">Close</button>
+                    <button class="btn btn-primary" onclick="UI.closeModal('detailModal'); OrderDetails.openEditModal('${workOrder}')"><i class="bi bi-pencil"></i> Edit</button>
+                `;
+
+                document.getElementById('modalsContainer').innerHTML = Components.modal('detailModal', `Work Order: ${workOrder}`, html, footer, 'xl');
+                UI.openModal('detailModal');
+            },
+
+            exportExcel: () => {
+                const ws = XLSX.utils.json_to_sheet(OrderDetails.filteredData.map(o => {
+                    const row = {};
+                    CONFIG.ORDER_FIELDS.forEach(f => row[f] = o[f]);
+                    return row;
+                }));
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Order Details');
+                XLSX.writeFile(wb, `Order_Details_${new Date().toISOString().split('T')[0]}.xlsx`);
+                UI.showToast('Export completed', 'success');
+            }
+        };
+
+        // ========================================
+        // MODULE: DEPARTMENT MODULE
+        // ========================================
+        const DepartmentModule = {
+            currentDepartment: null,
+            filteredData: [],
+
+            render: (deptId) => {
+                const dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId);
+                const data = DEMO_DATA.departmentData[deptId] || [];
+                const stats = {
+                    total: data.length,
+                    pending: data.filter(d => d.Status === 'pending').length,
+                    inProgress: data.filter(d => d.Status === 'inprogress').length,
+                    completed: data.filter(d => d.Status === 'completed').length,
+                    overdue: data.filter(d => d.Status === 'pending' && new Date() > new Date('2024-12-31')).length // demo
+                };
+
+                return `
+                    <div class="card mb-4">
+                        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <h3 class="card-title"><i class="bi ${dept.icon}"></i> ${dept.name}</h3>
+                            <button class="btn btn-primary" onclick="DepartmentModule.openEntryModal('${deptId}')"><i class="bi bi-plus"></i> Add Entry</button>
+                        </div>
+                        <div class="card-body">
+                            <!-- Stats Row -->
+                            <div class="row g-3 mb-4">
+                                <div class="col-xl-2 col-md-4">${Components.kpiCard('Total', stats.total, 'bi-list-ul', 'primary')}</div>
+                                <div class="col-xl-2 col-md-4">${Components.kpiCard('Pending', stats.pending, 'bi-clock', 'warning')}</div>
+                                <div class="col-xl-2 col-md-4">${Components.kpiCard('In Progress', stats.inProgress, 'bi-arrow-repeat', 'info')}</div>
+                                <div class="col-xl-2 col-md-4">${Components.kpiCard('Completed', stats.completed, 'bi-check-circle', 'success')}</div>
+                                <div class="col-xl-2 col-md-4">${Components.kpiCard('Overdue', stats.overdue, 'bi-exclamation-triangle', 'danger')}</div>
+                            </div>
+
+                            <!-- Filters -->
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-3"><input type="text" class="form-control" id="deptSearch" placeholder="Search Work Order..." oninput="DepartmentModule.handleSearch('${deptId}', this.value)"></div>
+                                <div class="col-md-2"><select class="form-select" id="deptFilterCustomer" onchange="DepartmentModule.applyFilters('${deptId}')"><option value="">All Customers</option></select></div>
+                                <div class="col-md-2"><select class="form-select" id="deptFilterStatus" onchange="DepartmentModule.applyFilters('${deptId}')"><option value="">All Status</option><option value="pending">Pending</option><option value="inprogress">In Progress</option><option value="completed">Completed</option><option value="onhold">On Hold</option></select></div>
+                                <div class="col-md-2"><input type="date" class="form-control" id="deptFilterDateFrom" onchange="DepartmentModule.applyFilters('${deptId}')"></div>
+                                <div class="col-md-2"><input type="date" class="form-control" id="deptFilterDateTo" onchange="DepartmentModule.applyFilters('${deptId}')"></div>
+                                <div class="col-md-1"><button class="btn btn-secondary w-100" onclick="DepartmentModule.clearFilters('${deptId}')"><i class="bi bi-x-circle"></i></button></div>
+                            </div>
+
+                            <!-- Tabs for Status -->
+                            <div class="tabs" id="deptTabs">
+                                <button class="tab-btn active" data-status="all" onclick="DepartmentModule.switchTab('${deptId}', 'all')">All <span class="badge bg-secondary">${stats.total}</span></button>
+                                <button class="tab-btn" data-status="pending" onclick="DepartmentModule.switchTab('${deptId}', 'pending')">Pending <span class="badge bg-warning">${stats.pending}</span></button>
+                                <button class="tab-btn" data-status="inprogress" onclick="DepartmentModule.switchTab('${deptId}', 'inprogress')">In Progress <span class="badge bg-info">${stats.inProgress}</span></button>
+                                <button class="tab-btn" data-status="completed" onclick="DepartmentModule.switchTab('${deptId}', 'completed')">Completed <span class="badge bg-success">${stats.completed}</span></button>
+                                <button class="tab-btn" data-status="onhold" onclick="DepartmentModule.switchTab('${deptId}', 'onhold')">On Hold <span class="badge bg-purple">${stats.onhold || 0}</span></button>
+                            </div>
+
+                            <div id="deptTableContainer"></div>
+                            <div id="deptPagination"></div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            init: (deptId) => {
+                DepartmentModule.currentDepartment = deptId;
+                DepartmentModule.populateFilters(deptId);
+                DepartmentModule.applyFilters(deptId);
+            },
+
+            populateFilters: (deptId) => {
+                const data = DEMO_DATA.departmentData[deptId] || [];
+                const workOrders = data.map(d => d['Work Order']);
+                const orders = DEMO_DATA.orders.filter(o => workOrders.includes(o['Work Order']));
+                const customers = [...new Set(orders.map(o => o.Customer))].sort();
+                
+                const sel = document.getElementById('deptFilterCustomer');
+                if (sel) sel.innerHTML = '<option value="">All Customers</option>' + customers.map(c => `<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('');
+            },
+
+            handleSearch: (deptId, query) => {
+                DepartmentModule.searchQuery = query.toLowerCase();
+                DepartmentModule.applyFilters(deptId);
+            },
+
+            switchTab: (deptId, status) => {
+                DepartmentModule.currentStatusFilter = status;
+                document.querySelectorAll('#deptTabs .tab-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.status === status);
+                });
+                DepartmentModule.applyFilters(deptId);
+            },
+
+            applyFilters: (deptId) => {
+                const customer = document.getElementById('deptFilterCustomer')?.value || '';
+                const status = DepartmentModule.currentStatusFilter || 'all';
+                const dateFrom = document.getElementById('deptFilterDateFrom')?.value || '';
+                const dateTo = document.getElementById('deptFilterDateTo')?.value || '';
+                const search = DepartmentModule.searchQuery || '';
+                
+                let data = DEMO_DATA.departmentData[deptId] || [];
+                
+                // Join with order data for customer filtering
+                const workOrderMap = {};
+                DEMO_DATA.orders.forEach(o => workOrderMap[o['Work Order']] = o);
+                
+                data = data.filter(d => {
+                    const order = workOrderMap[d['Work Order']];
+                    if (customer && order?.Customer !== customer) return false;
+                    if (status !== 'all' && d.Status !== status) return false;
+                    if (dateFrom && d['Entry Date'] < dateFrom) return false;
+                    if (dateTo && d['Entry Date'] > dateTo) return false;
+                    if (search && !d['Work Order'].toLowerCase().includes(search) && !order?.Customer.toLowerCase().includes(search)) return false;
+                    return true;
+                });
+                
+                // Sort
+                if (State.sort.column) {
+                    data = Utils.sortData(data, State.sort.column, State.sort.direction);
+                }
+                
+                DepartmentModule.filteredData = data;
+                State.pagination.page = 1;
+                DepartmentModule.renderTable(deptId);
+            },
+
+            clearFilters: (deptId) => {
+                DepartmentModule.searchQuery = '';
+                DepartmentModule.currentStatusFilter = 'all';
+                document.getElementById('deptSearch').value = '';
+                document.getElementById('deptFilterCustomer').value = '';
+                document.getElementById('deptFilterStatus').value = '';
+                document.getElementById('deptFilterDateFrom').value = '';
+                document.getElementById('deptFilterDateTo').value = '';
+                document.querySelectorAll('#deptTabs .tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.status === 'all'));
+                DepartmentModule.applyFilters(deptId);
+            },
+
+            renderTable: (deptId) => {
+                const dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId);
+                const columns = [
+                    { field: 'Work Order', label: 'Work Order' },
+                    { field: 'Customer', label: 'Customer', render: (v, row) => {
+                        const order = DEMO_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
+                        return order?.Customer || '-';
+                    }},
+                    { field: 'Style', label: 'Style', render: (v, row) => {
+                        const order = DEMO_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
+                        return order?.Style || '-';
+                    }},
+                    { field: 'Color', label: 'Color', render: (v, row) => {
+                        const order = DEMO_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
+                        return order?.Color || '-';
+                    }},
+                    { field: 'Pcs', label: 'Pcs', render: (v, row) => {
+                        const order = DEMO_DATA.orders.find(o => o['Work Order'] === row['Work Order']);
+                        return order ? Utils.formatNumber(order.Pcs) : '-';
+                    }},
+                    { field: 'Status', label: 'Status', render: v => Utils.getStatusBadge(v) },
+                    { field: 'Entry Date', label: 'Entry Date', render: v => Utils.formatDate(v) },
+                    { field: 'Entry User', label: 'User' },
+                    { field: 'Remarks', label: 'Remarks' }
+                ];
+
+                const pageData = Utils.paginateData(DepartmentModule.filteredData, State.pagination.page, State.pagination.pageSize);
+                const totalPages = Utils.getTotalPages(DepartmentModule.filteredData, State.pagination.pageSize);
+                
+                const tableHtml = Components.table(columns, pageData, {
+                    keyField: 'Work Order',
+                    rowClick: 'DepartmentModule.openDetailModal',
+                    actions: (row) => `
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation(); DepartmentModule.openDetailModal('${row['Work Order']}')" title="View Details"><i class="bi bi-eye"></i></button>
+                            <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation(); DepartmentModule.openEntryModal('${deptId}', '${row['Work Order']}')" title="Edit"><i class="bi bi-pencil"></i></button>
+                        </div>
+                    `
+                });
+
+                const paginationHtml = Components.pagination(State.pagination.page, totalPages, `DepartmentModule.goToPage('${deptId}')`);
+
+                document.getElementById('deptTableContainer').innerHTML = tableHtml;
+                document.getElementById('deptPagination').innerHTML = paginationHtml;
+
+                // Sort handlers
+                document.querySelectorAll('#deptTableContainer .sortable').forEach(th => {
+                    th.addEventListener('click', () => {
+                        DepartmentModule.handleSort(th.dataset.column, deptId);
+                    });
+                });
+            },
+
+            handleSort: (column, deptId) => {
+                if (State.sort.column === column) {
+                    State.sort.direction = State.sort.direction === 'asc' ? 'desc' : 'asc';
+                } else {
+                    State.sort.column = column;
+                    State.sort.direction = 'asc';
+                }
+                DepartmentModule.applyFilters(deptId);
+            },
+
+            goToPage: (deptId, page) => {
+                State.pagination.page = page;
+                DepartmentModule.renderTable(deptId);
+            },
+
+            openEntryModal: (deptId, workOrder = null) => {
+                const dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId);
+                const isNew = !workOrder;
+                let order = null;
+                
+                if (!isNew) {
+                    const data = DEMO_DATA.departmentData[deptId] || [];
+                    const entry = data.find(e => e['Work Order'] === workOrder);
+                    if (entry) order = entry;
+                } else {
+                    // Pre-fill with order data if available
+                    const orderData = DEMO_DATA.orders.find(o => o['Work Order'] === workOrder);
+                    if (orderData) {
+                        order = { 'Work Order': workOrder };
+                    }
+                }
+
+                const fields = [
+                    { name: 'Work Order', label: 'Work Order', type: 'text', required: true, disabled: !isNew, value: workOrder || '' },
+                    { name: 'Status', label: 'Status', type: 'select', required: true, value: order?.Status || 'pending', options: CONFIG.STATUS_OPTIONS.map(s => ({ value: s.value, label: s.label })) },
+                    { name: 'Entry Date', label: 'Entry Date', type: 'date', required: true, value: order?.['Entry Date'] || new Date().toISOString().split('T')[0] },
+                    { name: 'Entry User', label: 'Entry User', type: 'text', required: true, value: order?.['Entry User'] || 'Current User' },
+                    { name: 'Remarks', label: 'Remarks', type: 'textarea', value: order?.Remarks || '' }
+                ];
+
+                let fieldsHtml = '';
+                fields.forEach(f => {
+                    fieldsHtml += Components.formField({ ...f, cols: f.name === 'Remarks' ? 12 : 6 });
+                });
+
+                const html = `<form id="deptEntryForm" class="row g-2">${fieldsHtml}</form>`;
+                const footer = `
+                    <button class="btn btn-secondary" onclick="UI.closeModal('deptEntryModal')">Cancel</button>
+                    <button class="btn btn-primary" onclick="DepartmentModule.saveEntry('${deptId}', ${isNew ? 'null' : `'${workOrder}'`})">${isNew ? 'Create' : 'Update'}</button>
+                `;
+
+                document.getElementById('modalsContainer').innerHTML = Components.modal('deptEntryModal', `${isNew ? 'Add' : 'Edit'} ${dept.name} Entry`, html, footer);
+                UI.openModal('deptEntryModal');
+            },
+
+            saveEntry: (deptId, workOrder) => {
+                const form = document.getElementById('deptEntryForm');
+                const formData = new FormData(form);
+                const data = {};
+                formData.forEach((v, k) => data[k] = v);
+                if (workOrder) data['Work Order'] = workOrder;
+                
+                if (!data['Work Order']) {
+                    UI.showToast('Work Order is required', 'danger');
+                    return;
+                }
+
+                const deptData = DEMO_DATA.departmentData[deptId] || [];
+                const isNew = workOrder === null;
+                data.Department = CONFIG.DEPARTMENTS.find(d => d.id === deptId).name;
+                
+                if (isNew) {
+                    data.Department = CONFIG.DEPARTMENTS.find(d => d.id === deptId).name;
+                    data.Timestamp = new Date().toISOString();
+                    deptData.unshift(data);
+                    UI.showToast('Entry created successfully', 'success');
+                } else {
+                    const idx = deptData.findIndex(e => e['Work Order'] === workOrder);
+                    if (idx >= 0) {
+                        data.Timestamp = new Date().toISOString();
+                        deptData[idx] = data;
+                        UI.showToast('Entry updated successfully', 'success');
+                    }
+                }
+                
+                if (data.Timestamp) SheetSync.save('saveEntry', [data]);
+                UI.closeModal('deptEntryModal');
+                DepartmentModule.init(deptId);
+            },
+
+            openDetailModal: (workOrder) => {
+                // Reuse OrderDetails detail modal but with department focus
+                OrderDetails.openDetailModal(workOrder);
+            }
+        };
+
+        // ========================================
+        // MODULE: PSR REPORT
+        // ========================================
+        const PSRReport = {
+            filteredData: [],
+
+            init: () => {
+                PSRReport.populateFilters();
+                PSRReport.applyFilters();
+            },
+
+            populateFilters: () => {
+                const customers = [...new Set(DEMO_DATA.orders.map(o => o.Customer))].sort();
+                const styles = [...new Set(DEMO_DATA.orders.map(o => o.Style))].sort();
+                
+                document.getElementById('psrFilterCustomer').innerHTML = '<option value="">All Customers</option>' + customers.map(c => `<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('');
+                document.getElementById('psrFilterStyle').innerHTML = '<option value="">All Styles</option>' + styles.map(s => `<option value="${Utils.escapeHtml(s)}">${Utils.escapeHtml(s)}</option>`).join('');
+            },
+
+            handleSearch: (query) => {
+                PSRReport.searchQuery = query.toLowerCase();
+                PSRReport.applyFilters();
+            },
+
+            applyFilters: () => {
+                const customer = document.getElementById('psrFilterCustomer').value;
+                const style = document.getElementById('psrFilterStyle').value;
+                const dateFrom = document.getElementById('psrFilterDateFrom').value;
+                const dateTo = document.getElementById('psrFilterDateTo').value;
+                const search = PSRReport.searchQuery || '';
+                
+                let data = DEMO_DATA.orders;
+                
+                if (search) {
+                    data = data.filter(o => 
+                        o['Work Order'].toLowerCase().includes(search) ||
+                        o.Customer.toLowerCase().includes(search) ||
+                        o.Style.toLowerCase().includes(search)
+                    );
+                }
+                if (customer) data = data.filter(o => o.Customer === customer);
+                if (style) data = data.filter(o => o.Style === style);
+                if (dateFrom) data = data.filter(o => o['X Factory Date'] >= dateFrom);
+                if (dateTo) data = data.filter(o => o['X Factory Date'] <= dateTo);
+                
+                // Build PSR rows
+                PSRReport.filteredData = data.map(order => {
+                    const timeline = [];
+                    CONFIG.DEPARTMENTS.forEach(dept => {
+                        const entries = (DEMO_DATA.departmentData[dept.id] || []).filter(e => e['Work Order'] === order['Work Order']);
+                        if (entries.length > 0) {
+                            const latest = entries.sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp))[0];
+                            timeline[dept.id] = latest.Status;
+                        } else {
+                            timeline[dept.id] = 'pending';
+                        }
+                    });
+                    
+                    // Determine current stage
+                    const stages = CONFIG.DEPARTMENTS.map(d => d.id);
+                    let currentStage = 'Not Started';
+                    for (const stage of stages) {
+                        if (timeline[stage] === 'inprogress' || timeline[stage] === 'pending') {
+                            currentStage = CONFIG.DEPARTMENTS.find(d => d.id === stage)?.name || stage;
+                            break;
+                        }
+                        if (timeline[stage] === 'completed') {
+                            currentStage = CONFIG.DEPARTMENTS.find(d => d.id === stage)?.name || stage;
+                        }
+                    }
+                    
+                    // Overall status
+                    const allCompleted = stages.every(s => timeline[s] === 'completed' || timeline[s] === 'na');
+                    const anyInProgress = stages.some(s => timeline[s] === 'inprogress');
+                    const anyOnHold = stages.some(s => timeline[s] === 'onhold');
+                    const anyOverdue = new Date(order['X Factory Date']) < new Date() && !allCompleted;
+                    
+                    let overallStatus = 'On Track';
+                    if (allCompleted) overallStatus = 'Completed';
+                    else if (anyOverdue) overallStatus = 'Overdue';
+                    else if (anyOnHold) overallStatus = 'On Hold';
+                    else if (anyInProgress) overallStatus = 'In Progress';
+                    
+                    // Pending department
+                    const pendingDept = stages.find(s => timeline[s] === 'pending' || timeline[s] === 'inprogress');
+                    const pendingDeptName = pendingDept ? CONFIG.DEPARTMENTS.find(d => d.id === pendingDept)?.name : '-';
+                    
+                    // Latest remarks
+                    let latestRemarks = '-';
+                    for (const stage of [...stages].reverse()) {
+                        const entries = (DEMO_DATA.departmentData[stage] || []).filter(e => e['Work Order'] === order['Work Order']);
+                        if (entries.length > 0 && entries[0].Remarks) {
+                            latestRemarks = entries[0].Remarks;
+                            break;
+                        }
+                    }
+                    
+                    return {
+                        'Work Order': order['Work Order'],
+                        'Customer': order.Customer,
+                        'Style': order.Style,
+                        'Color': order.Color,
+                        'Pcs': order.Pcs,
+                        'X Factory Date': order['X Factory Date'],
+                        ...Object.fromEntries(CONFIG.DEPARTMENTS.map(d => [d.name, Utils.getStatusBadge(timeline[d.id])])),
+                        'Current Stage': currentStage,
+                        'Overall Status': overallStatus,
+                        'Pending Department': pendingDeptName,
+                        'Latest Remarks': latestRemarks
+                    };
+                });
+                
+                State.pagination.page = 1;
+                PSRReport.renderTable();
+            },
+
+            clearFilters: () => {
+                PSRReport.searchQuery = '';
+                document.getElementById('psrSearch').value = '';
+                document.getElementById('psrFilterCustomer').value = '';
+                document.getElementById('psrFilterStyle').value = '';
+                document.getElementById('psrFilterDateFrom').value = '';
+                document.getElementById('psrFilterDateTo').value = '';
+                PSRReport.applyFilters();
+            },
+
+            renderTable: () => {
+                const deptColumns = CONFIG.DEPARTMENTS.map(d => ({ 
+                    field: d.name, 
+                    label: d.name,
+                    render: v => v // Already rendered as badge
+                }));
+                
+                const columns = [
+                    { field: 'Work Order', label: 'Work Order' },
+                    { field: 'Customer', label: 'Customer' },
+                    { field: 'Style', label: 'Style' },
+                    { field: 'Color', label: 'Color' },
+                    { field: 'Pcs', label: 'Pcs', render: v => Utils.formatNumber(v) },
+                    { field: 'X Factory Date', label: 'X Factory Date', render: v => Utils.formatDate(v) },
+                    ...deptColumns,
+                    { field: 'Current Stage', label: 'Current Stage' },
+                    { field: 'Overall Status', label: 'Overall Status', render: v => Utils.getStatusBadge(v.toLowerCase().replace(' ', '')) },
+                    { field: 'Pending Department', label: 'Pending Dept' },
+                    { field: 'Latest Remarks', label: 'Latest Remarks' }
+                ];
+
+                const pageData = Utils.paginateData(PSRReport.filteredData, State.pagination.page, State.pagination.pageSize);
+                const totalPages = Utils.getTotalPages(PSRReport.filteredData, State.pagination.pageSize);
+                
+                const tableHtml = Components.table(columns, pageData, {
+                    keyField: 'Work Order',
+                    rowClick: 'OrderDetails.openDetailModal',
+                    sortable: false // PSR report doesn't need sorting on badges
+                });
+
+                const paginationHtml = Components.pagination(State.pagination.page, totalPages, 'PSRReport.goToPage');
+
+                document.getElementById('psrTableContainer').innerHTML = tableHtml;
+                document.getElementById('psrPagination').innerHTML = paginationHtml;
+            },
+
+            goToPage: (page) => {
+                State.pagination.page = page;
+                PSRReport.renderTable();
+            },
+
+            exportExcel: () => {
+                const ws = XLSX.utils.json_to_sheet(PSRReport.filteredData);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'PSR Report');
+                XLSX.writeFile(wb, `PSR_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
+                UI.showToast('PSR Report exported', 'success');
+            },
+
+            printReport: () => {
+                window.print();
+            }
+        };
+
+        // ========================================
+        // DASHBOARD HELPER FUNCTIONS
+        // ========================================
+        function renderUpcomingShipments() {
+            const upcoming = DEMO_DATA.orders
+                .filter(o => new Date(o['X Factory Date']) >= new Date())
+                .sort((a, b) => new Date(a['X Factory Date']) - new Date(b['X Factory Date']))
+                .slice(0, 10);
+            
+            if (upcoming.length === 0) return '<div class="empty-state small"><i class="bi bi-calendar-check"></i><div class="empty-state-title">No Upcoming Shipments</div></div>';
+            
+            return `
+                <div class="table-wrapper">
+                    <table class="table table-sm">
+                        <thead><tr><th>Work Order</th><th>Customer</th><th>Style</th><th>Pcs</th><th>X Factory Date</th></tr></thead>
+                        <tbody>
+                            ${upcoming.map(o => `
+                                <tr onclick="OrderDetails.openDetailModal('${o['Work Order']}')" style="cursor: pointer;">
+                                    <td><strong>${Utils.escapeHtml(o['Work Order'])}</strong></td>
+                                    <td>${Utils.escapeHtml(o.Customer)}</td>
+                                    <td>${Utils.escapeHtml(o.Style)}</td>
+                                    <td>${Utils.formatNumber(o.Pcs)}</td>
+                                    <td><span class="badge ${new Date(o['X Factory Date']) < new Date(Date.now() + 7*24*60*60*1000) ? 'bg-danger' : 'bg-primary'}">${Utils.formatDate(o['X Factory Date'])}</span></td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function renderRecentActivity() {
+            const activities = [];
+            Object.entries(DEMO_DATA.departmentData).forEach(([deptId, entries]) => {
+                entries.slice(0, 3).forEach(e => {
+                    activities.push({
+                        dept: CONFIG.DEPARTMENTS.find(d => d.id === deptId)?.name || deptId,
+                        workOrder: e['Work Order'],
+                        status: e.Status,
+                        user: e['Entry User'],
+                        time: e.Timestamp
+                    });
+                });
+            });
+            
+            activities.sort((a, b) => new Date(b.time) - new Date(a.time));
+            
+            if (activities.length === 0) return '<div class="empty-state small"><i class="bi bi-clock-history"></i><div class="empty-state-title">No Recent Activity</div></div>';
+            
+            return `
+                <div class="list-group list-group-flush">
+                    ${activities.slice(0, 10).map(a => `
+                        <div class="list-group-item px-0 py-2 border-0">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>${Utils.escapeHtml(a.workOrder)}</strong> - ${Utils.escapeHtml(a.dept)}
+                                </div>
+                                <small class="text-muted">${Utils.formatDateTime(a.time)}</small>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-1">
+                                <small>${Utils.getStatusBadge(a.status)}</small>
+                                <small class="text-muted">${Utils.escapeHtml(a.user)}</small>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderCriticalOrders() {
+            const critical = DEMO_DATA.orders
+                .filter(o => new Date(o['X Factory Date']) < new Date(Date.now() + 7*24*60*60*1000))
+                .slice(0, 10);
+            
+            if (critical.length === 0) return '<div class="empty-state small"><i class="bi bi-shield-check"></i><div class="empty-state-title">No Critical Orders</div></div>';
+            
+            return `
+                <div class="table-wrapper">
+                    <table class="table table-sm">
+                        <thead><tr><th>Work Order</th><th>Customer</th><th>X Factory Date</th><th>Days Left</th></tr></thead>
+                        <tbody>
+                            ${critical.map(o => {
+                                const daysLeft = Math.ceil((new Date(o['X Factory Date']) - new Date()) / (1000*60*60*24));
+                                return `
+                                    <tr onclick="OrderDetails.openDetailModal('${o['Work Order']}')" style="cursor: pointer;">
+                                        <td><strong>${Utils.escapeHtml(o['Work Order'])}</strong></td>
+                                        <td>${Utils.escapeHtml(o.Customer)}</td>
+                                        <td>${Utils.formatDate(o['X Factory Date'])}</td>
+                                        <td><span class="badge ${daysLeft <= 0 ? 'bg-danger' : daysLeft <= 3 ? 'bg-warning' : 'bg-info'}">${daysLeft <= 0 ? 'OVERDUE' : daysLeft + ' days'}</span></td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function renderLatestUpdates() {
+            const updates = [];
+            Object.entries(DEMO_DATA.departmentData).forEach(([deptId, entries]) => {
+                entries.slice(0, 2).forEach(e => {
+                    updates.push({
+                        dept: CONFIG.DEPARTMENTS.find(d => d.id === deptId)?.name || deptId,
+                        workOrder: e['Work Order'],
+                        status: e.Status,
+                        time: e.Timestamp
+                    });
+                });
+            });
+            
+            updates.sort((a, b) => new Date(b.time) - new Date(a.time));
+            
+            if (updates.length === 0) return '<div class="empty-state small"><i class="bi bi-arrow-up-circle"></i><div class="empty-state-title">No Updates</div></div>';
+            
+            return `
+                <div class="list-group list-group-flush">
+                    ${updates.slice(0, 10).map(u => `
+                        <div class="list-group-item px-0 py-2 border-0">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>${Utils.escapeHtml(u.workOrder)}</strong>
+                                    <span class="text-muted ms-2">${Utils.escapeHtml(u.dept)}</span>
+                                </div>
+                                <small class="text-muted">${Utils.formatDateTime(u.time)}</small>
+                            </div>
+                            <div class="mt-1">${Utils.getStatusBadge(u.status)}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function initDashboardCharts() {
+            // Department Chart
+            const deptCtx = document.getElementById('deptChart')?.getContext('2d');
+            if (deptCtx) {
+                const deptData = {
+                    labels: CONFIG.DEPARTMENTS.map(d => d.name),
+                    pending: CONFIG.DEPARTMENTS.map(d => (DEMO_DATA.departmentData[d.id] || []).filter(e => e.Status === 'pending').length),
+                    inProgress: CONFIG.DEPARTMENTS.map(d => (DEMO_DATA.departmentData[d.id] || []).filter(e => e.Status === 'inprogress').length),
+                    completed: CONFIG.DEPARTMENTS.map(d => (DEMO_DATA.departmentData[d.id] || []).filter(e => e.Status === 'completed').length)
+                };
+                Charts.instances.deptChart = Charts.initDepartmentChart(deptCtx, deptData);
+            }
+
+            // Progress Chart
+            const progressCtx = document.getElementById('progressChart')?.getContext('2d');
+            if (progressCtx) {
+                const completed = DEMO_DATA.orders.filter(o => {
+                    const statuses = Object.values(DEMO_DATA.departmentData).flat().filter(d => d['Work Order'] === o['Work Order']);
+                    return statuses.length && statuses.every(s => s.Status === 'completed' || s.Status === 'na');
+                }).length;
+                const inProgress = DEMO_DATA.kpis.inProgress;
+                const pending = DEMO_DATA.kpis.pendingOrders;
+                const overdue = DEMO_DATA.kpis.overdueOrders;
+                
+                Charts.instances.progressChart = Charts.initProgressChart(progressCtx, [completed, inProgress, pending, overdue]);
+            }
+        }
+
+        function initDashboardTables() {
+            // Tables are rendered via helper functions above
+        }
+
+        // ========================================
+        // EVENT HANDLERS & INITIALIZATION
+        // ========================================
+        function initEventListeners() {
+            // Sidebar toggle
+            document.getElementById('sidebarToggle').addEventListener('click', UI.toggleSidebar);
+            
+            // Mobile menu
+            document.getElementById('mobileMenuToggle').addEventListener('click', UI.openMobileSidebar);
+            document.getElementById('sidebarOverlay').addEventListener('click', UI.closeMobileSidebar);
+            
+            // Navigation
+            document.querySelectorAll('.nav-item[data-page]').forEach(item => {
+                item.addEventListener('click', () => UI.navigate(item.dataset.page));
+            });
+            
+            // Notifications
+            document.getElementById('notificationBtn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                UI.toggleNotifications();
+            });
+            
+            // User menu
+            document.getElementById('userMenuBtn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                UI.toggleUserMenu();
+            });
+            
+            // Close dropdowns on outside click
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('#notificationDropdown')) document.getElementById('notificationMenu').classList.remove('active');
+                if (!e.target.closest('#userDropdown')) document.getElementById('userMenu').classList.remove('active');
+            });
+            
+            // Global search
+            let searchDebounce = Utils.debounce((val) => UI.handleGlobalSearch(val), 300);
+            document.getElementById('globalSearch').addEventListener('input', (e) => searchDebounce(e.target.value));
+            
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    UI.closeAllModals();
+                    UI.closeMobileSidebar();
+                    document.getElementById('notificationMenu').classList.remove('active');
+                    document.getElementById('userMenu').classList.remove('active');
+                }
+                if (e.ctrlKey && e.key === 'k') {
+                    e.preventDefault();
+                    document.getElementById('globalSearch').focus();
+                }
+            });
+            
+            // Window resize
+            window.addEventListener('resize', () => {
+                if (window.innerWidth >= 768) UI.closeMobileSidebar();
+                Object.values(Charts.instances).forEach(chart => chart?.resize());
+            });
+        }
+
+        // ===== GOOGLE SHEET SYNC =====
+        const SheetSync = {
+            on: SHEET_URL.startsWith('https://script.google.com/'),
+            NUM: ['Main Weight','Trim Weight','Pcs','No Of Embroidery','No Of Stickers','Knitted Parts'],
+            fix(o) {
+                CONFIG.ORDER_FIELDS.forEach(f => {
+                    if (SheetSync.NUM.includes(f)) o[f] = Number(String(o[f] ?? '').replace(/,/g, '')) || 0;
+                    else if (/date/i.test(f) && typeof o[f] === 'number') o[f] = new Date(Math.round((o[f] - 25569) * 864e5)).toISOString().slice(0, 10);
+                });
+                return o;
+            },
+            recalc() {
+                const o = DEMO_DATA.orders, k = DEMO_DATA.kpis, all = Object.values(DEMO_DATA.departmentData).flat();
+                const st = x => all.filter(d => d['Work Order'] === x['Work Order']);
+                k.totalOrders = o.length;
+                k.totalPcs = o.reduce((t, x) => t + x.Pcs, 0);
+                k.pendingOrders = o.filter(x => x['Posted Status'] === 'Draft').length;
+                k.inProgress = o.filter(x => st(x).some(e => e.Status === 'inprogress')).length;
+                k.completedOrders = o.filter(x => { const a = st(x); return a.length && a.every(e => e.Status === 'completed' || e.Status === 'na'); }).length;
+                k.overdueOrders = o.filter(x => new Date(x['X Factory Date']) < new Date()).length;
+                k.embRequired = o.filter(x => x['No Of Embroidery'] > 0).length;
+                k.htlRequired = o.filter(x => x['No Of Stickers'] > 0).length;
+            },
+            async call(action, data) {
+                const res = await fetch(SHEET_URL, { method: 'POST', body: JSON.stringify({ key: localStorage.getItem('mahrKey'), action, data }) });
+                const out = await res.json();
+                if (out.ok) return out;
+                if (out.error === 'BAD_KEY') { localStorage.removeItem('mahrKey'); throw new Error('Password ghalat hai, page reload karein'); }
+                throw new Error(out.error);
+            },
+            async load() {
+                if (!this.on) return;
+                DEMO_DATA.orders.length = 0;
+                CONFIG.DEPARTMENTS.forEach(d => DEMO_DATA.departmentData[d.id] = []);
+                State.notifications.length = 0;
+                this.recalc();
+                if (!localStorage.getItem('mahrKey')) localStorage.setItem('mahrKey', prompt('Sheet password:') || '');
+                try {
+                    const r = await this.call('load');
+                    DEMO_DATA.orders.push(...r.orders.map(this.fix));
+                    r.entries.forEach(e => {
+                        const d = CONFIG.DEPARTMENTS.find(x => x.name === e.Department);
+                        if (d) DEMO_DATA.departmentData[d.id].push(e);
+                    });
+                    this.recalc();
+                } catch (e) { UI.showToast('Sheet load failed: ' + e.message, 'danger'); }
+            },
+            save(action, data) {
+                if (!this.on) return;
+                this.recalc();
+                this.call(action, data)
+                    .then(() => UI.showToast('Google Sheet me save ho gaya', 'success'))
+                    .catch(e => UI.showToast('SHEET ME SAVE NAHI HUA: ' + e.message, 'danger'));
+            }
+        };
+
+        function initDateTime() {
+            UI.updateDateTime();
+            setInterval(UI.updateDateTime, 1000);
+        }
+
+        async function initApp() {
+            initEventListeners();
+            initDateTime();
+            await SheetSync.load();
+            UI.updateNotificationBadge();
+            UI.navigate('dashboard');
+            
+            // Update EMB/HTL badges
+            document.getElementById('embBadge').textContent = DEMO_DATA.kpis.embRequired;
+            document.getElementById('htlBadge').textContent = DEMO_DATA.kpis.htlRequired;
+            
+            console.log('%c Mahr Textiles Sublimation PSR ERP ', 'background: #1B4D3E; color: white; font-size: 14px; padding: 4px 8px; border-radius: 4px;');
+            console.log('%c Version 1.0.0 - Demo Mode ', 'background: #F57F17; color: white; font-size: 12px; padding: 2px 6px; border-radius: 4px;');
+            console.log('Frontend ready for Google Apps Script integration');
+        }
+
+        // Start the app when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+
+        // Expose key modules globally for inline handlers
+        window.UI = UI;
+        window.OrderDetails = OrderDetails;
+        window.DepartmentModule = DepartmentModule;
+        window.PSRReport = PSRReport;
+        window.Charts = Charts;
+        window.Utils = Utils;
+        window.CONFIG = CONFIG;
+        window.DEMO_DATA = DEMO_DATA;
+        window.State = State;
+    </script>
+</body>
+</html>
