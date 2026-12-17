@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mahr Textiles | Sublimation PSR ERP</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%232D6B58%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2308201A%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23F3DD8A%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23C9A227%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2212%22%20fill%3D%22url%28%23a%29%22/%3E%3Cpath%20d%3D%22M12.5%2033.5V14.5L24%2026.5%2035.5%2014.5v19%22%20fill%3D%22none%22%20stroke%3D%22url%28%23b%29%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
+    <meta name="theme-color" content="#0F2E24">
+    
     
     <!-- External Libraries -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -1805,33 +1808,128 @@
         @media print { .top-nav { position: static; backdrop-filter: none; } .page-content { animation: none; } .table thead th { position: static; } }
         @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
     </style>
+    <style id="brand-pro">
+        /* ===== PROFESSIONAL BRAND LAYER (logo, login, header) ===== */
+        .brand-logo { background: none !important; box-shadow: 0 6px 18px rgba(0,0,0,.28), 0 0 0 1px rgba(201,162,39,.25) !important; width: 44px !important; height: 44px !important; border-radius: 12px !important; padding: 0 !important; overflow: hidden; }
+        .brand-svg { width: 100%; height: 100%; display: block; }
+        .brand-xl { width: 56px !important; height: 56px !important; border-radius: 15px !important; }
+        .sidebar-brand-text { font-size: 1.08rem !important; font-weight: 800 !important; letter-spacing: .1px !important; }
+        .sidebar-brand-tagline { color: #C9A227 !important; font-weight: 600 !important; letter-spacing: 1.2px !important; font-size: 9.5px !important; }
+
+        /* Login */
+        .login-screen { background: radial-gradient(800px 520px at 15% 0%, rgba(201,162,39,.22), transparent 60%), radial-gradient(700px 500px at 100% 100%, rgba(45,107,88,.55), transparent 60%), linear-gradient(135deg, #07191A, #0F2E24 55%, #0A211A) !important; }
+        .login-card.login-split { display: grid; grid-template-columns: 1.05fr 1fr; max-width: 900px !important; padding: 0 !important; overflow: hidden; border-radius: 24px !important; box-shadow: 0 40px 100px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06) !important; background: var(--white); }
+        .login-side { position: relative; padding: 38px 36px; color: #fff; display: flex; flex-direction: column; gap: 22px; background: linear-gradient(160deg, #123F32 0%, #0A211A 100%); }
+        .login-side::before { content: ''; position: absolute; inset: 0; opacity: .5; pointer-events: none; background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 14px), repeating-linear-gradient(-45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 14px); }
+        .login-side::after { content: ''; position: absolute; right: -80px; bottom: -80px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(201,162,39,.35), transparent 70%); pointer-events: none; }
+        .login-side > * { position: relative; z-index: 1; }
+        .login-side-brand { display: flex; align-items: center; gap: 14px; }
+        .login-side-name { font-size: 1.35rem; font-weight: 800; letter-spacing: .2px; }
+        .login-side-tag { font-size: 10.5px; text-transform: uppercase; letter-spacing: 1.6px; color: #E6C65A; font-weight: 600; margin-top: 2px; }
+        .login-side-title { font-size: 1.55rem; line-height: 1.25; font-weight: 700; margin: 8px 0 0; }
+        .login-feats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+        .login-feats li { display: flex; gap: 12px; align-items: flex-start; }
+        .login-feats li > i { flex: 0 0 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: rgba(201,162,39,.16); color: #E6C65A; font-size: 1.05rem; border: 1px solid rgba(201,162,39,.3); }
+        .login-feats b { display: block; font-size: .9rem; font-weight: 600; }
+        .login-feats span { display: block; font-size: .78rem; color: rgba(255,255,255,.62); margin-top: 1px; }
+        .login-side-foot { margin-top: auto; font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; color: rgba(255,255,255,.4); }
+        .login-main { padding: 44px 40px; display: flex; flex-direction: column; justify-content: center; }
+        .login-brand-mobile { display: none !important; }
+        .login-welcome { font-size: 1.7rem; font-weight: 800; margin: 0 0 4px; color: var(--grey-900); letter-spacing: -.02em; }
+        .login-sub { color: var(--grey-500); font-size: .9rem; margin: 0 0 22px; }
+        .login-input { position: relative; }
+        .login-input > i:first-child { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--grey-500); z-index: 2; pointer-events: none; }
+        .login-input .form-control { padding-left: 40px; height: 46px; border-radius: 12px; }
+        .login-input .form-control:focus { box-shadow: var(--ring); border-color: var(--primary); }
+        .login-input.password-field .password-toggle { right: 8px; }
+        .login-btn { height: 46px; border-radius: 12px !important; font-weight: 600; letter-spacing: .3px; background: linear-gradient(135deg, #1B4D3E, #0F2E24) !important; border: 0 !important; box-shadow: 0 8px 20px rgba(15,46,36,.35); transition: transform .15s, box-shadow .15s; }
+        .login-btn:hover { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(15,46,36,.45); }
+        .login-foot { margin-top: 22px; text-align: center; font-size: 11.5px; color: var(--grey-500); }
+        @media (max-width: 760px) {
+            .login-card.login-split { grid-template-columns: 1fr; max-width: 420px !important; }
+            .login-side { display: none; }
+            .login-main { padding: 30px 24px; }
+            .login-brand-mobile { display: flex !important; margin-bottom: 18px; }
+        }
+
+        /* Top header */
+        .top-nav { position: sticky; }
+        .top-nav::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: linear-gradient(90deg, #1B4D3E, #C9A227 45%, transparent 85%); pointer-events: none; }
+        .top-nav-left { gap: 14px !important; }
+        .page-icon { flex: 0 0 40px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(135deg, #2D6B58, #0F2E24); color: #F3DD8A; font-size: 1.15rem; box-shadow: 0 6px 16px rgba(15,46,36,.3), inset 0 0 0 1px rgba(201,162,39,.35); }
+        .page-title { font-weight: 800 !important; letter-spacing: -.02em; line-height: 1.15; }
+        .page-subtitle { opacity: .7; }
+        .global-search-input { border-radius: 999px !important; }
+        .datetime-display { display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; background: rgba(27,77,62,.07); border: 1px solid rgba(27,77,62,.12); font-size: 12px !important; font-weight: 600; white-space: nowrap; }
+        .datetime-display i { color: #C9A227; }
+        .nav-icon-btn { border-radius: 12px !important; transition: background .15s, transform .15s; }
+        .nav-icon-btn:hover { background: rgba(27,77,62,.09) !important; transform: translateY(-1px); }
+        .user-menu-btn { border: 1px solid rgba(27,77,62,.14) !important; border-radius: 999px !important; padding: 4px 12px 4px 4px !important; background: rgba(27,77,62,.04) !important; }
+        .user-menu-btn .user-avatar { background: linear-gradient(135deg, #C9A227, #E6C65A) !important; color: #0A211A !important; font-weight: 800; box-shadow: 0 3px 8px rgba(201,162,39,.4); }
+        #presentBtn { border-radius: 999px; padding: 6px 14px; font-weight: 600; background: linear-gradient(135deg, #1B4D3E, #0F2E24); border: 0; }
+        @media (max-width: 760px) { .page-icon { display: none; } }
+        @media print { .top-nav::after { display: none; } }
+    </style>
 </head>
 <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="mlBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2D6B58"/><stop offset="1" stop-color="#08201A"/></linearGradient>
+<linearGradient id="mlGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3DD8A"/><stop offset="1" stop-color="#C9A227"/></linearGradient>
+<symbol id="mahrLogo" viewBox="0 0 48 48">
+<rect width="48" height="48" rx="12" fill="url(#mlBg)"/>
+<rect x=".75" y=".75" width="46.5" height="46.5" rx="11.3" fill="none" stroke="#C9A227" stroke-opacity=".6" stroke-width="1.2"/>
+<path d="M12.5 33.5V14.5L24 26.5 35.5 14.5v19" fill="none" stroke="url(#mlGold)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M9.5 39.2c5 1.8 9.2-2.2 14.5-2.2s9.500 4 14.500 2.200" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.5" stroke-dasharray="2.600 2.400" stroke-linecap="round"/>
+<circle cx="38.500" cy="10.500" r="2" fill="#F3DD8A"/>
+</symbol></defs></svg>
     <!-- Login Screen (shown until a valid Admin/User password is entered) -->
     <div class="login-screen" id="loginScreen">
-        <div class="login-card">
-            <div class="login-brand">
-                <div class="brand-logo"><i class="bi bi-thread-needle"></i></div>
-                <div>
-                    <div class="login-brand-text">Mahr Textiles</div>
-                    <div class="login-brand-tagline">Sublimation PSR ERP</div>
-                </div>
-            </div>
-            <div class="login-error" id="loginError"></div>
-            <form id="loginForm" onsubmit="return Auth.login(event)">
-                <div class="mb-3">
-                    <label class="form-label">Username</label>
-                    <input type="text" class="form-control" id="loginUsername" autocomplete="username" required>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Password</label>
-                    <div class="password-field">
-                        <input type="password" class="form-control" id="loginPassword" autocomplete="current-password" required>
-                        <button type="button" class="password-toggle" tabindex="-1" onclick="Utils.togglePassword('loginPassword', this)"><i class="bi bi-eye"></i></button>
+        <div class="login-card login-split">
+            <aside class="login-side">
+                <div class="login-side-brand">
+                    <div class="brand-logo brand-xl"><svg class="brand-svg" aria-hidden="true"><use href="#mahrLogo"/></svg></div>
+                    <div>
+                        <div class="login-side-name">Mahr Textiles</div>
+                        <div class="login-side-tag">Sublimation PSR ERP</div>
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right"></i> Login</button>
-            </form>
+                <h2 class="login-side-title">Production Status Report,<br>always up to date.</h2>
+                <ul class="login-feats">
+                    <li><i class="bi bi-activity"></i><div><b>Live order tracking</b><span>Every work order, department by department</span></div></li>
+                    <li><i class="bi bi-bar-chart-line"></i><div><b>Reports &amp; dashboards</b><span>Instant PSR, running orders and dispatch view</span></div></li>
+                    <li><i class="bi bi-shield-lock"></i><div><b>Secure role-based access</b><span>Each user sees and edits only what is allowed</span></div></li>
+                </ul>
+                <div class="login-side-foot">Production Planning &amp; Control</div>
+            </aside>
+            <div class="login-main">
+                <div class="login-brand login-brand-mobile">
+                    <div class="brand-logo"><svg class="brand-svg" aria-hidden="true"><use href="#mahrLogo"/></svg></div>
+                    <div>
+                        <div class="login-brand-text">Mahr Textiles</div>
+                        <div class="login-brand-tagline">Sublimation PSR ERP</div>
+                    </div>
+                </div>
+                <h1 class="login-welcome">Welcome back</h1>
+                <p class="login-sub">Sign in to continue to your workspace.</p>
+                <div class="login-error" id="loginError"></div>
+                <form id="loginForm" onsubmit="return Auth.login(event)">
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <div class="login-input"><i class="bi bi-person"></i>
+                            <input type="text" class="form-control" id="loginUsername" autocomplete="username" placeholder="Enter your username" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <div class="password-field login-input"><i class="bi bi-lock"></i>
+                            <input type="password" class="form-control" id="loginPassword" autocomplete="current-password" placeholder="Enter your password" required>
+                            <button type="button" class="password-toggle" tabindex="-1" onclick="Utils.togglePassword('loginPassword', this)"><i class="bi bi-eye"></i></button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 login-btn"><i class="bi bi-box-arrow-in-right"></i> Sign In</button>
+                </form>
+                <div class="login-foot">&copy; Mahr Textiles &middot; Authorised users only</div>
+            </div>
         </div>
     </div>
 
@@ -1840,9 +1938,7 @@
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
                 <div class="sidebar-brand">
-                    <div class="brand-logo">
-                        <i class="bi bi-thread-needle"></i>
-                    </div>
+                    <div class="brand-logo"><svg class="brand-svg" aria-hidden="true"><use href="#mahrLogo"/></svg></div>
                     <div>
                         <div class="sidebar-brand-text">Mahr Textiles</div>
                         <div class="sidebar-brand-tagline">Sublimation PSR ERP</div>
@@ -1981,6 +2077,7 @@
                     <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Open menu">
                         <i class="bi bi-list"></i>
                     </button>
+                    <span class="page-icon"><i id="pageIcon" class="bi bi-speedometer2"></i></span>
                     <div>
                         <div class="page-title" id="pageTitle">Dashboard</div>
                         <div class="page-subtitle" id="pageSubtitle">Sublimation Production Status Overview</div>
@@ -2100,6 +2197,7 @@
         // ========================================
         const APP_DATA = {
             orders: [],
+            pending: [],   // Work Orders pasted in the running list that are not in Order Details
             departmentData: Object.fromEntries(CONFIG.DEPARTMENTS.map(d => [d.id, []])),
             kpis: { totalOrders: 0, totalPcs: 0, pendingOrders: 0, inProgress: 0, completedOrders: 0, overdueOrders: 0, embRequired: 0, htlRequired: 0 }
         };
@@ -2560,6 +2658,7 @@
                 const pageConfig = PAGES[page] || {};
                 document.getElementById('pageTitle').textContent = pageConfig.title || 'Dashboard';
                 document.getElementById('pageSubtitle').textContent = pageConfig.subtitle || '';
+                { const _ni = document.querySelector('.nav-item[data-page="' + page + '"] i'), _pi = document.getElementById('pageIcon'); if (_ni && _pi) _pi.className = _ni.className; }
                 
                 // Close mobile sidebar
                 UI.closeMobileSidebar();
@@ -2691,7 +2790,7 @@
             updateDateTime: () => {
                 const now = new Date();
                 const options = { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
-                document.getElementById('datetimeDisplay').textContent = now.toLocaleString('en-GB', options);
+                document.getElementById('datetimeDisplay').innerHTML = '<i class="bi bi-calendar3"></i> ' + now.toLocaleString('en-GB', options);
             },
 
             // Global Search
@@ -4351,7 +4450,14 @@
                     if (date > row['Last Entry']) row['Last Entry'] = date;
                     found.set(wo, row);
                 }));
-                return [...found.values()].map(r => ({ ...r, Departments: r.Departments.join(', ') }));
+                APP_DATA.pending.forEach(w => {
+                    const wo = String(w).trim();
+                    if (!wo || known.has(wo)) return;
+                    const row = found.get(wo) || { 'Work Order': wo, Departments: [], 'Last Entry': '' };
+                    row.Source = found.has(wo) ? 'Running list + dept entries' : 'In pasted running list';
+                    found.set(wo, row);
+                });
+                return [...found.values()].map(r => ({ ...r, Source: r.Source || 'Dept entries only', Departments: r.Departments.join(', ') || '-' }));
             },
 
             // Needs "View + Edit" on Running Order (admin grants it in User Management)
@@ -4591,6 +4697,8 @@
                 const pasted = [...new Set(document.getElementById('roList').value.split(/[\r\n\t,;]+/).map(key).filter(Boolean))];
                 const wanted = new Set(pasted), known = new Set(APP_DATA.orders.map(o => key(o['Work Order'])));
                 const missing = pasted.filter(w => !known.has(w));
+                const original = new Map();
+                document.getElementById('roList').value.split(/[\r\n\t,;]+/).map(t => t.trim()).filter(Boolean).forEach(t => { if (!original.has(key(t))) original.set(key(t), t); });
                 if (pasted.length === missing.length) return UI.showToast('None of these Work Orders are in Order Details', 'danger');
                 const changes = APP_DATA.orders.filter(o => Utils.isRunning(o) !== wanted.has(key(o['Work Order'])));
                 const finishing = changes.filter(Utils.isRunning).length;
@@ -4602,6 +4710,10 @@
                 });
                 if (records.length) SheetSync.save('saveOrders', records);
                 if (records.length) RunningOrders.verifyList(records);
+                // Work Orders that are not in Order Details yet go to the "Not Found" box (saved in the sheet)
+                const pendingList = missing.map(k => original.get(k) || k);
+                APP_DATA.pending.length = 0; APP_DATA.pending.push(...pendingList);
+                SheetSync.save('saveRunPending', pendingList);
                 UI.closeModal('roListModal');
                 RunningOrders.populateFilters();
                 RunningOrders.clearFilters();
@@ -4726,7 +4838,7 @@
             renderTable: () => {
                 DataCheck.refresh();
                 const columns = RunningOrders.showMissing
-                    ? ['Work Order', 'Departments', 'Last Entry'].map(f => ({ field: f, label: f, render: v => Utils.escapeHtml(String(v)) }))
+                    ? ['Work Order', 'Source', 'Departments', 'Last Entry'].map(f => ({ field: f, label: f, render: v => Utils.escapeHtml(String(v)) }))
                     : RunningOrders.fit ? RunningOrders.fitColumns() : PSRReport.columns(true).filter(c => !RunningOrders.hidden.has(c.field));
                 document.getElementById('roTableContainer').classList.toggle('ro-fit', RunningOrders.fit && !RunningOrders.showMissing);
                 document.getElementById('roView').textContent = RunningOrders.fit ? 'Show all columns' : 'Fit screen';
@@ -4742,7 +4854,7 @@
                     rowClick: RunningOrders.showMissing ? undefined : 'OrderDetails.openDetailModal',
                     sortable: false,
                     emptyMessage: RunningOrders.showMissing
-                        ? 'All department Work Orders are present in Order Details.'
+                        ? 'All pasted and department Work Orders are present in Order Details.'
                         : 'No running orders. Everything has been marked Finished from Order Details.'
                 });
                 const paginationHtml = Components.pagination(State.pagination.page, totalPages, 'RunningOrders.goToPage');
@@ -5035,7 +5147,7 @@
             },
             async load() {
                 if (!this.on) return;
-                APP_DATA.orders.length = 0;
+                APP_DATA.orders.length = 0; APP_DATA.pending.length = 0;
                 CONFIG.DEPARTMENTS.forEach(d => APP_DATA.departmentData[d.id] = []);
                 State.notifications.length = 0;
                 this.recalc();
@@ -5045,6 +5157,7 @@
                     const r = await this.call('load');
                     this.v2 = (r.v || 1) >= 2;
                     APP_DATA.orders.push(...r.orders.map(this.fix));
+                    APP_DATA.pending.push(...(r.pending || []).map(x => String(x['Work Order']).trim()).filter(Boolean));
                     r.entries.forEach(e => {
                         const d = CONFIG.DEPARTMENTS.find(x => x.name === e.Department);
                         if (d) APP_DATA.departmentData[d.id].push(e);
