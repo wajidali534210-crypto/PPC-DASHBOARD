@@ -119,8 +119,7 @@
             -moz-osx-font-smoothing: grayscale;
         }
 
-        /* Chote screen par sab cheez khud ba khud thori choti ho jati hai,
-           taake manually zoom-out karne ki zaroorat na pare */
+        /* On small screens everything scales down automatically */
         @media (max-width: 1600px) { html { font-size: 13px; } }
         @media (max-width: 1366px) { html { font-size: 12.5px; } }
         @media (max-width: 1200px) { html { font-size: 12px; } }
@@ -1653,7 +1652,39 @@
         .dq-pcs { white-space: nowrap; font-weight: 600; }
         .dq-pcs i { font-size: 11px; opacity: .55; margin-right: 4px; }
         .dq-acts { white-space: nowrap; }
+        .dq-qty { width: 84px; padding: 5px 8px; border: 1px solid var(--primary-200); border-radius: 6px; font-size: 13px; margin-right: 4px; background: transparent; color: inherit; }
+        .dq-qty:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
         .dq-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 13px; }
+    .sync-pill{border:1px solid currentColor;background:transparent;border-radius:20px;padding:4px 12px;font-size:12px;font-weight:600;white-space:nowrap}
+        .sync-pill[data-state="ok"]{color:#2e7d32}.sync-pill[data-state="saving"]{color:#b26a00}.sync-pill[data-state="error"]{color:#c62828;background:#fdecea}
+    #presentation{position:fixed;inset:0;z-index:99999;background:#fff;color:#14231e;display:flex;flex-direction:column}
+        #presentation .pr-body{flex:1;overflow:auto;padding:4vh 5vw;font-size:clamp(14px,1.7vw,24px)}
+        #presentation h2{color:#1B4D3E;font-size:2em;font-weight:700;margin-bottom:3vh}
+        #presentation table{width:100%;border-collapse:collapse}
+        #presentation th{background:#1B4D3E;color:#fff;text-align:left;padding:.4em .6em}
+        #presentation td{border-bottom:1px solid #d8e2de;padding:.4em .6em}
+        #presentation .pr-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2vw}
+        #presentation .pr-nums div{border-left:8px solid #1B4D3E;background:#f1f6f4;padding:1em}
+        #presentation .pr-nums b{display:block;font-size:2.6em}
+        #presentation .pr-bar{display:flex;gap:10px;justify-content:center;align-items:center;padding:10px;background:#1B4D3E;color:#fff}
+        #presentation .pr-bar button{background:#fff;color:#1B4D3E;border:0;border-radius:6px;padding:6px 16px;font-weight:600}
+    .vz-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+        .vz-card{border-radius:14px;padding:14px 16px;color:#fff;box-shadow:0 6px 16px rgba(20,60,45,.18)}
+        .vz-card b{display:block;font-size:2em;line-height:1.1}
+        .vz-row{display:grid;grid-template-columns:minmax(90px,22%) 1fr 70px;gap:10px;align-items:center;margin:.35em 0}
+        .vz-track{height:1em;border-radius:1em;background:#e6eeeb;overflow:hidden}
+        .vz-track i{display:block;height:100%;border-radius:1em;background:linear-gradient(90deg,#1B4D3E,#3fa37f)}
+        .vz-flex{display:flex;gap:32px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+        .vz-donut{width:11em;height:11em;border-radius:50%;display:grid;place-items:center}
+        .vz-donut span{width:7.4em;height:7.4em;border-radius:50%;background:#fff;color:#14231e;display:grid;place-items:center;font-size:1em;font-weight:700}
+        .vz-legend i{display:inline-block;width:.8em;height:.8em;border-radius:3px;margin-right:8px}
+        #presentation .pr-cover{min-height:100%;border-radius:24px;background:linear-gradient(135deg,#0f3328,#1B4D3E 55%,#3fa37f);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:8vw}
+        #presentation .pr-cover h2{color:#fff;font-size:3em}
+        #presentation .pr-print{display:none}
+        @media print{@page{size:landscape}body>*:not(#presentation){display:none!important}
+            #presentation{position:static;display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+            #presentation .pr-body,#presentation .pr-bar{display:none}
+            #presentation .pr-print{display:block}#presentation .pr-print section{break-after:page;font-size:14px;padding:10px;min-height:90vh}}
     </style>
 </head>
 <body>
@@ -1723,6 +1754,10 @@
 
                 <div class="nav-section">
                     <div class="nav-section-title">Production Departments</div>
+                    <button class="nav-item" data-page="psr-search">
+                        <i class="bi bi-search"></i>
+                        <span>PSR Search</span>
+                    </button>
                     <button class="nav-item" data-page="cad">
                         <i class="bi bi-pencil-square"></i>
                         <span>CAD</span>
@@ -1789,6 +1824,10 @@
                         <i class="bi bi-people"></i>
                         <span>User Management</span>
                     </button>
+                    <button class="nav-item" data-page="activity-ledger">
+                        <i class="bi bi-journal-text"></i>
+                        <span>Activity Ledger</span>
+                    </button>
                     <button class="nav-item" data-page="settings">
                         <i class="bi bi-gear"></i>
                         <span>Settings</span>
@@ -1830,6 +1869,8 @@
                 </div>
 
                 <div class="top-nav-right">
+                    <button type="button" class="sync-pill" id="syncStatus" data-state="ok" onclick="SheetSync.retry()" aria-live="polite">Connecting…</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="presentBtn" onclick="Present.open()"><i class="bi bi-easel"></i> Present</button>
                     <div class="datetime-display" id="datetimeDisplay"></div>
                     
                     <div class="dropdown" id="notificationDropdown">
@@ -1883,7 +1924,7 @@
     <div class="modal-overlay" id="sidebarOverlay" style="z-index: 999;"></div>
 
     <script>
-        // Apps Script Web App ka URL (/exec wala) yahan paste karein:
+        // Paste the Apps Script Web App URL (ending in /exec) here:
         const SHEET_URL = 'https://script.google.com/macros/s/AKfycbzanXiVnWX88WeOKJIDkEpJrqCQmcrsrqp_gF_JU82vsrWE6JMPhDjp-hoskudTDs5DiA/exec';
         // ========================================
         // GLOBAL CONFIGURATION & CONSTANTS
@@ -1921,18 +1962,13 @@
                 { value: 'onhold', label: 'On Hold', class: 'status-onhold' },
                 { value: 'na', label: 'N/A', class: 'status-na' }
             ],
-            DEPT_ENTRY_FIELDS: ['Work Order', 'Status', 'Entry Date', 'Entry User', 'Remarks'],
+            DEPT_ENTRY_FIELDS: ['Work Order', 'Status', 'Done Pcs', 'Entry Date', 'Entry User', 'Remarks'],
             PAGINATION: { pageSize: 15 },
-            // Login accounts. Passwords are stored as SHA-256 hashes, not plain text.
-            // Yeh sirf shuru ke accounts hain; baad mein Admin > User Management se badlein.
-            AUTH_USERS: [
-                { username: 'admin', name: 'PPC Director', role: 'admin', passwordHash: 'e86f78a8a3caf0b60d8e74e5942aa6d86dc150cd3c03338aef25b7d2d7e3acc7' },
-                { username: 'user', name: 'Production User', role: 'user', passwordHash: '3e7c19576488862816f13b512cacf3e4ba97dd97243ea0bd6a2ad1642d86ba72', perms: { '*': 'e' } }
-            ]
+            // Accounts live only on the server (Code.gs); no passwords are stored in this file.
         };
 
         // ========================================
-        // LIVE DATA STORE (Google Sheet se load hota hai)
+        // LIVE DATA STORE (loaded from Google Sheet)
         // ========================================
         const APP_DATA = {
             orders: [],
@@ -2217,13 +2253,13 @@
                 </div>
             `,
 
-            // Google Sheet connect na ho to sirf warning dikhao
+            // Warning shown when no Google Sheet is connected
             sheetNotice: () => SheetSync.on ? '' : `
                 <div class="alert alert-danger" style="margin-bottom: 20px;">
                     <i class="bi bi-exclamation-triangle"></i>
                     <div>
-                        <strong>Google Sheet connect nahi hai</strong> - SHEET_URL khali hai, is liye data load ya save nahi hoga.
-                        Apps Script ka /exec wala link file ke upar SHEET_URL mein paste karein.
+                        <strong>Google Sheet is not connected</strong> - SHEET_URL is empty, so data cannot be loaded or saved.
+                        Paste the Apps Script /exec link into SHEET_URL near the top of the file.
                     </div>
                 </div>
             `
@@ -2365,9 +2401,9 @@
         const UI = {
             // Navigation
             navigate: (page) => {
-                const adminOnly = ['user-management', 'settings'].includes(page);
+                const adminOnly = ['user-management', 'settings', 'activity-ledger'].includes(page);
                 if (adminOnly ? State.currentUser?.role !== 'admin' : !Perm.level(page)) {
-                    if (page !== 'dashboard') UI.showToast('Aap ko is page ki ijazat nahi', 'danger');
+                    if (page !== 'dashboard') UI.showToast('You do not have access to this page', 'danger');
                     page = Perm.pages().find(([id]) => Perm.level(id))?.[0] || 'no-access';
                 }
                 document.body.classList.toggle('no-order-edit', Perm.level('order-details') !== 'e');
@@ -2474,7 +2510,7 @@
                             <div class="fw-medium">${Utils.escapeHtml(n.title)}</div>
                             <small class="text-muted">${Utils.escapeHtml(n.message)}</small>
                         </div>
-                    </div>`).join('') : '<div class="dropdown-item"><small class="text-muted">Koi notification nahi</small></div>';
+                    </div>`).join('') : '<div class="dropdown-item"><small class="text-muted">No notifications</small></div>';
                 const count = State.notifications.filter(n => !n.read).length;
                 document.getElementById('notificationCount').textContent = count;
                 document.getElementById('notificationCount').style.display = count > 0 ? 'flex' : 'none';
@@ -2642,6 +2678,7 @@
                             <div class="d-flex gap-2 flex-wrap">
                                 ${Components.uploadZone('excelUpload')}
                                 <button class="btn btn-primary" onclick="OrderDetails.openAddModal()"><i class="bi bi-plus"></i> Add New Work Order</button>
+                                <button class="btn btn-secondary" onclick="OrderDetails.template()"><i class="bi bi-file-earmark-excel"></i> Blank Template</button>
                                 <button class="btn btn-secondary" onclick="OrderDetails.exportExcel()"><i class="bi bi-download"></i> Export Excel</button>
                                 <button class="btn btn-danger" onclick="OrderDetails.deleteAll()"><i class="bi bi-trash3"></i> Delete All</button>
                             </div>
@@ -3036,9 +3073,9 @@
                 OrderDetails.applyFilters();
             },
 
-            // Ek Work Order ko uski department entries samet delete kar deta hai
+            // Deletes one Work Order with its department entries
             deleteOrder: (workOrder) => {
-                if (!confirm(`"${workOrder}" ko delete karein? Iski saari department entries bhi mit jayengi. Ye wapas nahi hoga.`)) return;
+                if (!confirm(`"${workOrder}" - delete it? All its department entries will also be removed. This cannot be undone.`)) return;
 
                 APP_DATA.orders = APP_DATA.orders.filter(o => o['Work Order'] !== workOrder);
                 CONFIG.DEPARTMENTS.forEach(d => {
@@ -3048,14 +3085,14 @@
                 SheetSync.save('deleteOrders', [workOrder]);
                 OrderDetails.populateFilters();
                 OrderDetails.applyFilters();
-                UI.showToast('Work Order delete ho gaya', 'success');
+                UI.showToast('Work Order deleted', 'success');
             },
 
-            // Sab Work Orders aur unki department entries delete kar deta hai
+            // Deletes all Work Orders and their department entries
             deleteAll: () => {
-                if (!APP_DATA.orders.length) return UI.showToast('Delete karne ke liye koi Work Order nahi hai', 'info');
-                if (!confirm(`Sab ${APP_DATA.orders.length} Work Orders aur unki department entries delete karein? Ye wapas nahi hoga.`)) return;
-                if (prompt("Confirm karne ke liye 'DELETE' likhein:") !== 'DELETE') return UI.showToast('Delete cancel ho gaya', 'info');
+                if (!APP_DATA.orders.length) return UI.showToast('There is no Work Order to delete', 'info');
+                if (!confirm(`Delete all ${APP_DATA.orders.length} Work Orders and their department entries? This cannot be undone.`)) return;
+                if (prompt("Type 'DELETE' to confirm:") !== 'DELETE') return UI.showToast('Delete cancelled', 'info');
 
                 const ids = APP_DATA.orders.map(o => o['Work Order']);
                 APP_DATA.orders = [];
@@ -3064,7 +3101,7 @@
                 SheetSync.save('deleteOrders', ids);
                 OrderDetails.populateFilters();
                 OrderDetails.applyFilters();
-                UI.showToast('Sab Work Orders delete ho gaye', 'success');
+                UI.showToast('All Work Orders deleted', 'success');
             },
 
             openDetailModal: (workOrder) => {
@@ -3151,12 +3188,30 @@
             today: () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
             esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
 
-            // Is department ke saare orders (EMB = No Of Embroidery > 0, HTL = No Of Stickers > 0, baaqi = sab) + unki entry
+            // An old completed entry without Done Pcs counts as full quantity
+            doneOf: (order, e) => {
+                if (!e) return 0;
+                const v = e['Done Pcs'];
+                return v !== undefined && v !== null && v !== '' ? Number(v) || 0 : (e.Status === 'completed' ? Number(order.Pcs) || 0 : 0);
+            },
+
+            // Status follows quantity; On Hold / N/A are manual; Start = In Progress with no quantity
+            derive: (base, done, total) => {
+                if (base === 'onhold' || base === 'na') return base;
+                if ((done > 0 && total > 0 && done >= total) || (base === 'completed' && !(total > 0))) return 'completed';
+                return done > 0 || base === 'inprogress' ? 'inprogress' : 'pending';
+            },
+
+            // Orders for this department (EMB and HTL only where required) with entry and quantity
             rows: (deptId) => {
-                const f = CONFIG.DEPARTMENTS.find(d => d.id === deptId)?.filter;
+                const M = DepartmentModule, f = CONFIG.DEPARTMENTS.find(d => d.id === deptId)?.filter;
                 const entries = new Map((APP_DATA.departmentData[deptId] || []).map(e => [String(e['Work Order']).trim(), e]));
                 const seen = new Set(), out = [];
-                const add = (o, wo) => { seen.add(wo); const e = entries.get(wo) || null; out.push({ wo, order: o, entry: e, status: e?.Status || 'pending' }); };
+                const add = (o, wo) => {
+                    seen.add(wo);
+                    const e = entries.get(wo) || null, total = Number(o.Pcs) || 0, done = M.doneOf(o, e);
+                    out.push({ wo, order: o, entry: e, total, done, balance: Math.max(0, total - done), status: M.derive(e?.Status, done, total) });
+                };
                 APP_DATA.orders.forEach(o => {
                     const wo = String(o['Work Order']).trim();
                     if (!f || Number(o[f.field]) > f.value || entries.has(wo)) add(o, wo);
@@ -3192,6 +3247,7 @@
                             <h3 class="card-title"><i class="bi ${dept.icon}"></i> ${dept.name}</h3>
                             <div class="d-flex gap-2 flex-wrap align-items-center">
                                 ${edit ? `<button class="btn btn-secondary" onclick="DepartmentModule.triggerImport('${deptId}')"><i class="bi bi-upload"></i> Import Excel</button>` : ''}
+                                <button class="btn btn-primary" onclick="ProcessPivot.open('${deptId}')"><i class="bi bi-table"></i> Summary &amp; Pivot</button>
                                 <button class="btn btn-secondary" onclick="DepartmentModule.exportExcel('${deptId}')"><i class="bi bi-download"></i> Export Excel</button>
                                 <input type="file" id="deptExcelInput_${deptId}" accept=".xlsx,.xls" style="display:none;" onchange="DepartmentModule.handleFileUpload('${deptId}', this.files[0]); this.value='';">
                             </div>
@@ -3199,7 +3255,7 @@
                         <div class="card-body">
                             <div id="deptHead">${M.deptHead(deptId)}</div>
                             <div class="row g-3 mb-3">
-                                <div class="col-md-4"><input type="text" class="form-control" id="deptSearch" autocomplete="off" placeholder="${edit ? 'Work Order likhein/scan karein, Enter = Completed' : 'Search Work Order...'}" oninput="DepartmentModule.handleSearch('${deptId}', this.value)" onkeydown="if(event.key==='Enter')DepartmentModule.enterKey('${deptId}')"></div>
+                                <div class="col-md-4"><input type="text" class="form-control" id="deptSearch" autocomplete="off" placeholder="${edit ? 'Type or scan Work Order, then press Enter' : 'Search Work Order...'}" oninput="DepartmentModule.handleSearch('${deptId}', this.value)" onkeydown="if(event.key==='Enter')DepartmentModule.enterKey('${deptId}')"></div>
                                 <div class="col-md-3"><select class="form-select" id="deptFilterCustomer" onchange="DepartmentModule.applyFilters('${deptId}')"><option value="">All Customers</option></select></div>
                                 <div class="col-md-2"><input type="date" class="form-control" id="deptFilterDateFrom" title="Entry date from" onchange="DepartmentModule.applyFilters('${deptId}')"></div>
                                 <div class="col-md-2"><input type="date" class="form-control" id="deptFilterDateTo" title="Entry date to" onchange="DepartmentModule.applyFilters('${deptId}')"></div>
@@ -3261,7 +3317,7 @@
                 DepartmentModule.applyFilters(deptId);
             },
 
-            // Status badalne ke baad stats, tabs, table aur sidebar badges dobara bana deta hai
+            // Rebuilds stats, tabs, table and badges after a status change
             refresh: (deptId) => {
                 const h = document.getElementById('deptHead');
                 if (h) h.innerHTML = DepartmentModule.deptHead(deptId);
@@ -3269,38 +3325,47 @@
                 DepartmentModule.updateBadges();
             },
 
-            // Sidebar badge = abhi baqi (pending / in progress) orders
+            // Sidebar badge = remaining (pending / in progress) orders
             updateBadges: () => ['emb', 'htl'].forEach(id => {
                 const el = document.getElementById(id + 'Badge');
                 if (el) el.textContent = DepartmentModule.rows(id).filter(r => r.status !== 'completed' && r.status !== 'na').length;
             }),
 
             renderTable: (deptId) => {
-                const M = DepartmentModule, edit = Perm.level(deptId) === 'e', rows = M.filteredData, fmt = d => d ? Utils.formatDate(d) : '-';
+                const M = DepartmentModule, edit = Perm.level(deptId) === 'e', rows = M.filteredData, dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId);
+                const fmt = d => d ? Utils.formatDate(d) : '-', num = n => Utils.formatNumber(Number(n) || 0);
                 const pages = Utils.getTotalPages(rows, M.PAGE_SIZE);
                 State.pagination.page = Math.min(State.pagination.page, Math.max(1, pages));
-                const pageRows = Utils.paginateData(rows, State.pagination.page, M.PAGE_SIZE);
-                const body = pageRows.map(r => {
-                    const o = r.order, e = r.entry, wo = M.esc(r.wo), st = r.status;
-                    const btn = (s, label, cls) => `<button class="dq-act ${cls}" data-wo="${wo}" onclick="DepartmentModule.quickSet('${deptId}', this.dataset.wo, '${s}')">${label}</button>`;
-                    const acts = !edit ? '' : st === 'completed' ? btn('pending', 'Reopen', '') : (st === 'inprogress' ? '' : btn('inprogress', 'Start', '')) + btn('completed', 'Done', 'dq-done');
+                const act = (cls, label, js, wo, title = '') => `<button class="dq-act ${cls}" data-wo="${wo}" title="${title}" onclick="${js}">${label}</button>`;
+                const body = Utils.paginateData(rows, State.pagination.page, M.PAGE_SIZE).map(r => {
+                    const o = r.order, e = r.entry, wo = M.esc(r.wo);
+                    const qty = edit && r.balance > 0 && r.status !== 'na'
+                        ? `<input type="number" class="dq-qty" min="1" max="${r.balance}" inputmode="numeric" placeholder="+ pcs" data-wo="${wo}" onkeydown="if(event.key==='Enter')DepartmentModule.addFromInput('${deptId}', this)">`
+                            + act('dq-done', 'Add', `DepartmentModule.addFromInput('${deptId}', this.parentNode.querySelector('.dq-qty'))`, wo)
+                            + act('', 'Full', `DepartmentModule.fullSet('${deptId}', this.dataset.wo)`, wo, 'Mark all remaining pcs')
+                        : '-';
                     return `<tr>
                         ${edit ? `<td><input type="checkbox" data-wo="${wo}" ${M.selected.has(r.wo) ? 'checked' : ''} onchange="DepartmentModule.toggle(this.dataset.wo, this.checked)"></td>` : ''}
                         <td><strong>${wo}</strong></td><td>${M.esc(o.Customer || '-')}</td><td>${M.esc(o.Style || '-')}</td><td>${M.esc(o.Color || '-')}</td>
-                        <td class="dq-pcs" title="Order qty se khud aati hai (locked)"><i class="bi bi-lock-fill"></i>${o.Pcs != null && o.Pcs !== '' ? Utils.formatNumber(Number(o.Pcs)) : '-'}</td>
-                        <td>${fmt(o['X Factory Date'])}</td><td>${Utils.getStatusBadge(st)}</td>
+                        <td class="dq-pcs" title="Order qty is locked"><i class="bi bi-lock-fill"></i>${r.total ? num(r.total) : '-'}</td>
+                        <td>${num(r.done)}</td><td>${num(r.balance)}</td>
+                        ${edit ? `<td class="dq-acts">${qty}</td>` : ''}
+                        <td>${Utils.getStatusBadge(r.status)}</td>
                         <td>${e ? M.esc(e['Entry User'] || '') + '<br><small class="text-muted">' + fmt(e['Entry Date']) + '</small>' : '-'}</td>
-                        <td class="dq-acts">${acts}${edit ? `<button class="dq-act" data-wo="${wo}" title="Remarks / status" onclick="DepartmentModule.openEntryModal('${deptId}', this.dataset.wo)"><i class="bi bi-pencil"></i></button>` : ''}<button class="dq-act" data-wo="${wo}" title="Details" onclick="DepartmentModule.openDetailModal(this.dataset.wo)"><i class="bi bi-eye"></i></button></td>
+                        <td class="dq-acts">${edit && r.status === 'pending' ? act('', 'Start', `DepartmentModule.quickSet('${deptId}', this.dataset.wo, 'inprogress')`, wo) : ''}${edit ? act('', '<i class="bi bi-pencil"></i>', `DepartmentModule.openEntryModal('${deptId}', this.dataset.wo)`, wo, 'Total qty / hold / remarks') : ''}${act('', '<i class="bi bi-eye"></i>', 'DepartmentModule.openDetailModal(this.dataset.wo)', wo, 'Details')}</td>
                     </tr>`;
                 }).join('');
-                const tools = edit ? `<div class="dq-tools"><span><strong id="deptSelCount">${M.selected.size}</strong> selected</span>
-                    <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'inprogress')">Start selected</button>
-                    <button class="dq-act dq-done" onclick="DepartmentModule.bulkSet('${deptId}', 'completed')">Complete selected</button>
-                    <span class="text-muted">Pcs har process me order qty se khud aate hain (locked). Entry date aur user khud lag jate hain.</span></div>` : '';
-                const head = `<tr>${edit ? '<th><input type="checkbox" title="Is page ke sab" onchange="DepartmentModule.toggleAll(\'' + deptId + '\', this.checked)"></th>' : ''}<th>Work Order</th><th>Customer</th><th>Style</th><th>Color</th><th>Pcs</th><th>X Factory</th><th>Status</th><th>Last entry</th><th></th></tr>`;
+                const sum = rows.reduce((a, r) => (a.t += r.total, a.d += r.done, a.b += r.balance, a), { t: 0, d: 0, b: 0 });
+                const oldBackend = SheetSync.on && !SheetSync.v2 ? '<span style="color:#c62828;font-weight:600">Code.gs is outdated: Done Pcs will not be saved</span>' : '';
+                const tools = `<div class="dq-tools"><span>Order qty: <strong>${num(sum.t)}</strong></span><span>Done: <strong>${num(sum.d)}</strong></span><span>Balance: <strong>${num(sum.b)}</strong></span>${oldBackend}</div>`
+                    + (edit ? `<div class="dq-tools"><span><strong id="deptSelCount">${M.selected.size}</strong> selected</span>
+                        <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'start')">Start selected</button>
+                        <button class="dq-act dq-done" onclick="DepartmentModule.bulkSet('${deptId}', 'full')">Full qty done (selected)</button>
+                        <span class="text-muted">Order qty is locked. Enter only today's pcs in "+ pcs"; they are added to the total.</span></div>` : '');
+                const head = `<tr>${edit ? '<th><input type="checkbox" title="Select all on this page" onchange="DepartmentModule.toggleAll(\'' + deptId + '\', this.checked)"></th>' : ''}<th>Work Order</th><th>Customer</th><th>Style</th><th>Color</th><th>Order Qty</th><th>Done</th><th>Balance</th>${edit ? '<th>Add pcs (aaj ki)</th>' : ''}<th>Status</th><th>Last entry</th><th></th></tr>`;
                 document.getElementById('deptTableContainer').innerHTML = tools + (rows.length
                     ? `<div class="table-wrapper"><table class="table"><thead>${head}</thead><tbody>${body}</tbody></table></div>`
-                    : `<div class="empty-state"><div class="empty-state-title">Koi order nahi mila</div><div class="empty-state-text">${CONFIG.DEPARTMENTS.find(d => d.id === deptId).filter ? 'Sirf wo orders yahan aate hain jinme ' + CONFIG.DEPARTMENTS.find(d => d.id === deptId).filter.field + ' zyada hai.' : 'Filter ya search badal kar dekhein.'}</div></div>`);
+                    : `<div class="empty-state"><div class="empty-state-title">No orders found</div><div class="empty-state-text">${dept.filter ? 'Only orders with ' + dept.filter.field + ' greater than 0 appear here.' : 'Filter ya search badal kar dekhein.'}</div></div>`);
                 document.getElementById('deptPagination').innerHTML = Components.pagination(State.pagination.page, pages, 'DepartmentModule.goPage');
             },
 
@@ -3320,14 +3385,19 @@
                 M.renderTable(deptId);
             },
 
-            // Entry banana: Date aur User khud, purani Remarks barqarar. Pcs order se aata hai (store nahi hota, locked)
-            makeEntry: (deptId, wo, status) => {
-                const old = (APP_DATA.departmentData[deptId] || []).find(e => String(e['Work Order']).trim() === wo);
-                return { ...(old || {}), 'Work Order': wo, Department: CONFIG.DEPARTMENTS.find(d => d.id === deptId).name, Status: status,
-                    'Entry Date': DepartmentModule.today(), 'Entry User': State.currentUser?.name || 'User', Remarks: old?.Remarks || '', Timestamp: new Date().toISOString() };
-            },
+            // Builds an entry: date and user are automatic, old remarks are kept
+            makeEntry: (deptId, r, done, base) => ({
+                ...(r.entry || {}), 'Work Order': r.wo, Department: CONFIG.DEPARTMENTS.find(d => d.id === deptId).name,
+                Status: DepartmentModule.derive(base, done, r.total), 'Done Pcs': done,
+                'Entry Date': DepartmentModule.today(), 'Entry User': State.currentUser?.name || 'User',
+                Remarks: r.entry?.Remarks || '', Timestamp: new Date().toISOString()
+            }),
 
             store: (deptId, entries) => {
+                if (SheetSync.on && !SheetSync.v2 && entries.some(e => Number(e['Done Pcs']) > 0)) {
+                    UI.showToast('Code.gs is outdated. Paste the new Code.gs and use Deploy > New version', 'danger');
+                    return false;
+                }
                 const list = APP_DATA.departmentData[deptId] || (APP_DATA.departmentData[deptId] = []);
                 entries.forEach(n => {
                     const i = list.findIndex(e => String(e['Work Order']).trim() === n['Work Order']);
@@ -3335,28 +3405,66 @@
                 });
                 SheetSync.save('saveEntry', entries);
                 DepartmentModule.refresh(deptId);
+                return true;
             },
 
-            quickSet: (deptId, wo, status) => DepartmentModule.store(deptId, [DepartmentModule.makeEntry(deptId, wo, status)]),
+            find: (deptId, wo) => DepartmentModule.rows(deptId).find(r => r.wo === wo),
 
-            bulkSet: (deptId, status) => {
+            // Start = In Progress (bina qty ke)
+            quickSet: (deptId, wo, status) => {
+                const M = DepartmentModule, r = M.find(deptId, wo);
+                if (r) M.store(deptId, [M.makeEntry(deptId, r, r.done, status)]);
+            },
+
+            // Adds today's pcs to the total, never above order quantity
+            addPcs: (deptId, wo, n) => {
+                const M = DepartmentModule, r = M.find(deptId, wo), add = Number(n);
+                if (!r) return false;
+                if (!Number.isInteger(add) || add <= 0) { UI.showToast('Enter a whole number greater than 0', 'warning'); return false; }
+                if (add > r.balance) { UI.showToast(`${wo}: only ${Utils.formatNumber(r.balance)} pcs remaining (order qty ${Utils.formatNumber(r.total)} is locked)`, 'danger'); return false; }
+                return M.store(deptId, [M.makeEntry(deptId, r, r.done + add)]);
+            },
+
+            // Baqi saari pcs ek click me
+            fullSet: (deptId, wo) => {
+                const M = DepartmentModule, r = M.find(deptId, wo);
+                if (r && r.balance > 0) M.store(deptId, [M.makeEntry(deptId, r, r.total)]);
+            },
+
+            // Enter / Add saves, then moves to the next quantity box or search box
+            addFromInput: (deptId, input) => {
+                const M = DepartmentModule, wo = input.dataset.wo, val = input.value;
+                const qs = [...document.querySelectorAll('.dq-qty')], next = qs[qs.indexOf(input) + 1]?.dataset.wo;
+                if (val === '') return M.focusQty(next);
+                const searching = !!M.searchQuery, box = document.getElementById('deptSearch');
+                if (!M.addPcs(deptId, wo, val)) return;
+                if (searching) { box.value = ''; M.searchQuery = ''; M.applyFilters(deptId, true); box.focus(); }
+                else M.focusQty(next);
+            },
+
+            focusQty: (wo) => {
+                const el = wo && [...document.querySelectorAll('.dq-qty')].find(i => i.dataset.wo === wo);
+                if (el) { el.focus(); el.select(); }
+            },
+
+            bulkSet: (deptId, mode) => {
                 const M = DepartmentModule, wos = [...M.selected];
-                if (!wos.length) return UI.showToast('Pehle orders tick karein', 'warning');
+                if (!wos.length) return UI.showToast('Select orders first', 'warning');
+                const list = wos.map(wo => M.find(deptId, wo)).filter(r => r && (mode === 'full' ? r.balance > 0 : r.status === 'pending'));
                 M.selected.clear();
-                M.store(deptId, wos.map(wo => M.makeEntry(deptId, wo, status)));
+                if (!list.length) return M.refresh(deptId);
+                M.store(deptId, list.map(r => mode === 'full' ? M.makeEntry(deptId, r, r.total) : M.makeEntry(deptId, r, r.done, 'inprogress')));
             },
 
-            // Search box me Work Order likh kar (ya barcode scan kar ke) Enter = Completed
+            // Search box me Work Order likh kar (ya scan kar ke) Enter: seedha us order ke "+ pcs" box me
             enterKey: (deptId) => {
                 const M = DepartmentModule, q = M.searchQuery.trim(), rows = M.filteredData;
                 if (!q) return;
                 const hit = rows.find(r => r.wo.toLowerCase() === q) || (rows.length === 1 ? rows[0] : null);
-                if (!hit) return UI.showToast(rows.length ? 'Kai orders mil rahe hain, poora Work Order likhein' : 'Is Work Order ka order nahi mila', 'warning');
-                if (Perm.level(deptId) !== 'e') return UI.showToast('Aap ko editing ki ijazat nahi', 'danger');
-                const box = document.getElementById('deptSearch');
-                box.value = ''; M.searchQuery = '';
-                M.quickSet(deptId, hit.wo, 'completed');
-                box.focus();
+                if (!hit) return UI.showToast(rows.length ? 'Several orders match. Type the full Work Order' : 'No order found for this Work Order', 'warning');
+                if (Perm.level(deptId) !== 'e') return UI.showToast('You do not have edit permission', 'danger');
+                if (hit.balance <= 0) return UI.showToast(`${hit.wo}: quantity already complete`, 'info');
+                M.focusQty(hit.wo);
             },
 
             handleSort: (column, deptId) => {
@@ -3376,16 +3484,17 @@
 
             openEntryModal: (deptId, workOrder = null) => {
                 const M = DepartmentModule, dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId), wo = String(workOrder || '').trim();
-                if (!wo) return UI.showToast('List me order ki row par pencil dabayein', 'warning');
-                const entry = (APP_DATA.departmentData[deptId] || []).find(e => String(e['Work Order']).trim() === wo);
-                const order = APP_DATA.orders.find(o => String(o['Work Order']).trim() === wo);
+                const r = M.find(deptId, wo);
+                if (!r) return UI.showToast('Click the pencil on the order row', 'warning');
+                const e = r.entry, st = e?.Status === 'onhold' || e?.Status === 'na' ? e.Status : 'auto';
                 const fields = [
                     { name: 'Work Order', label: 'Work Order', type: 'text', disabled: true, value: wo },
-                    { name: 'PcsView', label: 'Pcs (order qty, locked)', type: 'text', disabled: true, value: order?.Pcs ?? '' },
-                    { name: 'Status', label: 'Status', type: 'select', required: true, value: entry?.Status || 'pending', options: CONFIG.STATUS_OPTIONS.map(s => ({ value: s.value, label: s.label })) },
-                    { name: 'Entry Date', label: 'Entry Date', type: 'date', required: true, value: entry?.['Entry Date'] || M.today() },
-                    { name: 'Entry User', label: 'Entry User', type: 'text', required: true, value: entry?.['Entry User'] || State.currentUser?.name || '' },
-                    { name: 'Remarks', label: 'Remarks', type: 'textarea', value: entry?.Remarks || '' }
+                    { name: 'OrderQty', label: 'Order Qty (locked)', type: 'text', disabled: true, value: r.total },
+                    { name: 'Done Pcs', label: 'Total Done Pcs (not above order qty)', type: 'number', required: true, value: r.done },
+                    { name: 'Status', label: 'Status', type: 'select', value: st, options: [{ value: 'auto', label: 'Auto (qty se)' }, { value: 'onhold', label: 'On Hold' }, { value: 'na', label: 'N/A' }] },
+                    { name: 'Entry Date', label: 'Entry Date', type: 'date', required: true, value: e?.['Entry Date'] || M.today() },
+                    { name: 'Entry User', label: 'Entry User', type: 'text', required: true, value: e?.['Entry User'] || State.currentUser?.name || '' },
+                    { name: 'Remarks', label: 'Remarks', type: 'textarea', value: e?.Remarks || '' }
                 ];
                 const fieldsHtml = fields.map(f => Components.formField({ ...f, cols: f.name === 'Remarks' ? 12 : 6 })).join('');
                 const footer = `
@@ -3397,13 +3506,15 @@
             },
 
             saveEntry: (deptId, workOrder) => {
-                const M = DepartmentModule, data = {};
+                const M = DepartmentModule, data = {}, r = M.find(deptId, String(workOrder || '').trim());
                 new FormData(document.getElementById('deptEntryForm')).forEach((v, k) => data[k] = v);
-                const wo = String(workOrder || '').trim();
-                if (!wo) return UI.showToast('Work Order is required', 'danger');
-                const e = { ...M.makeEntry(deptId, wo, data.Status || 'pending'), 'Entry Date': data['Entry Date'] || M.today(), 'Entry User': data['Entry User'] || State.currentUser?.name || 'User', Remarks: data.Remarks || '' };
-                UI.closeModal('deptEntryModal');
-                M.store(deptId, [e]);
+                if (!r) return UI.showToast('Work Order is required', 'danger');
+                const done = data['Done Pcs'] === '' || data['Done Pcs'] === undefined ? r.done : Number(data['Done Pcs']);
+                if (!Number.isInteger(done) || done < 0) return UI.showToast('Enter a valid Done Pcs number', 'warning');
+                if (done > r.total) return UI.showToast(`Done Pcs order qty (${Utils.formatNumber(r.total)}) cannot be exceeded`, 'danger');
+                const sel = data.Status, base = sel === 'onhold' || sel === 'na' ? sel : (r.entry?.Status === 'inprogress' ? 'inprogress' : '');
+                const e = { ...M.makeEntry(deptId, r, done, base), 'Entry Date': data['Entry Date'] || M.today(), 'Entry User': data['Entry User'] || State.currentUser?.name || 'User', Remarks: data.Remarks || '' };
+                if (M.store(deptId, [e])) UI.closeModal('deptEntryModal');
             },
 
             openDetailModal: (workOrder) => {
@@ -3522,12 +3633,13 @@
                         'Entry Date': row[mapping['Entry Date']] || new Date().toISOString().split('T')[0],
                         'Entry User': row[mapping['Entry User']] || 'Excel Import',
                         'Remarks': row[mapping['Remarks']] || '',
+                        'Done Pcs': mapping['Done Pcs'] ? Math.max(0, parseInt(row[mapping['Done Pcs']], 10) || 0) : '',
                         'Department': dept.name,
                         'Timestamp': new Date().toISOString()
                     };
 
                     const idx = deptData.findIndex(e => e['Work Order'] === workOrder);
-                    if (idx >= 0) { deptData[idx] = entry; updated++; }
+                    if (idx >= 0) { if (!mapping['Done Pcs'] && entry.Status !== 'completed') entry['Done Pcs'] = deptData[idx]['Done Pcs'] ?? ''; deptData[idx] = entry; updated++; }
                     else { deptData.unshift(entry); created++; }
                     synced.push(entry);
                 });
@@ -3546,7 +3658,9 @@
                     'Customer': r.order.Customer || '',
                     'Style': r.order.Style || '',
                     'Color': r.order.Color || '',
-                    'Pcs': r.order.Pcs ?? '',
+                    'Order Qty': r.total,
+                    'Done Pcs': r.done,
+                    'Balance': r.balance,
                     'Status': r.status,
                     'Entry Date': r.entry?.['Entry Date'] || '',
                     'Entry User': r.entry?.['Entry User'] || '',
@@ -3986,7 +4100,7 @@
                 k.embRequired = o.filter(x => x['No Of Embroidery'] > 0).length;
                 k.htlRequired = o.filter(x => x['No Of Stickers'] > 0).length;
                 const nt = `${k.overdueOrders} Orders Overdue`, was = State.notifications[0];
-                State.notifications = k.overdueOrders ? [{ type: 'warning', title: nt, message: 'X Factory Date guzar chuki hai', read: !!(was && was.title === nt && was.read) }] : [];
+                State.notifications = k.overdueOrders ? [{ type: 'warning', title: nt, message: 'X Factory Date has passed', read: !!(was && was.title === nt && was.read) }] : [];
                 UI.updateNotificationBadge();
             },
             async call(action, data) {
@@ -3994,7 +4108,9 @@
                 const res = await fetch(SHEET_URL, { method: 'POST', body: JSON.stringify({ key: localStorage.getItem('mahrKey'), action, data, ...Auth.creds }) });
                 const out = await res.json();
                 if (out.ok) return out;
-                if (out.error === 'BAD_KEY') { localStorage.removeItem('mahrKey'); throw new Error('Sheet password ghalat hai, dobara Login dabayein'); }
+                if (out.error === 'SESSION') throw new Error('Session expired. Please log out and log in again');
+                if (out.error === 'LOCKED') throw new Error('Too many wrong attempts. Try again in 15 minutes');
+                if (out.error === 'BAD_KEY') { localStorage.removeItem('mahrKey'); throw new Error('Wrong sheet password. Click Login again'); }
                 throw new Error(out.error);
             },
             async load() {
@@ -4005,23 +4121,62 @@
                 this.recalc();
                 if (!localStorage.getItem('mahrKey')) localStorage.setItem('mahrKey', prompt('Sheet password:') || '');
                 try {
+                    this.status('saving', '⟳ Loading…');
                     const r = await this.call('load');
+                    this.v2 = (r.v || 1) >= 2;
                     APP_DATA.orders.push(...r.orders.map(this.fix));
                     r.entries.forEach(e => {
                         const d = CONFIG.DEPARTMENTS.find(x => x.name === e.Department);
                         if (d) APP_DATA.departmentData[d.id].push(e);
                     });
                     this.recalc();
-                } catch (e) { UI.showToast('Sheet load failed: ' + e.message, 'danger'); }
+                    this.status('ok');
+                } catch (e) { this.loadFailed = true; this.status('error', '⚠ Load failed - Retry'); UI.showToast('Sheet load failed: ' + e.message, 'danger'); }
+            },
+            queue: [], busy: false, failed: false, loadFailed: false,
+            status(state, text) {
+                const el = document.getElementById('syncStatus');
+                if (!el) return;
+                const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+                el.dataset.state = state;
+                el.textContent = text || { ok: '✓ Synced ' + time, saving: '⟳ Saving…', error: '⚠ Not saved - Retry' }[state];
             },
             save(action, data) {
                 if (!this.on) return;
                 this.recalc();
-                this.call(action, data)
-                    .then(() => UI.showToast('Google Sheet me save ho gaya', 'success'))
-                    .catch(e => UI.showToast('SHEET ME SAVE NAHI HUA: ' + e.message, 'danger'));
+                this.queue.push({ action, data: JSON.parse(JSON.stringify(data)) });
+                this.pump();
+            },
+            // Saves run one by one, in order. A failed save stays in the queue until retried.
+            async pump() {
+                if (this.busy || !this.queue.length) return;
+                this.busy = true; this.failed = false;
+                while (this.queue.length) {
+                    this.status('saving');
+                    try {
+                        await this.call(this.queue[0].action, this.queue[0].data);
+                        this.queue.shift();
+                    } catch (e) {
+                        this.failed = true;
+                        if (e.message === 'DENIED') this.queue.shift();
+                        UI.showToast('NOT SAVED: ' + (e.message === 'DENIED' ? 'You do not have permission. Reload the page.' : e.message), 'danger');
+                        break;
+                    }
+                }
+                this.busy = false;
+                if (this.failed) return this.status('error');
+                this.status('ok');
+                UI.showToast('Saved to Google Sheet', 'success');
+            },
+            retry() {
+                if (this.loadFailed) return location.reload();
+                this.pump();
             }
         };
+
+        window.addEventListener('beforeunload', e => { if (SheetSync.queue.length) { e.preventDefault(); e.returnValue = ''; } });
+        window.addEventListener('offline', () => SheetSync.status('error', '⚠ Offline'));
+        window.addEventListener('online', () => SheetSync.queue.length ? SheetSync.pump() : SheetSync.status('ok'));
 
         function initDateTime() {
             UI.updateDateTime();
@@ -4032,45 +4187,29 @@
         // MODULE: AUTH (login gate for Admin/User)
         // ========================================
         const Perm = {
-            pages: () => [['dashboard', 'Dashboard'], ['order-details', 'Order Details'], ['psr-report', 'PSR Report'], ...CONFIG.DEPARTMENTS.map(d => [d.id, d.name])],
+            pages: () => [['dashboard', 'Dashboard'], ['order-details', 'Order Details'], ['psr-report', 'PSR Report'], ['psr-search', 'PSR Search'], ...CONFIG.DEPARTMENTS.map(d => [d.id, d.name])],
             level(page, u = State.currentUser) {
                 if (!u) return '';
                 return u.role === 'admin' ? 'e' : (u.perms?.[page] ?? u.perms?.['*'] ?? '');
             }
         };
 
-        // Edit wale tamam functions par permission check
+        // Permission check on all editing functions
         function guard(obj, names, pageOf) {
             names.forEach(n => {
                 const fn = obj[n];
-                if (fn) obj[n] = (...a) => Perm.level(pageOf(a[0])) === 'e' ? fn.apply(obj, a) : UI.showToast('Aap ko editing ki ijazat nahi', 'danger');
+                if (fn) obj[n] = (...a) => Perm.level(pageOf(a[0])) === 'e' ? fn.apply(obj, a) : UI.showToast('You do not have edit permission', 'danger');
             });
         }
         guard(OrderDetails, ['openAddModal', 'openEditModal', 'saveOrder', 'handleFileUpload', 'confirmImport', 'deleteOrder', 'deleteAll'], () => 'order-details');
-        guard(DepartmentModule, ['openEntryModal', 'saveEntry', 'triggerImport', 'confirmImport', 'quickSet', 'bulkSet'], id => id);
+        guard(DepartmentModule, ['openEntryModal', 'saveEntry', 'triggerImport', 'confirmImport', 'quickSet', 'bulkSet', 'addPcs', 'fullSet', 'addFromInput'], id => id);
 
         const Users = {
-            shared: false,   // true = users Google Sheet (Apps Script) mein save hain
             list: [],
-            local() {
-                try { return JSON.parse(localStorage.getItem('mahrUsers')) || CONFIG.AUTH_USERS; } catch (e) { return CONFIG.AUTH_USERS; }
-            },
-            async authenticate(username, hash) {
-                if (SheetSync.on) {
-                    try {
-                        const r = await SheetSync.call('login');
-                        if (r.me) { this.shared = true; return r.me; }
-                    } catch (e) {
-                        if (e.message === 'LOGIN') return null;
-                        if (/ghalat|APP_KEY/.test(e.message)) throw e;
-                    }
-                }
-                return this.local().find(u => u.username === username && u.passwordHash === hash) || null;
-            },
             async refresh() {
                 try {
-                    this.list = this.shared ? (await SheetSync.call('getUsers')).users : this.local();
-                } catch (e) { return UI.showToast('Users load nahi huay: ' + e.message, 'danger'); }
+                    this.list = (await SheetSync.call('getUsers')).users;
+                } catch (e) { return UI.showToast('Could not load users: ' + e.message, 'danger'); }
                 const box = document.getElementById('userList');
                 if (!box) return;
                 box.innerHTML = '<table class="table align-middle"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th></th></tr></thead><tbody>' +
@@ -4086,10 +4225,10 @@
                 const body = `<div class="row g-3">
                     ${field('umName', 'Full name', u?.name || '')}
                     ${field('umUser', 'Username', u?.username || '', u ? 'readonly' : '')}
-                    ${field('umPass', u ? 'New password (khali = purana)' : 'Password', '', 'type="password" autocomplete="new-password"')}
+                    ${field('umPass', u ? 'New password (blank = keep current)' : 'Password', '', 'type="password" autocomplete="new-password"')}
                     <div class="col-md-6"><label class="form-label">Role</label><select class="form-select" id="umRole" ${self ? 'disabled' : ''}>
                         <option value="user">User</option><option value="admin" ${u?.role === 'admin' ? 'selected' : ''}>Admin (full rights)</option></select></div>
-                    <div class="col-12"><label class="form-label">Sab pages par ek saath</label>
+                    <div class="col-12"><label class="form-label">Set all pages at once</label>
                         <select class="form-select" onchange="document.querySelectorAll('.um-perm').forEach(s => s.value = this.value)">${opts('')}</select></div>
                     ${Perm.pages().map(([id, name]) => `<div class="col-7">${name}</div><div class="col-5"><select class="form-select form-select-sm um-perm" data-page="${id}">${opts(u ? Perm.level(id, u) : '')}</select></div>`).join('')}
                 </div>`;
@@ -4102,45 +4241,515 @@
                 const val = id => document.getElementById(id).value.trim();
                 const username = val('umUser').toLowerCase(), name = val('umName'), password = document.getElementById('umPass').value;
                 const fail = m => UI.showToast(m, 'danger');
-                if (!name || !/^[a-z0-9._-]+$/.test(username)) return fail('Name aur username likhein (username mein space na ho)');
-                if (!original && this.list.some(u => u.username === username)) return fail('Yeh username pehle se hai');
-                if ((!original || password) && password.length < 6) return fail('Password kam az kam 6 characters ka ho');
+                if (!name || !/^[a-z0-9._-]+$/.test(username)) return fail('Enter a name and a username (no spaces)');
+                if (!original && this.list.some(u => u.username === username)) return fail('This username already exists');
+                if ((!original || password) && password.length < 8) return fail('Password must be at least 8 characters');
                 const old = this.list.find(u => u.username === original);
                 const user = { ...old, username, name, role: val('umRole'),
                     perms: Object.fromEntries([...document.querySelectorAll('.um-perm')].map(s => [s.dataset.page, s.value])) };
                 if (password) user.passwordHash = await Auth.hash(password);
                 const next = original ? this.list.map(u => u.username === original ? user : u) : [...this.list, user];
                 if (!await this.store(next)) return;
-                if (password && username === State.currentUser.username) {
-                    Auth.creds.hash = user.passwordHash;
-                    sessionStorage.setItem(Auth.SESSION_KEY, JSON.stringify(Auth.creds));
-                }
+                if (password && username === State.currentUser.username) return Auth.logout();
                 UI.closeModal('userModal');
                 this.refresh();
             },
             async remove(username) {
-                if (confirm(`"${username}" ko delete karein?`) && await this.store(this.list.filter(u => u.username !== username))) this.refresh();
+                if (confirm(`"${username}" - delete this user?`) && await this.store(this.list.filter(u => u.username !== username))) this.refresh();
             },
             async store(next) {
                 try {
-                    if (this.shared) await SheetSync.call('saveUsers', next);
-                    else localStorage.setItem('mahrUsers', JSON.stringify(next));
-                    UI.showToast('User save ho gaya', 'success');
+                    await SheetSync.call('saveUsers', next);
+                    UI.showToast('User saved', 'success');
                     return true;
-                } catch (e) { UI.showToast('Save nahi hua: ' + e.message, 'danger'); return false; }
+                } catch (e) { UI.showToast('Save failed: ' + e.message, 'danger'); return false; }
             }
         };
 
         PAGES['user-management'] = {
             title: 'User Management',
-            subtitle: 'Users, passwords aur view / edit rights',
+            subtitle: 'Users, passwords and view / edit rights',
             render: () => `<div class="card"><div class="card-body">
                 <button class="btn btn-primary mb-3" onclick="Users.open()"><i class="bi bi-person-plus"></i> Add user</button>
-                ${Users.shared ? '' : '<div class="alert alert-warning">Users abhi sirf isi browser mein save ho rahe hain. Sab computers ke liye Apps Script update karein.</div>'}
                 <div class="table-responsive" id="userList">Loading...</div></div></div>`,
             init: () => Users.refresh()
         };
-        PAGES['no-access'] = { title: 'No access', render: () => '<div class="card"><div class="card-body">Admin ne abhi kisi page ki ijazat nahi di.</div></div>' };
+        // ===== ACTIVITY LEDGER (admin only) =====
+        const Ledger = {
+            rows: [],
+            day: ago => new Date(Date.now() - ago * 864e5).toLocaleDateString('en-CA'),
+            async load() {
+                const box = document.getElementById('ledgerRows');
+                box.textContent = 'Loading...';
+                try {
+                    const r = await SheetSync.call('getLog', { from: document.getElementById('lgFrom').value, to: document.getElementById('lgTo').value });
+                    this.rows = r.rows.reverse();
+                    const users = [...new Set(this.rows.map(x => x.Username))].sort();
+                    document.getElementById('lgUser').innerHTML = '<option value="">All users</option>' + users.map(u => `<option>${Utils.escapeHtml(u)}</option>`).join('');
+                    this.render();
+                } catch (e) { box.textContent = 'Could not load the ledger. Check that the new Code.gs is deployed. (' + e.message + ')'; }
+            },
+            filtered() {
+                const u = document.getElementById('lgUser').value, q = document.getElementById('lgSearch').value.trim().toLowerCase();
+                return this.rows.filter(x => (!u || x.Username === u) && (!q || Object.values(x).join(' ').toLowerCase().includes(q)));
+            },
+            table(head, body) {
+                return `<table class="table table-sm align-middle"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>` +
+                    (body.map(r => `<tr>${r.map(c => `<td>${Utils.escapeHtml(String(c))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${head.length}">No records found</td></tr>`) + '</tbody></table>';
+            },
+            render() {
+                const list = this.filtered(), sum = {};
+                list.forEach(x => {
+                    const s = sum[x.Username] || (sum[x.Username] = { name: x.Name, New: 0, Edit: 0, Delete: 0, Login: 0, last: x.Time });
+                    if (x.Action in s) s[x.Action]++;
+                });
+                document.getElementById('ledgerSummary').innerHTML = this.table(['User', 'Username', 'New entries', 'Edits', 'Deletes', 'Total changes', 'Logins', 'Last activity'],
+                    Object.entries(sum).map(([u, s]) => [s.name, u, s.New, s.Edit, s.Delete, s.New + s.Edit + s.Delete, s.Login, s.last]));
+                const bars = Viz.bars(Object.values(sum).map(s => [s.name, s.New + s.Edit + s.Delete]).sort((a, b) => b[1] - a[1]));
+                const table = document.getElementById('ledgerSummary').innerHTML;
+                document.getElementById('ledgerSummary').innerHTML = `<button class="btn btn-primary mb-3" id="lgPresent"><i class="bi bi-easel"></i> Present user activity</button>${bars}${table}`;
+                document.getElementById('lgPresent').onclick = () => Present.open([Present.cover('User Activity Report'), '<h2>Changes by user</h2>' + bars, '<h2>User summary</h2>' + table]);
+                document.getElementById('ledgerRows').innerHTML = (list.length > 500 ? '<p class="text-muted">Showing the latest 500 of ' + list.length + ' records. Download Excel for all.</p>' : '') +
+                    this.table(['Date and time', 'User', 'Action', 'Work Order', 'Department', 'Details'],
+                        list.slice(0, 500).map(x => [x.Time, x.Name, x.Action, x['Work Order'], x.Department, x.Details]));
+            },
+            exportExcel() {
+                const list = this.filtered(), wb = XLSX.utils.book_new(), sum = {};
+                list.forEach(x => {
+                    const u = sum[x.Username] || (sum[x.Username] = { User: x.Name, Username: x.Username, New: 0, Edit: 0, Delete: 0, Login: 0 });
+                    if (x.Action in u) u[x.Action]++;
+                });
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(Object.values(sum)), 'User Summary');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(list, { header: ['Time', 'Username', 'Name', 'Action', 'Work Order', 'Department', 'Details'] }), 'History');
+                XLSX.writeFile(wb, `Activity_Ledger_${new Date().toLocaleDateString('en-CA')}.xlsx`);
+            }
+        };
+        window.Ledger = Ledger;
+        PAGES['activity-ledger'] = {
+            title: 'Activity Ledger',
+            subtitle: 'Who added or edited what, and when',
+            render: () => `<div class="card mb-3"><div class="card-body"><div class="row g-2">
+                <div class="col-6 col-md-2"><label class="form-label">From</label><input type="date" class="form-control" id="lgFrom" value="${Ledger.day(30)}" onchange="Ledger.load()"></div>
+                <div class="col-6 col-md-2"><label class="form-label">To</label><input type="date" class="form-control" id="lgTo" value="${Ledger.day(0)}" onchange="Ledger.load()"></div>
+                <div class="col-md-3"><label class="form-label">User</label><select class="form-select" id="lgUser" onchange="Ledger.render()"><option value="">All users</option></select></div>
+                <div class="col-md-3"><label class="form-label">Search</label><input class="form-control" id="lgSearch" placeholder="Work Order, department..." oninput="Ledger.render()"></div>
+                <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100" onclick="Ledger.exportExcel()">Download Excel</button></div>
+                </div></div></div>
+                <div class="card mb-3"><div class="card-body"><h5>User summary</h5><div class="table-responsive" id="ledgerSummary"></div></div></div>
+                <div class="card"><div class="card-body"><h5>Entry history</h5><div class="table-responsive" id="ledgerRows"></div></div></div>`,
+            init: () => Ledger.load()
+        };
+
+        // ===== SHARED CHARTS FOR SUMMARIES AND PRESENTATIONS =====
+        const Viz = {
+            colors: ['#1B4D3E', '#d98200', '#c62828', '#6b7c93', '#1565c0', '#7b4fa0'],
+            esc: v => Utils.escapeHtml(String(v)),
+            num: v => typeof v === 'number' ? Utils.formatNumber(v) : Viz.esc(v),
+            cards(items) { return `<div class="vz-cards">${items.map(([t, v], i) => `<div class="vz-card" style="background:${this.colors[i % this.colors.length]}"><b>${this.num(v)}</b>${this.esc(t)}</div>`).join('')}</div>`; },
+            bars(items, max) {
+                const top = max || Math.max(1, ...items.map(x => x[1]));
+                return items.length ? items.map(([t, v, label]) => `<div class="vz-row"><span>${this.esc(t)}</span><div class="vz-track"><i style="width:${Math.min(100, v * 100 / top)}%"></i></div><b>${label ? this.esc(label) : this.num(v)}</b></div>`).join('') : '<p>No records.</p>';
+            },
+            donut(items) {
+                const total = items.reduce((t, x) => t + x[1], 0);
+                let at = 0;
+                const stops = items.map(([, v], i) => `${this.colors[i]} ${at}% ${at += total ? v * 100 / total : 0}%`).join(',');
+                return `<div class="vz-flex"><div class="vz-donut" style="background:${total ? `conic-gradient(${stops})` : '#e6eeeb'}"><span>${total ? Math.round(items[0][1] * 100 / total) : 0}% done</span></div>
+                    <div class="vz-legend">${items.map(([t, v], i) => `<div><i style="background:${this.colors[i]}"></i>${this.esc(t)}: <b>${this.num(v)}</b></div>`).join('')}</div></div>`;
+            }
+        };
+
+        // ===== PRESENTATION MODE (slides from live data) =====
+        const Present = {
+            slides: [], i: 0, timer: null,
+            table(head, rows) {
+                return rows.length ? `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${Utils.escapeHtml(String(c ?? '-'))}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p>No records.</p>';
+            },
+            cover(title) { return `<div class="pr-cover"><h2>${Utils.escapeHtml(title)}</h2><p>Mahr Textiles Sublimation</p><p>${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>`; },
+            orderTable(rows) {
+                return this.table(['Work Order', 'Customer', 'Pcs', 'Balance', 'X Factory'], rows.slice(0, 10).map(r => [r.wo, r.order.Customer, r.total, r.balance, r.order['X Factory Date']])) + (rows.length > 10 ? `<p>and ${rows.length - 10} more</p>` : '');
+            },
+            deptSlides(d) {
+                const rows = DepartmentModule.rows(d.id).filter(r => r.status !== 'na'), n = k => rows.filter(r => r.status === k).length;
+                const sum = (a, k) => a.reduce((t, r) => t + r[k], 0), name = Utils.escapeHtml(d.name);
+                const top = {};
+                rows.forEach(r => { const c = r.order.Customer || 'Unknown'; top[c] = (top[c] || 0) + r.balance; });
+                return [
+                    `<h2>${name}: summary</h2>` + Viz.cards([['Orders', rows.length], ['Total pcs', sum(rows, 'total')], ['Done pcs', sum(rows, 'done')], ['Balance pcs', sum(rows, 'balance')]]) +
+                        Viz.donut([['Completed', n('completed')], ['In progress', n('inprogress')], ['On hold', n('onhold')], ['Pending', n('pending')]]),
+                    `<h2>${name}: balance pcs by customer</h2>` + Viz.bars(Object.entries(top).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 8)),
+                    `<h2>${name}: next orders to complete</h2>` + this.orderTable(rows.filter(r => r.status !== 'completed'))
+                ];
+            },
+            build() {
+                const orders = APP_DATA.orders, depts = CONFIG.DEPARTMENTS.filter(d => Perm.level(d.id));
+                const iso = v => { const d = new Date(v); return v && !isNaN(d) ? d.toLocaleDateString('en-CA') : ''; };
+                const today = iso(Date.now()), week = iso(Date.now() + 7 * 864e5);
+                const shipped = new Set((APP_DATA.departmentData.dispatch || []).filter(e => e.Status === 'completed').map(e => String(e['Work Order'])));
+                const open = orders.map(o => ({ wo: String(o['Work Order']), order: o, total: Number(o.Pcs) || 0, d: iso(o['X Factory Date']) }))
+                    .filter(x => x.d && !shipped.has(x.wo)).sort((a, b) => a.d.localeCompare(b.d));
+                const list = a => this.table(['Work Order', 'Customer', 'Style', 'Pcs', 'X Factory'], a.slice(0, 10).map(x => [x.wo, x.order.Customer, x.order.Style, x.total, x.d])) + (a.length > 10 ? `<p>and ${a.length - 10} more</p>` : '');
+                const late = open.filter(x => x.d < today), due = open.filter(x => x.d >= today && x.d <= week), cust = {};
+                orders.forEach(o => { const k = o.Customer || 'Unknown'; cust[k] = (cust[k] || 0) + (Number(o.Pcs) || 0); });
+                const progress = depts.map(d => {
+                    const rows = DepartmentModule.rows(d.id).filter(r => r.status !== 'na');
+                    const pct = rows.length ? Math.round(rows.filter(r => r.status === 'completed').length * 100 / rows.length) : 0;
+                    return [d.name, pct, pct + '%'];
+                });
+                return [
+                    this.cover('Production Status Report'),
+                    '<h2>Key numbers</h2>' + Viz.cards([['Total orders', orders.length], ['Total pcs', orders.reduce((t, o) => t + (Number(o.Pcs) || 0), 0)], ['Overdue, not dispatched', late.length], ['Due in 7 days', due.length]]),
+                    '<h2>Department completion</h2>' + Viz.bars(progress, 100),
+                    '<h2>Top customers by pcs</h2>' + Viz.bars(Object.entries(cust).sort((a, b) => b[1] - a[1]).slice(0, 8)),
+                    '<h2>Overdue orders</h2>' + list(late),
+                    '<h2>Due in the next 7 days</h2>' + list(due),
+                    ...depts.flatMap(d => this.deptSlides(d))
+                ];
+            },
+            process(deptId) {
+                const d = CONFIG.DEPARTMENTS.find(x => x.id === deptId);
+                if (Perm.level(deptId)) this.open([this.cover(d.name + ' Report'), ...this.deptSlides(d)]);
+            },
+            search() {
+                const rows = PsrSearch.list().map(o => ({ wo: o['Work Order'], order: o, total: PsrSearch.pcs(o), balance: '-' }));
+                const bars = PsrSearch.summaryData().slice(1).map(r => { const n = rows.length - r[5], pct = n > 0 ? Math.round(r[1] * 100 / n) : 0; return [r[0], pct, pct + '%']; });
+                this.open([this.cover('PSR Report'),
+                    '<h2>Selection</h2>' + Viz.cards([['Orders', rows.length], ['Total pcs', rows.reduce((t, r) => t + r.total, 0)], ['Not found', PsrSearch.missing.length]]),
+                    '<h2>Department completion</h2>' + Viz.bars(bars, 100),
+                    '<h2>Orders</h2>' + this.orderTable(rows)]);
+            },
+            open(slides) {
+                if (!slides && !Perm.level('dashboard')) return UI.showToast('You do not have access to the presentation', 'danger');
+                this.close();
+                this.slides = slides || this.build(); this.i = 0;
+                const el = document.createElement('div');
+                el.id = 'presentation';
+                el.innerHTML = '<div class="pr-body"></div><div class="pr-bar"><button onclick="Present.go(-1)">Previous</button><span></span><button onclick="Present.go(1)">Next</button><button id="prPlay" onclick="Present.play()">Auto play</button><button onclick="window.print()">Print / PDF</button><button onclick="Present.close()">Exit</button></div>' +
+                    `<div class="pr-print">${this.slides.map(x => `<section>${x}</section>`).join('')}</div>`;
+                document.body.appendChild(el);
+                el.requestFullscreen?.().catch(() => {});
+                document.addEventListener('keydown', this.key);
+                this.go(0);
+            },
+            go(step) {
+                const el = document.getElementById('presentation');
+                if (!el) return;
+                this.i = (this.i + step + this.slides.length) % this.slides.length;
+                el.querySelector('.pr-body').innerHTML = this.slides[this.i];
+                el.querySelector('.pr-bar span').textContent = (this.i + 1) + ' / ' + this.slides.length;
+            },
+            play() {
+                const b = document.getElementById('prPlay');
+                if (this.timer) { clearInterval(this.timer); this.timer = null; b.textContent = 'Auto play'; return; }
+                this.timer = setInterval(() => this.go(1), 8000); b.textContent = 'Pause';
+            },
+            key(e) {
+                if (e.key === 'ArrowRight' || e.key === 'PageDown') Present.go(1);
+                else if (e.key === 'ArrowLeft' || e.key === 'PageUp') Present.go(-1);
+                else if (e.key === 'Escape') Present.close();
+            },
+            close() {
+                clearInterval(this.timer); this.timer = null;
+                document.removeEventListener('keydown', this.key);
+                document.getElementById('presentation')?.remove();
+                if (document.fullscreenElement) document.exitFullscreen();
+            }
+        };
+        window.Present = Present;
+
+        OrderDetails.template = () => {
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([CONFIG.ORDER_FIELDS]), 'Orders');
+            XLSX.writeFile(wb, 'Order_Upload_Template.xlsx');
+        };
+
+        // ===== SUMMARY AND PIVOT FOR EACH PROCESS =====
+        const ProcessPivot = {
+            dept: null, data: [], by: 'Customer', across: 'Status', measure: 'Total pcs', status: '', hidden: new Set(), edits: {}, pivot: null,
+            names: { pending: 'Pending', inprogress: 'In progress', completed: 'Completed', onhold: 'On hold', na: 'N/A' },
+            fields() { return ['Customer', 'Status', 'Style', 'Color', 'X Factory Month', 'Entry User', 'Entry Date', ...CONFIG.ORDER_FIELDS.filter(f => !['Customer', 'Style', 'Color', 'Pcs'].includes(f))]; },
+            field(r, f) {
+                if (f === 'Status') return this.names[r.status] || r.status;
+                if (f === 'X Factory Month') return String(r.order['X Factory Date'] || '').slice(0, 7) || '(blank)';
+                if (f.startsWith('Entry ')) return String(r.entry?.[f] || '(blank)');
+                return String(r.order[f] || (f === 'Work Order' ? r.wo : '(blank)'));
+            },
+            value(r) { return { 'Order count': 1, 'Total pcs': r.total, 'Done pcs': r.done, 'Balance pcs': r.balance }[this.measure]; },
+            open(deptId) {
+                this.dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId);
+                if (!Perm.level(deptId)) return UI.showToast('You do not have access to this page', 'danger');
+                this.data = DepartmentModule.rows(deptId); this.status = ''; this.hidden.clear(); this.edits = {};
+                document.getElementById('modalsContainer').innerHTML = Components.modal('processPivot', `${this.dept.name} - Summary and Pivot`, '<div id="ppBody"></div>',
+                    `<button class="btn btn-secondary" onclick="ProcessPivot.reset()">Reset edits</button>
+                     <button class="btn btn-primary" onclick="ProcessPivot.excel()">Download Excel</button>
+                     <button class="btn btn-secondary" onclick="UI.closeModal('processPivot')">Close</button>`, 'xl');
+                UI.openModal('processPivot');
+                this.draw();
+            },
+            list() { return this.data.filter(r => !this.status || this.field(r, 'Status') === this.status); },
+            summary() {
+                const line = (name, a) => [name, a.length, ...['total', 'done', 'balance'].map(k => a.reduce((t, r) => t + r[k], 0))];
+                const list = this.list();
+                return [['Status', 'Orders', 'Total pcs', 'Done pcs', 'Balance pcs'], ...Object.values(this.names).map(n => line(n, list.filter(r => this.field(r, 'Status') === n))), line('Total', list)];
+            },
+            build() {
+                const map = {}, keys = new Set();
+                this.list().forEach(r => {
+                    const a = this.field(r, this.by), b = this.across ? this.field(r, this.across) : this.measure;
+                    keys.add(b);
+                    (map[a] || (map[a] = {}))[b] = (map[a][b] || 0) + this.value(r);
+                });
+                const cols = [...keys].sort(), groups = Object.keys(map).sort();
+                const cell = (g, c) => this.edits[[this.by, this.across, this.measure, this.status, g, c].join('|')] ?? (map[g][c] || 0);
+                const rows = groups.map(g => { const v = cols.map(c => cell(g, c)); return [g, ...v, v.reduce((t, n) => t + n, 0)]; });
+                const shown = rows.filter(r => !this.hidden.has(r[0]));
+                const total = ['Grand total', ...[...cols, 'Total'].map((c, i) => shown.reduce((t, r) => t + r[i + 1], 0))];
+                return { head: [this.by, ...cols, 'Total'], cols, rows, shown, total };
+            },
+            draw() {
+                const esc = v => Utils.escapeHtml(String(v)), p = this.pivot = this.build(), sum = this.summary();
+                const select = (key, label, options) => `<div class="col-6 col-md-3"><label class="form-label">${label}</label><select class="form-select" onchange="ProcessPivot.set('${key}', this.value)">${options.map(([v, t]) => `<option value="${esc(v)}" ${v === this[key] ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
+                const fields = this.fields().map(f => [f, f]);
+                document.getElementById('ppBody').innerHTML = `<button class="btn btn-primary mb-3" onclick="UI.closeModal('processPivot'); Present.process('${this.dept.id}')"><i class="bi bi-easel"></i> Present this process</button>
+                    ${Viz.cards([['Orders', sum.at(-1)[1]], ['Total pcs', sum.at(-1)[2]], ['Done pcs', sum.at(-1)[3]], ['Balance pcs', sum.at(-1)[4]]])}
+                    ${Viz.donut(['Completed', 'In progress', 'On hold', 'Pending', 'N/A'].map(n => [n, sum.find(r => r[0] === n)[1]]))}
+                    <h5>Summary</h5><div class="table-responsive"><table class="table table-sm">${sum.map((r, i) => `<tr>${r.map(c => i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table></div>
+                    <h5>Pivot</h5><div class="row g-2 mb-2">${select('by', 'Rows', fields)}${select('across', 'Columns', [['', 'None'], ...fields])}
+                    ${select('measure', 'Values', ['Total pcs', 'Done pcs', 'Balance pcs', 'Order count'].map(v => [v, v]))}
+                    ${select('status', 'Status filter', [['', 'All'], ...Object.values(this.names).map(v => [v, v])])}</div>
+                    <small class="text-muted">Untick a row to exclude it. Click a number to edit it (this report only).</small>
+                    <div style="max-height:45vh;overflow:auto"><table class="table table-sm text-nowrap"><thead><tr><th>Include</th>${p.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
+                    p.rows.map((r, i) => `<tr style="opacity:${this.hidden.has(r[0]) ? .4 : 1}"><td><input type="checkbox" ${this.hidden.has(r[0]) ? '' : 'checked'} onchange="ProcessPivot.include(${i}, this.checked)"></td><td>${esc(r[0])}</td>` +
+                        p.cols.map((c, j) => `<td contenteditable="true" onblur="ProcessPivot.edit(${i}, ${j}, this)">${r[j + 1]}</td>`).join('') + `<td class="pp-rowtotal">${r[r.length - 1]}</td></tr>`).join('') +
+                    `</tbody><tfoot><tr><th></th>${p.total.map(c => `<th class="pp-total">${esc(c)}</th>`).join('')}</tr></tfoot></table></div>`;
+            },
+            set(key, v) { this[key] = v; this.hidden.clear(); this.draw(); },
+            include(i, on) { const g = this.pivot.rows[i][0]; on ? this.hidden.delete(g) : this.hidden.add(g); this.draw(); },
+            // Updates only the totals, so that the next cell keeps the cursor
+            edit(i, j, td) {
+                const text = td.innerText.replace(/,/g, '').trim(), n = Number(text);
+                if (text === '' || isNaN(n)) { td.innerText = this.pivot.rows[i][j + 1]; return UI.showToast('Enter a number', 'warning'); }
+                if (n === this.pivot.rows[i][j + 1]) return;
+                this.edits[[this.by, this.across, this.measure, this.status, this.pivot.rows[i][0], this.pivot.cols[j]].join('|')] = n;
+                this.pivot = this.build();
+                document.querySelectorAll('.pp-rowtotal').forEach((el, k) => el.textContent = this.pivot.rows[k][this.pivot.cols.length + 1]);
+                document.querySelectorAll('.pp-total').forEach((el, k) => el.textContent = this.pivot.total[k]);
+            },
+            reset() { this.edits = {}; this.hidden.clear(); this.draw(); },
+            excel() {
+                const p = this.build(), wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(this.summary()), 'Summary');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([p.head, ...p.shown, p.total]), 'Pivot');
+                XLSX.writeFile(wb, `${this.dept.name.replace(/[^a-z0-9]+/gi, '_')}_Pivot_${new Date().toLocaleDateString('en-CA')}.xlsx`);
+            }
+        };
+        window.ProcessPivot = ProcessPivot;
+
+        // ===== PSR SEARCH (one or many Work Orders) =====
+        const PsrSearch = {
+            text: '', found: [], missing: [], picked: new Set(),
+            run() {
+                this.text = document.getElementById('psInput').value;
+                const map = new Map(APP_DATA.orders.map(o => [String(o['Work Order']).trim().toLowerCase(), o]));
+                const terms = [];
+                this.text.split(/[\n\r,;\t]+/).map(t => t.trim()).filter(Boolean).forEach(t => {
+                    const parts = t.split(/\s+/);
+                    // a line of several numbers separated by spaces is read as several orders
+                    if (!map.has(t.toLowerCase()) && parts.some(p => map.has(p.toLowerCase()))) terms.push(...parts); else terms.push(t);
+                });
+                const unique = [...new Map(terms.map(t => [t.toLowerCase(), t])).values()];
+                this.found = []; this.missing = [];
+                unique.forEach(t => map.has(t.toLowerCase()) ? this.found.push(map.get(t.toLowerCase())) : this.missing.push(t));
+                // a single search also accepts part of a Work Order
+                if (unique.length === 1 && !this.found.length) {
+                    this.found = APP_DATA.orders.filter(o => String(o['Work Order']).toLowerCase().includes(unique[0].toLowerCase()));
+                    if (this.found.length) this.missing = [];
+                }
+                this.searched = unique.length;
+                this.picked.clear(); this.excluded.clear(); this.hiddenGroups.clear(); this.order = null; this.filter = { text: '', customer: '', dept: '', status: '' };
+                this.render();
+            },
+            depts: () => CONFIG.DEPARTMENTS.filter(d => Perm.level(d.id)),
+            status(o, d) {
+                if ((d.id === 'emb' && !(o['No Of Embroidery'] > 0)) || (d.id === 'htl' && !(o['No Of Stickers'] > 0))) return 'N/A';
+                const e = (APP_DATA.departmentData[d.id] || []).find(x => String(x['Work Order']) === String(o['Work Order']));
+                if (!e) return 'Pending';
+                const label = { completed: 'Completed', inprogress: 'In progress', onhold: 'On hold', na: 'N/A' }[e.Status] || 'Pending';
+                return Number(e['Done Pcs']) > 0 ? label + ' (' + e['Done Pcs'] + ')' : label;
+            },
+            base: ['Work Order', 'Customer', 'Style', 'Color', 'Pcs', 'X Factory Date'],
+            chosen: null, excluded: new Set(), edits: {}, hiddenGroups: new Set(), by: 'Customer', across: '', measure: 'Pcs',
+            all() { return [...new Set([...this.base, ...CONFIG.ORDER_FIELDS, ...this.depts().map(d => d.name)])]; },
+            cols() { this.chosen = this.chosen || new Set([...this.base, ...this.depts().map(d => d.name)]); return this.all().filter(c => this.chosen.has(c)); },
+            val(o, c) {
+                const k = o['Work Order'] + '|' + c;
+                if (k in this.edits) return this.edits[k];
+                const d = this.depts().find(x => x.name === c);
+                return String(d ? this.status(o, d) : (o[c] ?? ''));
+            },
+            filter: { text: '', customer: '', dept: '', status: '' }, order: null,
+            included() {
+                const f = this.filter, q = f.text.toLowerCase();
+                const list = this.found.filter(o => !this.excluded.has(o['Work Order'])
+                    && (!q || this.cols().some(c => this.val(o, c).toLowerCase().includes(q)))
+                    && (!f.customer || this.val(o, 'Customer') === f.customer)
+                    && (!f.dept || !f.status || this.val(o, f.dept).toLowerCase().startsWith(f.status)));
+                if (this.order) list.sort((a, b) => this.val(a, this.order.col).localeCompare(this.val(b, this.order.col), undefined, { numeric: true }) * this.order.dir);
+                return list;
+            },
+            setFilter(key, v) { this.filter[key] = v; this.refresh(); },
+            clearFilters() { this.filter = { text: '', customer: '', dept: '', status: '' }; this.order = null; this.render(); },
+            refresh() { this.drawTable(); this.stats(); this.details(); },
+            sortBy(j) { const col = this.cols()[j]; this.order = { col, dir: this.order?.col === col ? -this.order.dir : 1 }; this.refresh(); },
+            preset(kind) {
+                this.chosen = kind === 'all' ? new Set(this.all()) : kind === 'short' ? new Set(['Work Order', 'Customer', 'Pcs', 'X Factory Date', ...this.depts().map(d => d.name)]) : null;
+                this.render();
+            },
+            copy(text, done) { navigator.clipboard.writeText(text).then(() => UI.showToast(done, 'success'), () => UI.showToast('Could not copy', 'danger')); },
+            copyTable() {
+                const cols = this.cols();
+                this.copy([cols, ...this.list().map(o => cols.map(c => this.val(o, c)))].map(r => r.map(v => String(v).replace(/^[=+\-@]/, "'$&").replace(/\s+/g, ' ')).join('\t')).join('\n'), 'Copied. Paste it into Excel or Google Sheets');
+            },
+            copyMissing() { this.copy(this.missing.join('\n'), 'Not found list copied'); },
+            count() { document.getElementById('psCount').textContent = document.getElementById('psInput').value.split(/[\n,;\t]+/).filter(t => t.trim()).length + ' entered'; },
+            filterBar() {
+                const f = this.filter, esc = this.esc;
+                const select = (key, first, options) => `<div class="col-6 col-md-2"><select class="form-select" onchange="PsrSearch.setFilter('${key}', this.value)"><option value="">${first}</option>${options.map(([v, t]) => `<option value="${esc(v)}" ${f[key] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
+                return `<div class="row g-2 mb-2"><div class="col-md-4"><input type="search" class="form-control" placeholder="Filter these results..." value="${esc(f.text)}" oninput="PsrSearch.setFilter('text', this.value)"></div>
+                    ${select('customer', 'All customers', [...new Set(this.found.map(o => this.val(o, 'Customer')))].sort().map(c => [c, c]))}
+                    ${select('dept', 'Any department', this.depts().map(d => [d.name, d.name]))}
+                    ${select('status', 'Any status', [['completed', 'Completed'], ['in progress', 'In progress'], ['on hold', 'On hold'], ['pending', 'Pending'], ['n/a', 'N/A']])}
+                    <div class="col-6 col-md-2"><button class="btn btn-secondary w-100" onclick="PsrSearch.clearFilters()">Clear filters</button></div></div>`;
+            },
+            list() { const p = this.included().filter(o => this.picked.has(o['Work Order'])); return p.length ? p : this.included(); },
+            esc: v => Utils.escapeHtml(String(v)),
+            render() {
+                const out = document.getElementById('psResult'), esc = this.esc;
+                if (!this.searched) { out.innerHTML = ''; return; }
+                this.cols();
+                out.innerHTML = `<div class="alert alert-info">Searched: <b>${this.searched}</b> &nbsp; Found: <b>${this.found.length}</b> &nbsp; Not found: <b>${this.missing.length}</b></div>` +
+                    (this.missing.length ? `<div class="alert alert-danger"><b>Not found (${this.missing.length}):</b> ${this.missing.map(esc).join(', ')}</div>` : '') +
+                    (this.found.length ? `<div class="card mb-3"><div class="card-body"><h5>PSR</h5>
+                    <button class="btn btn-sm btn-primary" onclick="PsrSearch.exportExcel()">Download Excel</button>
+                    <button class="btn btn-sm btn-secondary" onclick="PsrSearch.copyTable()">Copy for Excel</button>
+                    ${this.missing.length ? '<button class="btn btn-sm btn-secondary" onclick="PsrSearch.copyMissing()">Copy not found</button>' : ''}
+                    <button class="btn btn-sm btn-secondary" onclick="document.getElementById('psStats').scrollIntoView({ behavior: 'smooth' })">Go to Summary</button>
+                    <button class="btn btn-sm btn-secondary" onclick="PsrSearch.reset()">Reset changes</button>
+                    <details class="my-2"><summary>Include / exclude columns</summary><div class="my-2"><button class="btn btn-sm btn-secondary" onclick="PsrSearch.preset('all')">All columns</button> <button class="btn btn-sm btn-secondary" onclick="PsrSearch.preset('short')">Short view</button> <button class="btn btn-sm btn-secondary" onclick="PsrSearch.preset('')">Default</button></div>${this.all().map((c, i) => `<label class="me-3"><input type="checkbox" ${this.chosen.has(c) ? 'checked' : ''} onchange="PsrSearch.column(${i}, this.checked)"> ${esc(c)}</label>`).join('')}</details>
+                    <small class="text-muted">Click any cell to edit it in this report (the Sheet is not changed). Use × to exclude an order.</small>
+                    ${this.filterBar()}<div id="psTable" style="max-height:65vh;overflow:auto"></div></div></div><div id="psStats"></div><div id="psSelected"></div>` : '');
+                if (this.found.length) { this.drawTable(); this.stats(); this.details(); }
+            },
+            drawTable() {
+                const esc = this.esc, cols = this.cols();
+                const color = v => v.startsWith('Completed') ? '#2e7d32' : v.startsWith('In progress') ? '#b26a00' : v.startsWith('On hold') ? '#c62828' : '';
+                document.getElementById('psTable').innerHTML = `<table class="table table-sm align-middle text-nowrap"><thead><tr><th><input type="checkbox" title="Select all" onchange="PsrSearch.selectAll(this.checked)"></th>${cols.map((c, j) => `<th style="position:sticky;top:0;cursor:pointer;background:#f4f7f6" title="Click to sort" onclick="PsrSearch.sortBy(${j})">${esc(c)} ${this.order?.col === c ? (this.order.dir > 0 ? '▲' : '▼') : ''}</th>`).join('')}<th>Exclude</th></tr></thead><tbody>` +
+                    this.included().map(o => { const i = this.found.indexOf(o); return `<tr><td><input type="checkbox" ${this.picked.has(o['Work Order']) ? 'checked' : ''} onchange="PsrSearch.pick(${i}, this.checked)"></td>` +
+                        cols.map((c, j) => { const v = this.val(o, c); return `<td style="color:${color(v)}" ${c === 'Work Order' ? '' : `contenteditable="true" onblur="PsrSearch.edit(${i}, ${j}, this.innerText)"`}>${esc(v)}</td>`; }).join('') +
+                        `<td><button class="btn btn-sm btn-outline-danger" onclick="PsrSearch.exclude(${i})">×</button></td></tr>`; }).join('') + '</tbody></table>' +
+                    (this.excluded.size ? `<button class="btn btn-sm btn-secondary" onclick="PsrSearch.restore()">Restore ${this.excluded.size} excluded</button>` : '');
+            },
+            column(i, on) { const c = this.all()[i]; on ? this.chosen.add(c) : this.chosen.delete(c); this.drawTable(); this.stats(); },
+            edit(i, j, text) { const o = this.found[i], c = this.cols()[j], v = text.trim(); if (v !== this.val(o, c)) { this.edits[o['Work Order'] + '|' + c] = v; this.stats(); } },
+            exclude(i) { this.excluded.add(this.found[i]['Work Order']); this.drawTable(); this.stats(); this.details(); },
+            restore() { this.excluded.clear(); this.drawTable(); this.stats(); this.details(); },
+            reset() { this.chosen = null; this.excluded.clear(); this.edits = {}; this.hiddenGroups.clear(); this.clearFilters(); },
+            pcs(o) { return Number(this.val(o, 'Pcs').replace(/,/g, '')) || 0; },
+            summaryData() {
+                const list = this.list();
+                return [['Department', 'Completed', 'In progress', 'On hold', 'Pending', 'N/A', 'Completed pcs'], ...this.depts().map(d => {
+                    const n = s => list.filter(o => this.val(o, d.name).toLowerCase().startsWith(s)).length;
+                    const done = list.filter(o => this.val(o, d.name).toLowerCase().startsWith('completed')).reduce((t, o) => t + this.pcs(o), 0);
+                    const c = n('completed'), p = n('in progress'), h = n('on hold'), na = n('n/a');
+                    return [d.name, c, p, h, list.length - c - p - h - na, na, done];
+                })];
+            },
+            pivotData() {
+                const data = {}, keys = new Set(), label = (o, f) => f ? (this.val(o, f) || '(blank)') : (this.measure === 'Pcs' ? 'Pcs' : 'Orders');
+                this.list().forEach(o => {
+                    const r = label(o, this.by), k = label(o, this.across), row = data[r] || (data[r] = {});
+                    keys.add(k);
+                    row[k] = (row[k] || 0) + (this.measure === 'Pcs' ? this.pcs(o) : 1);
+                });
+                const cols = [...keys].sort();
+                const rows = Object.keys(data).sort().map(r => [r, ...cols.map(c => data[r][c] || 0), cols.reduce((t, c) => t + (data[r][c] || 0), 0)]);
+                const shown = rows.filter(r => !this.hiddenGroups.has(r[0]));
+                const total = ['Grand total', ...[...cols, 'Total'].map((c, i) => shown.reduce((t, r) => t + r[i + 1], 0))];
+                return { head: [this.by, ...cols, 'Total'], rows, shown, total };
+            },
+            stats() {
+                const esc = this.esc, list = this.list(), p = this.pivotData(), sum = this.summaryData();
+                const table = (rows) => `<table class="table table-sm"><tbody>${rows.map((r, i) => `<tr>${r.map(c => i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</tbody></table>`;
+                const select = (key, options, label) => `<label class="me-3">${label} <select class="form-select form-select-sm d-inline-block w-auto" onchange="PsrSearch.setPivot('${key}', this.value)">${options.map(([v, t]) => `<option value="${esc(v)}" ${v === this[key] ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+                const fields = this.all().filter(f => f !== 'Pcs').map(f => [f, f]);
+                document.getElementById('psStats').innerHTML = `<div class="card mb-3"><div class="card-body"><h5>Summary</h5>
+                    <button class="btn btn-primary mb-3" onclick="Present.search()"><i class="bi bi-easel"></i> Present this PSR</button>
+                    ${Viz.cards([['Orders', list.length], ['Total pcs', list.reduce((t, o) => t + this.pcs(o), 0)], ['Not found', this.missing.length]])}
+                    ${Viz.bars(sum.slice(1).map(r => [r[0], r[1], r[1] + ' / ' + (list.length - r[5])]), Math.max(1, list.length))}
+                    <p>Orders: <b>${list.length}</b> &nbsp; Total pcs: <b>${Utils.formatNumber(list.reduce((t, o) => t + this.pcs(o), 0))}</b> ${list.length < this.included().length ? '(selected orders only)' : ''}</p>
+                    <div class="table-responsive">${table(sum)}</div></div></div>
+                    <div class="card mb-3"><div class="card-body"><h5>Pivot</h5>
+                    ${select('by', fields, 'Rows')}${select('across', [['', 'None'], ...fields], 'Columns')}${select('measure', [['Pcs', 'Pcs'], ['Orders', 'Order count']], 'Values')}
+                    <div class="table-responsive mt-2"><table class="table table-sm"><thead><tr><th>Include</th>${p.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
+                    p.rows.map((r, i) => `<tr style="opacity:${this.hiddenGroups.has(r[0]) ? .4 : 1}"><td><input type="checkbox" ${this.hiddenGroups.has(r[0]) ? '' : 'checked'} onchange="PsrSearch.group(${i}, this.checked)"></td>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') +
+                    `<tr><th></th>${p.total.map(c => `<th>${esc(c)}</th>`).join('')}</tr></tbody></table></div></div></div>`;
+            },
+            setPivot(key, v) { this[key] = v; if (key === 'by') this.hiddenGroups.clear(); this.stats(); },
+            group(i, on) { const g = this.pivotData().rows[i][0]; on ? this.hiddenGroups.delete(g) : this.hiddenGroups.add(g); this.stats(); },
+            pick(i, on) { const w = this.found[i]['Work Order']; on ? this.picked.add(w) : this.picked.delete(w); this.stats(); this.details(); },
+            selectAll(on) { this.picked = new Set(on ? this.included().map(o => o['Work Order']) : []); this.drawTable(); this.stats(); this.details(); },
+            details() {
+                const box = document.getElementById('psSelected');
+                if (!box) return;
+                const list = this.included().filter(o => this.picked.has(o['Work Order']));
+                box.innerHTML = list.length ? `<h5>Selected orders (${list.length})</h5>` + list.map(o => `<div class="card mb-2"><div class="card-body"><h6>${this.esc(o['Work Order'])}</h6><div class="row g-2">${CONFIG.ORDER_FIELDS.map(f => `<div class="col-6 col-md-3"><small class="text-muted">${this.esc(f)}</small><div>${this.esc(this.val(o, f) || '-')}</div></div>`).join('')}</div></div></div>`).join('') : '';
+            },
+            exportExcel() {
+                const cols = this.cols(), p = this.pivotData(), wb = XLSX.utils.book_new();
+                const num = v => /^-?(0|[1-9]\d{0,14})(\.\d+)?$/.test(v) ? Number(v) : v;
+                const add = (name, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name);
+                add('PSR', [cols, ...this.list().map(o => cols.map(c => c === 'Work Order' ? this.val(o, c) : num(this.val(o, c))))]);
+                add('Summary', this.summaryData());
+                add('Pivot', [p.head, ...p.shown, p.total]);
+                if (this.missing.length) add('Not Found', [['Work Order'], ...this.missing.map(m => [m])]);
+                XLSX.writeFile(wb, `PSR_${new Date().toLocaleDateString('en-CA')}.xlsx`);
+            },
+            upload(input) {
+                const file = input.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = e => {
+                    try {
+                        const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+                        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+                        let col = 0, start = 0;
+                        rows.slice(0, 10).some((r, i) => { const j = r.findIndex(c => /^\s*work\s*order\s*$/i.test(c)); if (j < 0) return false; col = j; start = i + 1; return true; });
+                        const list = rows.slice(start).map(r => String(r[col] ?? '').trim()).filter(Boolean);
+                        if (!list.length) return UI.showToast('No Work Orders found in this file', 'warning');
+                        document.getElementById('psInput').value = list.join('\n');
+                        this.count(); this.run();
+                    } catch (err) { UI.showToast('Could not read this Excel file', 'danger'); }
+                };
+                reader.readAsArrayBuffer(file);
+                input.value = '';
+            },
+            clear() { this.text = ''; this.searched = 0; this.found = []; this.missing = []; this.picked.clear(); document.getElementById('psInput').value = ''; this.render(); }
+        };
+        window.PsrSearch = PsrSearch;
+        PAGES['psr-search'] = {
+            title: 'PSR Search',
+            subtitle: 'Search one Work Order or paste many',
+            render: () => `<div class="card mb-3"><div class="card-body">
+                <label class="form-label" for="psInput">Work Orders (one per line, or separated by commas)</label>
+                <textarea class="form-control mb-2" id="psInput" rows="6" placeholder="Paste Work Orders here, then press Ctrl + Enter" oninput="PsrSearch.count()" onkeydown="if (event.ctrlKey && event.key === 'Enter') PsrSearch.run()">${Utils.escapeHtml(PsrSearch.text)}</textarea>
+                <button class="btn btn-primary" onclick="PsrSearch.run()">Make PSR</button>
+                <button class="btn btn-secondary" onclick="document.getElementById('psFile').click()"><i class="bi bi-upload"></i> Upload Excel</button>
+                <input type="file" id="psFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="PsrSearch.upload(this)">
+                <button class="btn btn-secondary" onclick="PsrSearch.clear()">Clear</button> <span class="text-muted ms-2" id="psCount"></span></div></div><div id="psResult"></div>`,
+            init: () => { if (PsrSearch.text) PsrSearch.run(); }
+        };
+
+        PAGES['no-access'] = { title: 'No access', render: () => '<div class="card"><div class="card-body">The admin has not given you access to any page yet.</div></div>' };
 
         const Auth = {
             SESSION_KEY: 'mahrAuthUser',
@@ -4153,11 +4762,18 @@
 
             async start(username, hash) {
                 Auth.creds = { user: username, hash };
-                const user = await Users.authenticate(username, hash);
-                if (!user) return false;
+                let r;
+                try { r = await SheetSync.call('login'); }
+                catch (e) { Auth.creds = {}; if (e.message === 'LOGIN') return false; throw e; }
+                Auth.creds = { token: r.token };   // the password is not kept after login
                 sessionStorage.setItem(Auth.SESSION_KEY, JSON.stringify(Auth.creds));
-                Auth.enter(user);
+                Auth.enter(r.me);
                 return true;
+            },
+
+            async resume(token) {
+                Auth.creds = { token };
+                Auth.enter((await SheetSync.call('me')).me);
             },
 
             async login(evt) {
@@ -4167,14 +4783,18 @@
                 const username = document.getElementById('loginUsername').value.trim().toLowerCase();
                 try {
                     if (await Auth.start(username, await Auth.hash(document.getElementById('loginPassword').value))) return;
-                    errorBox.textContent = 'Username ya password ghalat hai';
+                    errorBox.textContent = 'Wrong username or password';
                 } catch (e) { errorBox.textContent = e.message; }
                 errorBox.classList.add('show');
             },
 
             logout() {
+                if (SheetSync.queue.length && !confirm('Some changes are not saved yet. Log out anyway?')) return;
+                SheetSync.queue.length = 0;
+                if (Auth.creds.token) SheetSync.call('logout').catch(() => {}).finally(() => location.reload());
+                else location.reload();
                 sessionStorage.removeItem(Auth.SESSION_KEY);
-                location.reload();
+                return;
             },
 
             enter(user) {
@@ -4190,13 +4810,14 @@
                     if (item) item.style.display = Perm.level(id) ? '' : 'none';
                 });
                 initApp();
+                setInterval(() => SheetSync.call('me').catch(() => {}), 600000);   // keeps the session alive
             },
 
             init() {
                 try {
                     const saved = JSON.parse(sessionStorage.getItem(Auth.SESSION_KEY));
-                    if (saved?.hash) return void Auth.start(saved.user, saved.hash).catch(() => {});
-                } catch (e) { /* login screen dikhayein */ }
+                    if (saved?.token) return void Auth.resume(saved.token).catch(() => sessionStorage.removeItem(Auth.SESSION_KEY));
+                } catch (e) { /* show the login screen */ }
                 document.getElementById('loginUsername')?.focus();
             }
         };
@@ -4229,6 +4850,7 @@
         window.Charts = Charts;
         window.Utils = Utils;
         window.CONFIG = CONFIG;
+        window.SheetSync = SheetSync;
         window.APP_DATA = APP_DATA;
         window.State = State;
         window.Auth = Auth;
