@@ -1734,6 +1734,77 @@
             #presentation .pr-body,#presentation .pr-bar{display:none}
             #presentation .pr-print{display:block}#presentation .pr-print section{break-after:page;font-size:14px;padding:10px;min-height:90vh}}
     </style>
+    <style id="erp-polish">
+        /* ===== ERP POLISH LAYER (visual refinements only, no logic) ===== */
+        :root { --gold: #C9A227; --gold-soft: #F6EBC3; --ink: #10241D; --radius-xl: 16px;
+            --ring: 0 0 0 3px rgba(27,77,62,.18); --shadow-card: 0 1px 2px rgba(16,36,29,.05), 0 6px 20px rgba(16,36,29,.06); }
+        body { background: radial-gradient(1200px 500px at 85% -10%, rgba(27,77,62,.07), transparent 60%), #F2F6F4; -webkit-font-smoothing: antialiased; }
+        [data-theme="dark"] body { background: #121b18; }
+        .table, .kpi-value, .vz-card b, .ro-card strong, td, th { font-variant-numeric: tabular-nums; }
+
+        .sidebar { background: linear-gradient(180deg, #0F2E24 0%, #0A211A 100%) !important; border-right: 1px solid rgba(255,255,255,.06); box-shadow: 4px 0 24px rgba(10,33,26,.25); }
+        .sidebar-header { border-bottom: 1px solid rgba(255,255,255,.08) !important; }
+        .sidebar .brand-logo { background: linear-gradient(135deg, var(--gold), #E6C65A) !important; color: #0A211A !important; box-shadow: 0 4px 14px rgba(201,162,39,.4); }
+        .sidebar-brand-text { color: #fff !important; letter-spacing: .2px; }
+        .sidebar-brand-tagline { color: rgba(255,255,255,.55) !important; letter-spacing: .6px; text-transform: uppercase; font-size: 10px !important; }
+        .nav-section-title { color: rgba(255,255,255,.42) !important; letter-spacing: 1.4px; font-size: 10.5px !important; font-weight: 700; text-transform: uppercase; }
+        .sidebar .nav-item { color: rgba(255,255,255,.72) !important; border-radius: 10px; position: relative; transition: background .18s, color .18s, transform .18s; }
+        .sidebar .nav-item i { color: rgba(255,255,255,.55); transition: color .18s; }
+        .sidebar .nav-item:hover { background: rgba(255,255,255,.07) !important; color: #fff !important; transform: translateX(2px); }
+        .sidebar .nav-item.active { background: linear-gradient(90deg, rgba(201,162,39,.20), rgba(255,255,255,.04)) !important; color: #fff !important; font-weight: 600; }
+        .sidebar .nav-item.active::before { content: ''; position: absolute; left: -6px; top: 8px; bottom: 8px; width: 4px; border-radius: 4px; background: var(--gold); box-shadow: 0 0 12px rgba(201,162,39,.7); }
+        .sidebar .nav-item.active i, .sidebar .nav-item:hover i { color: var(--gold); }
+        .sidebar-footer { border-top: 1px solid rgba(255,255,255,.08) !important; background: rgba(0,0,0,.14); }
+        .sidebar .user-name { color: #fff !important; } .sidebar .user-role { color: rgba(255,255,255,.55) !important; }
+        .sidebar .user-avatar { background: linear-gradient(135deg, var(--gold), #E6C65A) !important; color: #0A211A !important; font-weight: 700; }
+
+        .top-nav { position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,.82) !important; backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid rgba(16,36,29,.08) !important; box-shadow: 0 4px 18px rgba(16,36,29,.04); }
+        [data-theme="dark"] .top-nav { background: rgba(26,37,33,.82) !important; }
+        .page-title { font-weight: 800 !important; letter-spacing: -.3px; color: var(--ink); }
+        [data-theme="dark"] .page-title { color: #fff; }
+        .page-content { padding-top: 22px; animation: erpIn .35s ease both; }
+        @keyframes erpIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+        .card { border: 1px solid rgba(16,36,29,.07) !important; border-radius: var(--radius-xl) !important; box-shadow: var(--shadow-card) !important; }
+        .card-header { background: linear-gradient(180deg, #fff, #F7FAF9) !important; border-bottom: 1px solid rgba(16,36,29,.07) !important; }
+        [data-theme="dark"] .card-header { background: var(--grey-100) !important; }
+        .card-title { font-weight: 700; } .card-title i { color: var(--primary); background: var(--primary-50); padding: 6px; border-radius: 8px; margin-right: 6px; }
+        .kpi-card { border-radius: var(--radius-xl) !important; border: 1px solid rgba(16,36,29,.07); box-shadow: var(--shadow-card); background: linear-gradient(160deg, #fff 60%, #F3F8F6); transition: transform .2s, box-shadow .2s; }
+        .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(16,36,29,.12); }
+        .kpi-value { font-weight: 800; letter-spacing: -.8px; }
+        [data-theme="dark"] .kpi-card { background: var(--grey-100); }
+
+        .table-wrapper { border-radius: 14px; border: 1px solid rgba(16,36,29,.08); }
+        .table thead th { background: linear-gradient(180deg, #F4F8F6, #EAF1EE) !important; color: #3D5A4E !important; font-size: 11px !important; font-weight: 700 !important; letter-spacing: .9px; text-transform: uppercase; border-bottom: 2px solid rgba(27,77,62,.18) !important; position: sticky; top: 0; z-index: 2; }
+        [data-theme="dark"] .table thead th { background: var(--grey-200) !important; color: var(--grey-700) !important; }
+        .table tbody tr { transition: background .12s; } .table tbody tr:nth-child(even) { background: rgba(27,77,62,.025); }
+        .table tbody tr:hover { background: rgba(27,77,62,.07) !important; }
+        .table td { border-color: rgba(16,36,29,.06) !important; }
+        .status-badge { border-radius: 999px !important; font-weight: 700; box-shadow: inset 0 0 0 1px rgba(0,0,0,.05); }
+
+        .btn { border-radius: 10px !important; font-weight: 600; transition: transform .15s, box-shadow .15s, filter .15s; }
+        .btn:hover:not(:disabled) { transform: translateY(-1px); }
+        .btn-primary { background: linear-gradient(135deg, #226650, #1B4D3E) !important; border: 0 !important; box-shadow: 0 3px 10px rgba(27,77,62,.28); }
+        .btn-primary:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 6px 16px rgba(27,77,62,.34); }
+        .btn-secondary { background: #fff; border: 1px solid rgba(16,36,29,.14) !important; } [data-theme="dark"] .btn-secondary { background: var(--grey-200); }
+        .form-control, .form-select { border-radius: 10px !important; border: 1px solid rgba(16,36,29,.14) !important; }
+        .form-control:focus, .form-select:focus { border-color: var(--primary) !important; box-shadow: var(--ring) !important; outline: none; }
+        .ro-card, .vz-card { border-radius: 12px; } .vz-card { box-shadow: 0 6px 16px rgba(16,36,29,.14); }
+
+        .modal-overlay { background: rgba(10,33,26,.55) !important; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+        .modal { border-radius: 18px !important; box-shadow: 0 24px 70px rgba(10,33,26,.35) !important; overflow: hidden; }
+        .modal-header { background: linear-gradient(135deg, #0F2E24, #1B4D3E) !important; border-bottom: 0 !important; }
+        .modal-title { color: #fff !important; font-weight: 700; } .modal-close { color: rgba(255,255,255,.8) !important; } .modal-close:hover { color: #fff !important; background: rgba(255,255,255,.14) !important; }
+
+        .login-screen { background: radial-gradient(900px 500px at 20% 0%, rgba(201,162,39,.18), transparent 60%), linear-gradient(135deg, #0A211A, #1B4D3E 60%, #0F2E24) !important; }
+        .login-card { border-radius: 22px !important; box-shadow: 0 30px 80px rgba(0,0,0,.4) !important; }
+        .login-brand .brand-logo { background: linear-gradient(135deg, var(--gold), #E6C65A) !important; color: #0A211A !important; }
+
+        * { scrollbar-width: thin; scrollbar-color: rgba(27,77,62,.35) transparent; }
+        ::selection { background: var(--gold-soft); color: var(--ink); }
+        @media print { .top-nav { position: static; backdrop-filter: none; } .page-content { animation: none; } .table thead th { position: static; } }
+        @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    </style>
 </head>
 <body>
     <!-- Login Screen (shown until a valid Admin/User password is entered) -->
@@ -1892,9 +1963,9 @@
 
             <div class="sidebar-footer">
                 <div class="sidebar-user" id="sidebarUser">
-                    <div class="user-avatar" id="sidebarUserAvatar">PD</div>
+                    <div class="user-avatar" id="sidebarUserAvatar">WP</div>
                     <div class="user-info sidebar-user-info">
-                        <div class="user-name" id="sidebarUserName">PPC Director</div>
+                        <div class="user-name" id="sidebarUserName">Wajid PPC</div>
                         <div class="user-role" id="sidebarUserRole">Production Planning &amp; Control</div>
                     </div>
                     <button class="btn btn-sm btn-ghost" id="logoutBtn" title="Logout" onclick="Auth.logout()"><i class="bi bi-box-arrow-right"></i></button>
@@ -1942,8 +2013,8 @@
 
                     <div class="dropdown" id="userDropdown">
                         <button class="user-menu-btn" id="userMenuBtn" aria-label="User menu">
-                            <div class="user-avatar">PD</div>
-                            <span class="user-name">PPC Director</span>
+                            <div class="user-avatar">WP</div>
+                            <span class="user-name">Wajid PPC</span>
                             <i class="bi bi-chevron-down"></i>
                         </button>
                         <div class="dropdown-menu" id="userMenu">
@@ -2797,6 +2868,7 @@
                         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
                             <h3 class="card-title"><i class="bi bi-bar-chart-line"></i> Production Status Report</h3>
                             <div class="d-flex gap-2 flex-wrap">
+                                <button class="btn btn-secondary dc-btn" style="display:none" onclick="DataCheck.open()" title="Wrong, skipped or missing data entries"><i class="bi bi-shield-exclamation"></i> Data Check <span class="dc-count"></span></button>
                                 <button class="btn btn-primary" onclick="PSRReport.exportExcel()"><i class="bi bi-download"></i> Export Excel</button>
                                 <button class="btn btn-secondary" onclick="PSRReport.printReport()"><i class="bi bi-printer"></i> Print</button>
                             </div>
@@ -2828,6 +2900,8 @@
                         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
                             <h3 class="card-title"><i class="bi bi-lightning-charge"></i> Running Order</h3>
                             <div class="d-flex gap-2 flex-wrap">
+                                <button class="btn btn-secondary dc-btn" style="display:none" onclick="DataCheck.open()" title="Wrong, skipped or missing data entries"><i class="bi bi-shield-exclamation"></i> Data Check <span class="dc-count"></span></button>
+                                <button class="btn btn-primary" onclick="RunningOrders.openSummary()" title="Process-wise WIP and in-hand business"><i class="bi bi-bar-chart-line"></i> Summary</button>
                                 <button class="btn btn-primary" onclick="RunningOrders.exportExcel()"><i class="bi bi-download"></i> Export Excel</button>
                                 <button class="btn btn-secondary" onclick="RunningOrders.printReport()"><i class="bi bi-printer"></i> Print</button>
                             </div>
@@ -3267,6 +3341,7 @@
                             ${timelineHtml}
                         </div>
                     </div>
+                    ${DataCheck.orderBlock(workOrder)}
                 `;
 
                 const footer = `
@@ -3461,16 +3536,16 @@
                 const body = Utils.paginateData(rows, State.pagination.page, M.PAGE_SIZE).map(r => {
                     const o = r.order, e = r.entry, wo = M.esc(r.wo), locked = M.locked(r);
                     const canEdit = edit && !locked;
-                    const qty = canEdit && r.balance > 0 && r.status !== 'na'
-                        ? `<input type="number" class="dq-qty" min="1" max="${r.balance}" inputmode="numeric" placeholder="+ pcs" data-wo="${wo}" onkeydown="if(event.key==='Enter')DepartmentModule.addFromInput('${deptId}', this)">`
+                    const qty = canEdit && r.status !== 'na'
+                        ? `<input type="number" class="dq-qty" min="1" inputmode="numeric" placeholder="+ pcs" data-wo="${wo}" onkeydown="if(event.key==='Enter')DepartmentModule.addFromInput('${deptId}', this)">`
                             + act('dq-done', 'Add', `DepartmentModule.addFromInput('${deptId}', this.parentNode.querySelector('.dq-qty'))`, wo)
-                            + act('', 'Full', `DepartmentModule.fullSet('${deptId}', this.dataset.wo)`, wo, 'Mark all remaining pcs')
+                            + (r.balance > 0 ? act('', 'Full', `DepartmentModule.fullSet('${deptId}', this.dataset.wo)`, wo, 'Mark all remaining pcs') : '')
                         : (locked ? '<span class="text-muted" title="Order marked Finished - only admin can change entries"><i class="bi bi-lock-fill"></i> Finished</span>' : '-');
                     return `<tr>
                         ${edit ? `<td><input type="checkbox" data-wo="${wo}" ${M.selected.has(r.wo) ? 'checked' : ''} ${locked ? 'disabled' : ''} onchange="DepartmentModule.toggle(this.dataset.wo, this.checked)"></td>` : ''}
                         <td><strong>${wo}</strong></td><td>${M.esc(o.Customer || '-')}</td><td>${M.esc(o.Style || '-')}</td><td>${M.esc(o.Color || '-')}</td>
                         <td class="dq-pcs" title="Order qty is locked"><i class="bi bi-lock-fill"></i>${r.total ? num(r.total) : '-'}</td>
-                        <td>${num(r.done)}</td><td>${num(r.balance)}</td>
+                        <td>${r.total > 0 && r.done > r.total ? `<strong style="color:#c62828" title="More than order qty (${num(r.total)}) by ${num(r.done - r.total)} pcs">${num(r.done)} <i class="bi bi-exclamation-triangle-fill"></i></strong>` : num(r.done)}</td><td>${num(r.balance)}</td>
                         ${edit ? `<td class="dq-acts">${qty}</td>` : ''}
                         <td>${Utils.getStatusBadge(r.status)}</td>
                         <td>${e ? M.esc(e['Entry User'] || '') + '<br><small class="text-muted">' + fmt(e['Entry Date']) + '</small>' : '-'}</td>
@@ -3542,14 +3617,15 @@
                 M.store(deptId, [M.makeEntry(deptId, r, r.done, status)]);
             },
 
-            // Adds today's pcs to the total, never above order quantity
+            // Adds today's pcs to the total. More than the order qty is allowed but warned and flagged in Data Check
             addPcs: (deptId, wo, n) => {
                 const M = DepartmentModule, r = M.find(deptId, wo), add = Number(n);
                 if (!r) return false;
                 if (M.locked(r)) { UI.showToast(`${wo}: marked Finished - only admin can change entries`, 'danger'); return false; }
                 if (!Number.isInteger(add) || add <= 0) { UI.showToast('Enter a whole number greater than 0', 'warning'); return false; }
-                if (add > r.balance) { UI.showToast(`${wo}: only ${Utils.formatNumber(r.balance)} pcs remaining (order qty ${Utils.formatNumber(r.total)} is locked)`, 'danger'); return false; }
-                return M.store(deptId, [M.makeEntry(deptId, r, r.done + add)]);
+                const ok = M.store(deptId, [M.makeEntry(deptId, r, r.done + add)]);
+                if (ok && r.total > 0 && r.done + add > r.total) UI.showToast(`${wo}: ${Utils.formatNumber(r.done + add)} pcs is ${Utils.formatNumber(r.done + add - r.total)} more than order qty (${Utils.formatNumber(r.total)}). Saved and flagged in Data Check`, 'warning');
+                return ok;
             },
 
             // Baqi saari pcs ek click me
@@ -3628,7 +3704,7 @@
                 const fields = [
                     { name: 'Work Order', label: 'Work Order', type: 'text', disabled: true, value: wo },
                     { name: 'OrderQty', label: 'Order Qty (locked)', type: 'text', disabled: true, value: r.total },
-                    { name: 'Done Pcs', label: 'Total Done Pcs (not above order qty)', type: 'number', required: true, value: r.done },
+                    { name: 'Done Pcs', label: 'Total Done Pcs (more than order qty is allowed, but flagged)', type: 'number', required: true, value: r.done },
                     { name: 'Status', label: 'Status', type: 'select', value: st, options: [{ value: 'auto', label: 'Auto (qty se)' }, { value: 'onhold', label: 'On Hold' }, { value: 'na', label: 'Not Required' }] },
                     { name: 'Entry Date', label: 'Entry Date', type: 'date', required: true, value: e?.['Entry Date'] || M.today() },
                     { name: 'Entry User', label: 'Entry User', type: 'text', required: true, value: e?.['Entry User'] || State.currentUser?.name || '' },
@@ -3650,10 +3726,12 @@
                 if (M.locked(r)) return UI.showToast(`${workOrder}: marked Finished - only admin can change entries`, 'danger');
                 const done = data['Done Pcs'] === '' || data['Done Pcs'] === undefined ? r.done : Number(data['Done Pcs']);
                 if (!Number.isInteger(done) || done < 0) return UI.showToast('Enter a valid Done Pcs number', 'warning');
-                if (done > r.total) return UI.showToast(`Done Pcs order qty (${Utils.formatNumber(r.total)}) cannot be exceeded`, 'danger');
                 const sel = data.Status, base = sel === 'onhold' || sel === 'na' ? sel : (r.entry?.Status === 'inprogress' ? 'inprogress' : '');
                 const e = { ...M.makeEntry(deptId, r, done, base), 'Entry Date': data['Entry Date'] || M.today(), 'Entry User': data['Entry User'] || State.currentUser?.name || 'User', Remarks: data.Remarks || '' };
-                if (M.store(deptId, [e])) UI.closeModal('deptEntryModal');
+                if (M.store(deptId, [e])) {
+                    UI.closeModal('deptEntryModal');
+                    if (r.total > 0 && done > r.total) UI.showToast(`${r.wo}: ${Utils.formatNumber(done)} pcs is ${Utils.formatNumber(done - r.total)} more than order qty (${Utils.formatNumber(r.total)}). Saved and flagged in Data Check`, 'warning');
+                }
             },
 
             openDetailModal: (workOrder) => {
@@ -3875,7 +3953,8 @@
                     const needed = !d.filter || Number(order[d.filter.field]) > d.filter.value || !!e;
                     if (!needed || e?.Status === 'na') { out[d.name] = '0'; return; }
                     const done = DepartmentModule.doneOf(order, e);
-                    out[d.name] = total > 0 && done >= total ? `<strong style="color:#2E7D32">${done}</strong>` : String(done);
+                    out[d.name] = total > 0 && done > total ? `<strong style="color:#C62828" title="More than order qty (${total})">${done} <i class="bi bi-exclamation-triangle-fill"></i></strong>`
+                        : total > 0 && done >= total ? `<strong style="color:#2E7D32">${done}</strong>` : String(done);
                 });
                 return out;
             },
@@ -3973,7 +4052,7 @@
                     render: pcs ? (v, r) => (r.PcsBy && r.PcsBy[d.name]) ?? '0' : v => v
                 }));
                 return [
-                    { field: 'Work Order', label: 'Work Order' },
+                    { field: 'Work Order', label: 'Work Order', render: v => DataCheck.flag(v) + Utils.escapeHtml(String(v ?? '')) },
                     { field: 'Customer', label: 'Customer' },
                     { field: 'Style', label: 'Style' },
                     { field: 'Color', label: 'Color' },
@@ -3992,6 +4071,7 @@
             },
 
             renderTable: () => {
+                DataCheck.refresh();
                 const columns = PSRReport.columns();
                 const pageData = Utils.paginateData(PSRReport.filteredData, State.pagination.page, State.pagination.pageSize);
                 const totalPages = Utils.getTotalPages(PSRReport.filteredData, State.pagination.pageSize);
@@ -4031,6 +4111,164 @@
         };
 
         // ========================================
+        // MODULE: DATA CHECK
+        // Finds wrong data entries: skipped departments, pcs more than the previous
+        // process or the order qty, status that does not match pcs, bad entry dates.
+        // Needs entries of every department, so it runs for admins / users who can view all departments.
+        // ========================================
+        const DataCheck = {
+            map: {}, list: [], type: '', wo: '',
+
+            canRun: () => !!State.currentUser && CONFIG.DEPARTMENTS.every(d => Perm.level(d.id)),
+
+            index: () => Object.fromEntries(CONFIG.DEPARTMENTS.map(d => {
+                const m = new Map();
+                (APP_DATA.departmentData[d.id] || []).forEach(e => { const k = String(e['Work Order']).trim(); if (!m.has(k)) m.set(k, e); });
+                return [d.id, m];
+            })),
+
+            check: (o, idx) => {
+                const D = CONFIG.DEPARTMENTS, wo = String(o['Work Order']).trim(), total = Number(o.Pcs) || 0, n = Utils.formatNumber;
+                const out = [], iso = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+                const today = iso(new Date()), rcvd = String(o.Orderrcvdate || '').slice(0, 10), isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
+                const info = D.map(d => {
+                    const e = idx[d.id].get(wo), st = e?.Status || '';
+                    const needed = !d.filter || Number(o[d.filter.field]) > d.filter.value || !!e;
+                    const hasVal = !!e && e['Done Pcs'] !== undefined && e['Done Pcs'] !== null && e['Done Pcs'] !== '';
+                    const done = DepartmentModule.doneOf(o, e);
+                    const started = !!e && (done > 0 || ['completed', 'inprogress', 'onhold', 'na'].includes(st));
+                    return { d, e, needed, st, hasVal, done, started, na: st === 'na' };
+                });
+                const add = (x, type, detail, by) => out.push({
+                    wo, customer: o.Customer || '', dept: x.d.name, type, detail,
+                    user: (by || x).e?.['Entry User'] || '', date: String((by || x).e?.['Entry Date'] || '').slice(0, 10)
+                });
+                let lastIdx = -1;
+                info.forEach((x, i) => { if (x.needed && !x.na && x.done > 0) lastIdx = i; });
+                let prev = null;
+                info.forEach((x, i) => {
+                    if (!x.needed || x.na) return;
+                    if (!x.started) {
+                        if (i < lastIdx) add(x, 'Skipped process', `${x.d.name} has no entry, but ${info[lastIdx].d.name} already has ${n(info[lastIdx].done)} pcs entered`, info[lastIdx]);
+                        prev = x; return;
+                    }
+                    if (total > 0 && x.done > total) add(x, 'More than order qty', `${n(x.done)} pcs entered, but the order qty is ${n(total)}`);
+                    if (x.st === 'completed' && x.hasVal && total > 0 && x.done < total) add(x, 'Status mismatch', `Marked Completed, but only ${n(x.done)} of ${n(total)} pcs entered`);
+                    if (x.st === 'pending' && x.done > 0) add(x, 'Status mismatch', `Status is Pending, but ${n(x.done)} pcs entered`);
+                    if (prev && prev.started && x.done > prev.done) add(x, 'More than previous process', `${x.d.name} has ${n(x.done)} pcs, but ${prev.d.name} (before it) has only ${n(prev.done)} pcs`);
+                    const ed = String(x.e['Entry Date'] || '').slice(0, 10);
+                    if (isDate(ed) && ed > today) add(x, 'Wrong entry date', `Entry date ${Utils.formatDate(ed)} is in the future`);
+                    else if (isDate(ed) && isDate(rcvd) && ed < rcvd) add(x, 'Wrong entry date', `Entry date ${Utils.formatDate(ed)} is before the order was received (${Utils.formatDate(rcvd)})`);
+                    prev = x;
+                });
+                return out;
+            },
+
+            // Running orders (in-hand) plus entries whose Work Order is not in Order Details
+            all: () => {
+                if (!DataCheck.canRun()) return { list: [], byWo: {} };
+                const idx = DataCheck.index(), list = [];
+                const known = new Set(APP_DATA.orders.map(o => String(o['Work Order']).trim()));
+                APP_DATA.orders.filter(Utils.isRunning).forEach(o => list.push(...DataCheck.check(o, idx)));
+                CONFIG.DEPARTMENTS.forEach(d => idx[d.id].forEach((e, wo) => {
+                    if (!known.has(wo)) list.push({ wo, customer: '', dept: d.name, type: 'Not in Order Details', detail: 'Department entry exists, but this Work Order is not in Order Details', user: e['Entry User'] || '', date: String(e['Entry Date'] || '').slice(0, 10) });
+                }));
+                const byWo = {};
+                list.forEach(i => (byWo[i.wo] = byWo[i.wo] || []).push(i));
+                return { list, byWo };
+            },
+
+            refresh: () => {
+                const r = DataCheck.all();
+                DataCheck.list = r.list; DataCheck.map = r.byWo;
+                const show = DataCheck.canRun();
+                document.querySelectorAll('.dc-btn').forEach(b => {
+                    b.style.display = show ? '' : 'none';
+                    b.classList.toggle('btn-warning', r.list.length > 0);
+                    b.classList.toggle('btn-secondary', r.list.length === 0);
+                    const c = b.querySelector('.dc-count'); if (c) c.textContent = r.list.length;
+                });
+            },
+
+            // Small warning icon next to a Work Order; click shows the details
+            flag: (wo) => {
+                const list = DataCheck.map[String(wo).trim()];
+                if (!list || !list.length) return '';
+                const tip = list.map(i => `${i.dept}: ${i.type}`).join('; ');
+                return `<i class="bi bi-exclamation-triangle-fill" style="color:#c62828;cursor:pointer;margin-right:4px" title="${Utils.escapeHtml(tip)}" data-wo="${Utils.escapeHtml(String(wo).trim())}" onclick="event.stopPropagation(); DataCheck.open(this.dataset.wo)"></i>`;
+            },
+
+            colors: { 'Skipped process': '#c62828', 'More than previous process': '#d98200', 'More than order qty': '#c62828', 'Status mismatch': '#1565c0', 'Wrong entry date': '#7b4fa0', 'Not in Order Details': '#6b7c93' },
+
+            body: () => {
+                const esc = Utils.escapeHtml;
+                const base = DataCheck.wo ? DataCheck.list.filter(i => i.wo === DataCheck.wo) : DataCheck.list;
+                const types = [...new Set(base.map(i => i.type))];
+                const rows = DataCheck.type ? base.filter(i => i.type === DataCheck.type) : base;
+                const byType = types.map(t => [t, base.filter(i => i.type === t).length]);
+                const byUser = {};
+                base.forEach(i => { const u = i.user || 'Unknown'; byUser[u] = (byUser[u] || 0) + 1; });
+                const chip = (t, c) => `<button type="button" class="btn btn-sm ${DataCheck.type === t ? 'btn-primary' : 'btn-secondary'}" onclick="DataCheck.setType(this.dataset.t)" data-t="${esc(t)}">${esc(t || 'All')} (${c})</button>`;
+                const tr = rows.map(i => `<tr style="cursor:pointer" data-wo="${esc(i.wo)}" onclick="UI.closeModal('dcModal'); OrderDetails.openDetailModal(this.dataset.wo)">
+                    <td><strong>${esc(i.wo)}</strong><div style="font-size:11px;color:#6b7c93">${esc(i.customer)}</div></td>
+                    <td>${esc(i.dept)}</td>
+                    <td><span style="color:${DataCheck.colors[i.type] || '#444'};font-weight:600">${esc(i.type)}</span></td>
+                    <td style="white-space:normal;min-width:260px">${esc(i.detail)}</td>
+                    <td>${esc(i.user || '-')}</td>
+                    <td>${i.date ? esc(Utils.formatDate(i.date)) : '-'}</td></tr>`).join('');
+                return `
+                    <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+                        ${chip('', base.length)}${byType.map(([t, c]) => chip(t, c)).join('')}
+                        <span style="flex:1"></span>
+                        ${DataCheck.wo ? '<button class="btn btn-sm btn-secondary" onclick="DataCheck.open()">Show all orders</button>' : ''}
+                        <button class="btn btn-sm btn-primary" onclick="DataCheck.exportExcel()"><i class="bi bi-download"></i> Export Excel</button>
+                    </div>
+                    ${!DataCheck.wo && base.length ? `<p class="text-muted" style="font-size:12px;margin-bottom:10px">Issues by user: ${Object.entries(byUser).sort((a, b) => b[1] - a[1]).map(([u, c]) => `<strong>${esc(u)}</strong> ${c}`).join(' &middot; ')}</p>` : ''}
+                    ${rows.length ? `<div class="table-wrapper" style="max-height:60vh;overflow:auto"><table class="table table-sm" style="font-size:13px"><thead><tr><th>Work Order</th><th>Process</th><th>Issue</th><th>Details</th><th>Entered by</th><th>Entry date</th></tr></thead><tbody>${tr}</tbody></table></div>
+                    <p class="text-muted" style="font-size:12px;margin-top:8px">Click a row to open the order. "Entered by" is the user of the entry that shows the problem. Admins can see every change in the Activity Log.</p>`
+                    : '<div class="alert alert-success mb-0"><i class="bi bi-check-circle"></i> No data entry problems found.</div>'}`;
+            },
+
+            open: (wo) => {
+                DataCheck.refresh();
+                DataCheck.wo = wo ? String(wo).trim() : '';
+                DataCheck.type = '';
+                document.getElementById('modalsContainer').innerHTML = Components.modal('dcModal',
+                    DataCheck.wo ? `Entry check: ${DataCheck.wo}` : 'Data Check: wrong, skipped or missing entries',
+                    DataCheck.body(), '<button class="btn btn-secondary" onclick="UI.closeModal(\'dcModal\')">Close</button>', 'xl');
+                UI.openModal('dcModal');
+            },
+
+            setType: (t) => {
+                DataCheck.type = t || '';
+                const box = document.querySelector('#dcModal .modal-body');
+                if (box) box.innerHTML = DataCheck.body();
+            },
+
+            exportExcel: () => {
+                const base = DataCheck.wo ? DataCheck.list.filter(i => i.wo === DataCheck.wo) : DataCheck.list;
+                const rows = DataCheck.type ? base.filter(i => i.type === DataCheck.type) : base;
+                const ws = XLSX.utils.aoa_to_sheet([['Work Order', 'Customer', 'Process', 'Issue', 'Details', 'Entered by', 'Entry date'], ...rows.map(i => [i.wo, i.customer, i.dept, i.type, i.detail, i.user, i.date])]);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Data Check');
+                XLSX.writeFile(wb, `Data_Check_${new Date().toISOString().split('T')[0]}.xlsx`);
+                UI.showToast('Data Check exported', 'success');
+            },
+
+            // Block shown inside the order detail popup
+            orderBlock: (workOrder) => {
+                if (!DataCheck.canRun()) return '';
+                const order = APP_DATA.orders.find(o => String(o['Work Order']).trim() === String(workOrder).trim());
+                if (!order) return '';
+                const issues = DataCheck.check(order, DataCheck.index());
+                const esc = Utils.escapeHtml;
+                return `<hr><h5 class="mb-3">Entry Check</h5>` + (issues.length
+                    ? `<div class="alert alert-warning mb-0"><ul style="margin:0;padding-left:18px">${issues.map(i => `<li><strong>${esc(i.dept)}</strong> - <span style="color:${DataCheck.colors[i.type] || '#444'};font-weight:600">${esc(i.type)}</span>: ${esc(i.detail)}${i.user ? ` <span class="text-muted">(entered by ${esc(i.user)}${i.date ? ', ' + esc(Utils.formatDate(i.date)) : ''})</span>` : ''}</li>`).join('')}</ul></div>`
+                    : '<div class="alert alert-success mb-0"><i class="bi bi-check-circle"></i> No entry problems found for this order.</div>');
+            }
+        };
+
+        // ========================================
         // MODULE: RUNNING ORDER
         // Same CAD -> Dispatch timeline as PSR Report, but only orders currently
         // marked Running (not Finished) - this is the in-hand / active business.
@@ -4052,7 +4290,7 @@
                     return `<span class="ro-chip ro-s-${status.toLowerCase().replace(/[^a-z]/g, '')}" title="${esc(d.name)}: ${esc(pcs)} pcs (${esc(status)})">${esc(code(d.name))} ${esc(pcs)}</span>`;
                 }).join('')}</div>`;
                 return [
-                    { field: 'Work Order', label: 'Work Order', render: (v, r) => two(esc(v), esc(r.Customer)) },
+                    { field: 'Work Order', label: 'Work Order', render: (v, r) => two(DataCheck.flag(v) + esc(v), esc(r.Customer)) },
                     { field: 'Style', label: 'Style / Color', render: (v, r) => two(esc(v), esc(r.Color)) },
                     { field: 'Pcs', label: 'Pcs / X Factory', render: (v, r) => two(esc(v), Utils.formatDate(r['X Factory Date'])) },
                     { field: 'Current Stage', label: 'Departments', render: (v, r) => chips(r) },
@@ -4145,6 +4383,176 @@
                 e.preventDefault();
                 e.target.value = items.join(', ');
                 RunningOrders.handleSearch(e.target.value);
+            },
+
+            // ===== SUMMARY: process-wise WIP + in-hand business =====
+            // WIP at a process = pcs finished in the previous required process but not yet finished here
+            // (the first process counts the whole order qty as its incoming pcs).
+            summaryScope: 'all',
+
+            summaryOrders: () => {
+                if (RunningOrders.summaryScope === 'filtered' && !RunningOrders.showMissing) {
+                    const wanted = new Set(RunningOrders.filteredData.map(r => String(r['Work Order']).trim()));
+                    return APP_DATA.orders.filter(o => Utils.isRunning(o) && wanted.has(String(o['Work Order']).trim()));
+                }
+                return APP_DATA.orders.filter(Utils.isRunning);
+            },
+
+            summaryData: () => {
+                const orders = RunningOrders.summaryOrders();
+                const D = CONFIG.DEPARTMENTS;
+                const depts = D.map(d => ({ name: d.name, orders: 0, total: 0, done: 0, wip: 0, wipOrders: 0, waiting: 0 }));
+                const cust = {}, due = {}, list = [], custDate = {};
+                const iso = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+                const todayDt = new Date(), today = iso(todayDt);
+                const in7 = new Date(todayDt); in7.setDate(in7.getDate() + 7);
+                const limit = iso(in7);
+                let totalPcs = 0, dispatched = 0, overdue = 0, soon = 0, hold = 0;
+                orders.forEach(o => {
+                    const total = Number(o.Pcs) || 0, wo = String(o['Work Order']).trim();
+                    let prev = total, last = 0;
+                    const wips = D.map((d, i) => {
+                        const e = (APP_DATA.departmentData[d.id] || []).find(x => String(x['Work Order']).trim() === wo);
+                        const needed = !d.filter || Number(o[d.filter.field]) > d.filter.value || !!e;
+                        if (!needed || e?.Status === 'na') return null;
+                        const done = Math.min(DepartmentModule.doneOf(o, e), total || Infinity);
+                        const w = Math.max(0, prev - done), row = depts[i];
+                        row.orders++; row.total += total; row.done += done; row.wip += w;
+                        if (w > 0) row.wipOrders++;
+                        if (done < total) row.waiting++;
+                        prev = done; last = done;
+                        return w;
+                    });
+                    const balance = Math.max(0, total - last);
+                    const status = PSRReport.buildRow(o)['Overall Status'];
+                    const xf = String(o['X Factory Date'] || '').slice(0, 10);
+                    totalPcs += total; dispatched += last;
+                    if (status === 'Overdue') overdue++;
+                    if (status === 'On Hold') hold++;
+                    if (status !== 'Completed' && xf >= today && xf <= limit) soon++;
+                    // due-date buckets: Overdue, then weeks starting Monday
+                    let key = 'No date';
+                    if (xf) {
+                        if (balance > 0 && xf < today) key = 'Overdue';
+                        else { const dt = new Date(xf + 'T00:00:00'); dt.setDate(dt.getDate() - ((dt.getDay() + 6) % 7)); key = iso(dt); }
+                    }
+                    due[key] = due[key] || { orders: 0, total: 0, balance: 0 };
+                    due[key].orders++; due[key].total += total; due[key].balance += balance;
+                    const c = o.Customer || 'Unknown';
+                    cust[c] = cust[c] || { orders: 0, total: 0, balance: 0, overdue: 0, last: 0, wip: D.map(() => 0) };
+                    cust[c].orders++; cust[c].total += total; cust[c].balance += balance; cust[c].last += last;
+                    if (status === 'Overdue') cust[c].overdue++;
+                    const ck = c + '|' + xf;
+                    custDate[ck] = custDate[ck] || { customer: c, xf, orders: 0, total: 0, balance: 0, last: 0, wip: D.map(() => 0) };
+                    custDate[ck].orders++; custDate[ck].total += total; custDate[ck].balance += balance; custDate[ck].last += last;
+                    wips.forEach((w, i) => { if (w) { cust[c].wip[i] += w; custDate[ck].wip[i] += w; } });
+                    list.push({ wo, customer: o.Customer || '', style: o.Style || '', total, xf, wips, last, balance, status });
+                });
+                list.sort((x, y) => String(x.xf).localeCompare(String(y.xf)) || x.wo.localeCompare(y.wo, undefined, { numeric: true }));
+                const cdList = Object.values(custDate).sort((x, y) => x.customer.localeCompare(y.customer) || String(x.xf).localeCompare(String(y.xf)));
+                return { orders: orders.length, totalPcs, dispatched, balance: totalPcs - dispatched, overdue, soon, hold, depts, cust, due, list, cdList };
+            },
+
+            setSummaryScope: (scope) => {
+                RunningOrders.summaryScope = scope;
+                RunningOrders.renderSummary();
+            },
+
+            summaryHtml: (d) => {
+                const n = Utils.formatNumber, esc = Utils.escapeHtml;
+                const maxWip = Math.max(0, ...d.depts.map(r => r.wip));
+                const procRows = d.depts.map(r => {
+                    const hot = maxWip > 0 && r.wip === maxWip;
+                    const pct = r.total ? Math.round(r.done * 100 / r.total) : 0;
+                    return `<tr><td><strong>${esc(r.name)}</strong>${hot ? ' <span style="color:#c62828;font-size:11px">highest WIP</span>' : ''}</td><td class="text-end">${n(r.orders)}</td><td class="text-end">${n(r.total)}</td><td class="text-end">${n(r.done)}</td><td class="text-end"><strong${hot ? ' style="color:#c62828"' : ''}>${n(r.wip)}</strong></td><td class="text-end">${n(r.wipOrders)}</td><td class="text-end">${n(r.total - r.done)}</td><td class="text-end">${pct}%</td></tr>`;
+                }).join('');
+                const matrixHead = CONFIG.DEPARTMENTS.map(x => `<th class="text-end">${esc(x.name)}</th>`).join('');
+                const matrixRows = d.list.map(r => `<tr><td><strong>${esc(r.wo)}</strong></td><td>${esc(r.customer)}</td><td>${esc(r.style)}</td><td class="text-end">${n(r.total)}</td><td>${esc(Utils.formatDate(r.xf))}</td>${r.wips.map(w => w === null ? '<td class="text-end" style="color:#9aa7a3">-</td>' : w > 0 ? `<td class="text-end" style="background:#FFF3E0;font-weight:600">${n(w)}</td>` : '<td class="text-end" style="color:#9aa7a3">0</td>').join('')}<td class="text-end">${n(r.last)}</td><td class="text-end"><strong>${n(r.balance)}</strong></td></tr>`).join('');
+                const custRows = Object.entries(d.cust).sort((a, b) => b[1].balance - a[1].balance || b[1].total - a[1].total)
+                    .map(([c, v]) => `<tr><td><strong>${esc(c)}</strong></td><td class="text-end">${n(v.orders)}</td><td class="text-end">${n(v.total)}</td><td class="text-end">${n(v.balance)}</td><td class="text-end">${n(v.overdue)}</td></tr>`).join('');
+                const wcell = w => w > 0 ? `<td class="text-end" style="background:#FFF3E0;font-weight:600">${n(w)}</td>` : '<td class="text-end" style="color:#9aa7a3">0</td>';
+                const deptHead = CONFIG.DEPARTMENTS.map(x => `<th class="text-end">${esc(x.name)}</th>`).join('');
+                const sumArr = (rows) => CONFIG.DEPARTMENTS.map((_, i) => rows.reduce((t, r) => t + r.wip[i], 0));
+                const custNames = Object.keys(d.cust).sort((a, b) => d.cust[b].balance - d.cust[a].balance || a.localeCompare(b));
+                const custAll = custNames.map(c => d.cust[c]);
+                const custWipRows = custNames.map(c => { const v = d.cust[c]; return `<tr><td><strong>${esc(c)}</strong></td><td class="text-end">${n(v.orders)}</td><td class="text-end">${n(v.total)}</td>${v.wip.map(wcell).join('')}<td class="text-end">${n(v.last)}</td><td class="text-end"><strong>${n(v.balance)}</strong></td></tr>`; }).join('');
+                const custWipTotal = custAll.length ? `<tr style="font-weight:700;background:#eef3f1"><td>Total</td><td class="text-end">${n(custAll.reduce((t, v) => t + v.orders, 0))}</td><td class="text-end">${n(custAll.reduce((t, v) => t + v.total, 0))}</td>${sumArr(custAll).map(w => `<td class="text-end">${n(w)}</td>`).join('')}<td class="text-end">${n(custAll.reduce((t, v) => t + v.last, 0))}</td><td class="text-end">${n(custAll.reduce((t, v) => t + v.balance, 0))}</td></tr>` : '';
+                const cdRows = custNames.map(c => {
+                    const rows = d.cdList.filter(r => r.customer === c);
+                    const lines = rows.map(r => `<tr><td>${esc(c)}</td><td>${r.xf ? esc(Utils.formatDate(r.xf)) : 'No date'}</td><td class="text-end">${n(r.orders)}</td><td class="text-end">${n(r.total)}</td>${r.wip.map(wcell).join('')}<td class="text-end">${n(r.last)}</td><td class="text-end"><strong>${n(r.balance)}</strong></td></tr>`).join('');
+                    const sub = rows.length > 1 ? `<tr style="font-weight:700;background:#eef3f1"><td colspan="2">${esc(c)} total</td><td class="text-end">${n(rows.reduce((t, r) => t + r.orders, 0))}</td><td class="text-end">${n(rows.reduce((t, r) => t + r.total, 0))}</td>${sumArr(rows).map(w => `<td class="text-end">${n(w)}</td>`).join('')}<td class="text-end">${n(rows.reduce((t, r) => t + r.last, 0))}</td><td class="text-end">${n(rows.reduce((t, r) => t + r.balance, 0))}</td></tr>` : '';
+                    return lines + sub;
+                }).join('');
+                const dueKeys = Object.keys(d.due).sort((a, b) => a === 'Overdue' ? -1 : b === 'Overdue' ? 1 : a === 'No date' ? 1 : b === 'No date' ? -1 : a.localeCompare(b));
+                const dueRows = dueKeys.map(k => { const v = d.due[k]; return `<tr><td><strong>${k === 'Overdue' || k === 'No date' ? k : 'Week of ' + esc(Utils.formatDate(k))}</strong></td><td class="text-end">${n(v.orders)}</td><td class="text-end">${n(v.total)}</td><td class="text-end">${n(v.balance)}</td></tr>`; }).join('');
+                const scope = RunningOrders.summaryScope;
+                return `
+                    <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+                        <button class="btn btn-sm ${scope === 'all' ? 'btn-primary' : 'btn-secondary'}" onclick="RunningOrders.setSummaryScope('all')">All running orders</button>
+                        <button class="btn btn-sm ${scope === 'filtered' ? 'btn-primary' : 'btn-secondary'}" onclick="RunningOrders.setSummaryScope('filtered')">Current filters / search</button>
+                        <span style="flex:1"></span>
+                        <button class="btn btn-sm btn-primary" onclick="RunningOrders.exportSummary()"><i class="bi bi-download"></i> Export Excel</button>
+                        <button class="btn btn-sm btn-secondary" onclick="RunningOrders.printSummary()"><i class="bi bi-printer"></i> Print</button>
+                    </div>
+                    ${Viz.cards([['Running orders (in-hand)', d.orders], ['In-hand pcs', d.totalPcs], ['Dispatched pcs', d.dispatched], ['Balance to dispatch', d.balance], ['Overdue orders', d.overdue], ['Due in 7 days', d.soon], ['On hold', d.hold]])}
+                    <div id="roSummaryPrint">
+                    <h4 class="mb-2">Process-wise WIP</h4>
+                    <div class="table-wrapper"><table class="table table-sm"><thead><tr><th>Process</th><th class="text-end">Orders</th><th class="text-end">Order pcs</th><th class="text-end">Done pcs</th><th class="text-end">WIP pcs</th><th class="text-end">WIP orders</th><th class="text-end">Balance pcs</th><th class="text-end">Done %</th></tr></thead><tbody>${procRows}</tbody></table></div>
+                    <p class="text-muted" style="font-size:12px;margin:6px 0 18px"><strong>WIP</strong> = pcs finished in the previous process but not yet finished here. <strong>Balance</strong> = order pcs minus done pcs in this process. CAD counts the whole order qty as incoming. EMB and HTL include only orders that need them.</p>
+
+                    <h4 class="mb-2">Order-wise WIP (pcs waiting at each process)</h4>
+                    <div class="table-wrapper" style="max-height:360px;overflow:auto"><table class="table table-sm" style="font-size:12px;white-space:nowrap"><thead><tr><th>Work Order</th><th>Customer</th><th>Style</th><th class="text-end">Pcs</th><th>X Factory</th>${matrixHead}<th class="text-end">Dispatched</th><th class="text-end">Balance</th></tr></thead><tbody>${matrixRows || '<tr><td colspan="20">No running orders</td></tr>'}</tbody></table></div>
+                    <p class="text-muted" style="font-size:12px;margin:6px 0 18px">Highlighted cells have WIP. "-" means the process is not required for that order.</p>
+
+                    <h4 class="mb-2">Customer-wise WIP (pcs waiting at each process)</h4>
+                    <div class="table-wrapper" style="overflow:auto"><table class="table table-sm" style="font-size:12px;white-space:nowrap"><thead><tr><th>Customer</th><th class="text-end">Orders</th><th class="text-end">Pcs</th>${deptHead}<th class="text-end">Dispatched</th><th class="text-end">Balance</th></tr></thead><tbody>${custWipRows || '<tr><td colspan="20">No running orders</td></tr>'}${custWipTotal}</tbody></table></div>
+
+                    <h4 class="mb-2 mt-4">Customer + X Factory date wise WIP</h4>
+                    <div class="table-wrapper" style="max-height:420px;overflow:auto"><table class="table table-sm" style="font-size:12px;white-space:nowrap"><thead><tr><th>Customer</th><th>X Factory</th><th class="text-end">Orders</th><th class="text-end">Pcs</th>${deptHead}<th class="text-end">Dispatched</th><th class="text-end">Balance</th></tr></thead><tbody>${cdRows || '<tr><td colspan="20">No running orders</td></tr>'}</tbody></table></div>
+                    <p class="text-muted" style="font-size:12px;margin:6px 0 18px">WIP cells show pcs waiting at that process, added up for all the customer's orders (and for each X Factory date).</p>
+
+                    <h4 class="mb-2">In-hand business by customer</h4>
+                    <div class="table-wrapper"><table class="table table-sm"><thead><tr><th>Customer</th><th class="text-end">Orders</th><th class="text-end">In-hand pcs</th><th class="text-end">Balance to dispatch</th><th class="text-end">Overdue orders</th></tr></thead><tbody>${custRows || '<tr><td colspan="5">No running orders</td></tr>'}</tbody></table></div>
+
+                    <h4 class="mb-2 mt-4">In-hand business by X Factory week</h4>
+                    <div class="table-wrapper"><table class="table table-sm"><thead><tr><th>Due</th><th class="text-end">Orders</th><th class="text-end">In-hand pcs</th><th class="text-end">Balance to dispatch</th></tr></thead><tbody>${dueRows || '<tr><td colspan="4">No running orders</td></tr>'}</tbody></table></div>
+                    </div>`;
+            },
+
+            renderSummary: () => {
+                const box = document.querySelector('#roSummaryModal .modal-body');
+                if (box) box.innerHTML = RunningOrders.summaryHtml(RunningOrders.summaryData());
+            },
+
+            openSummary: () => {
+                document.getElementById('modalsContainer').innerHTML = Components.modal('roSummaryModal', 'Running Orders summary: WIP and in-hand business',
+                    RunningOrders.summaryHtml(RunningOrders.summaryData()),
+                    `<button class="btn btn-secondary" onclick="UI.closeModal('roSummaryModal')">Close</button>`, 'xl');
+                UI.openModal('roSummaryModal');
+            },
+
+            exportSummary: () => {
+                const d = RunningOrders.summaryData(), D = CONFIG.DEPARTMENTS;
+                const wb = XLSX.utils.book_new();
+                const add = (name, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name);
+                add('Process WIP', [['Process', 'Orders', 'Order pcs', 'Done pcs', 'WIP pcs', 'WIP orders', 'Balance pcs'], ...d.depts.map(r => [r.name, r.orders, r.total, r.done, r.wip, r.wipOrders, r.total - r.done])]);
+                add('Order-wise WIP', [['Work Order', 'Customer', 'Style', 'Pcs', 'X Factory Date', ...D.map(x => x.name), 'Dispatched', 'Balance', 'Status'],
+                    ...d.list.map(r => [r.wo, r.customer, r.style, r.total, r.xf, ...r.wips.map(w => w === null ? '' : w), r.last, r.balance, r.status])]);
+                add('Customer WIP', [['Customer', 'Orders', 'Pcs', ...D.map(x => x.name), 'Dispatched', 'Balance'], ...Object.entries(d.cust).map(([c, v]) => [c, v.orders, v.total, ...v.wip, v.last, v.balance])]);
+                add('Customer-Date WIP', [['Customer', 'X Factory Date', 'Orders', 'Pcs', ...D.map(x => x.name), 'Dispatched', 'Balance'], ...d.cdList.map(r => [r.customer, r.xf, r.orders, r.total, ...r.wip, r.last, r.balance])]);
+                add('By Customer', [['Customer', 'Orders', 'In-hand pcs', 'Balance to dispatch', 'Overdue orders'], ...Object.entries(d.cust).map(([c, v]) => [c, v.orders, v.total, v.balance, v.overdue])]);
+                add('By Due Week', [['Due (week start)', 'Orders', 'In-hand pcs', 'Balance to dispatch'], ...Object.entries(d.due).map(([k, v]) => [k, v.orders, v.total, v.balance])]);
+                XLSX.writeFile(wb, `Running_Summary_${new Date().toISOString().split('T')[0]}.xlsx`);
+                UI.showToast('Summary exported', 'success');
+            },
+
+            printSummary: () => {
+                const part = document.getElementById('roSummaryPrint');
+                if (!part) return;
+                const w = window.open('', '_blank');
+                if (!w) return UI.showToast('Allow pop-ups to print', 'warning');
+                w.document.write(`<html><head><title>Running Orders Summary</title><style>body{font-family:Arial,sans-serif;font-size:12px;padding:16px}table{border-collapse:collapse;width:100%;margin-bottom:8px}th,td{border:1px solid #ccc;padding:4px 6px}th{background:#eee}.text-end{text-align:right}.table-wrapper{max-height:none!important;overflow:visible!important}h4{margin:14px 0 6px}.text-muted{color:#666}</style></head><body><h3>Mahr Textiles: Running Orders summary (${new Date().toLocaleDateString('en-GB')})</h3>${part.innerHTML}</body></html>`);
+                w.document.close(); w.focus(); w.print();
             },
 
             openList: () => {
@@ -4295,6 +4703,7 @@
             },
 
             renderTable: () => {
+                DataCheck.refresh();
                 const columns = RunningOrders.showMissing
                     ? ['Work Order', 'Departments', 'Last Entry'].map(f => ({ field: f, label: f, render: v => Utils.escapeHtml(String(v)) }))
                     : RunningOrders.fit ? RunningOrders.fitColumns() : PSRReport.columns(true).filter(c => !RunningOrders.hidden.has(c.field));
