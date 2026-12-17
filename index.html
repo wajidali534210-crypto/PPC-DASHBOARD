@@ -3451,7 +3451,7 @@
                         <div class="card-body">
                             <div id="deptHead">${M.deptHead(deptId)}</div>
                             <div class="row g-3 mb-3">
-                                <div class="col-md-4"><input type="text" class="form-control" id="deptSearch" autocomplete="off" placeholder="${edit ? 'Type or scan Work Order, then press Enter' : 'Search Work Order...'}" oninput="DepartmentModule.handleSearch('${deptId}', this.value)" onkeydown="if(event.key==='Enter')DepartmentModule.enterKey('${deptId}')"></div>
+                                <div class="col-md-4"><input type="text" class="form-control" id="deptSearch" autocomplete="off" placeholder="${edit ? 'Type, scan or paste several Work Orders, then press Enter' : 'Search, or paste several Work Orders...'}" oninput="DepartmentModule.handleSearch('${deptId}', this.value)" onpaste="DepartmentModule.pasteSearch('${deptId}', event)" onkeydown="if(event.key==='Enter')DepartmentModule.enterKey('${deptId}')"></div>
                                 <div class="col-md-3"><select class="form-select" id="deptFilterCustomer" onchange="DepartmentModule.applyFilters('${deptId}')"><option value="">All Customers</option></select></div>
                                 <div class="col-md-2"><input type="date" class="form-control" id="deptFilterDateFrom" title="Entry date from" onchange="DepartmentModule.applyFilters('${deptId}')"></div>
                                 <div class="col-md-2"><input type="date" class="form-control" id="deptFilterDateTo" title="Entry date to" onchange="DepartmentModule.applyFilters('${deptId}')"></div>
@@ -3483,6 +3483,20 @@
                 DepartmentModule.applyFilters(deptId);
             },
 
+            // Several Work Orders pasted (one per line, or separated by comma / tab / semicolon)
+            terms: () => DepartmentModule.searchQuery.split(/[\r\n\t,;]+/).map(t => t.trim()).filter(Boolean),
+
+            pasteSearch: (deptId, e) => {
+                const M = DepartmentModule, items = [...new Set(e.clipboardData.getData('text').split(/[\r\n\t,;]+/).map(t => t.trim()).filter(Boolean))];
+                if (items.length < 2) return;
+                e.preventDefault();
+                e.target.value = items.join(', ');
+                M.handleSearch(deptId, e.target.value);
+                const have = new Set(M.rows(deptId).map(r => r.wo.toLowerCase()));
+                const missing = items.filter(w => !have.has(w.toLowerCase()));
+                UI.showToast(`${items.length - missing.length} of ${items.length} Work Orders found` + (missing.length ? `. Not found here: ${missing.slice(0, 8).join(', ')}${missing.length > 8 ? ' ...' : ''}` : ''), missing.length ? 'warning' : 'success');
+            },
+
             switchTab: (deptId, status) => {
                 DepartmentModule.currentStatusFilter = status;
                 document.querySelectorAll('#deptTabs .tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.status === status));
@@ -3493,11 +3507,13 @@
                 const M = DepartmentModule, g = id => document.getElementById(id)?.value || '';
                 const customer = g('deptFilterCustomer'), from = g('deptFilterDateFrom'), to = g('deptFilterDateTo');
                 const q = M.searchQuery.trim(), st = M.currentStatusFilter;
+                const multi = M.terms(), wanted = multi.length > 1 ? new Set(multi.map(t => t.toLowerCase())) : null;
                 M.filteredData = M.rows(deptId).filter(r => {
                     const o = r.order, d = String(r.entry?.['Entry Date'] || '');
                     if (customer && o.Customer !== customer) return false;
                     if (st !== 'all' && r.status !== st) return false;
                     if ((from || to) && (!d || (from && d < from) || (to && d > to))) return false;
+                    if (wanted) return wanted.has(r.wo.toLowerCase());
                     if (q && ![r.wo, o.Customer, o.Style, o.Color, o['Cust Job Id'], o['Pattern Code']].some(v => String(v ?? '').toLowerCase().includes(q))) return false;
                     return true;
                 });
@@ -3641,7 +3657,7 @@
                 const M = DepartmentModule, wo = input.dataset.wo, val = input.value;
                 const qs = [...document.querySelectorAll('.dq-qty')], next = qs[qs.indexOf(input) + 1]?.dataset.wo;
                 if (val === '') return M.focusQty(next);
-                const searching = !!M.searchQuery, box = document.getElementById('deptSearch');
+                const searching = !!M.searchQuery && M.terms().length < 2, box = document.getElementById('deptSearch');
                 input.value = '';
                 if (!M.addPcs(deptId, wo, val)) { input.value = val; return; }
                 if (searching) { box.value = ''; M.searchQuery = ''; M.applyFilters(deptId, true); box.focus(); }
@@ -3673,6 +3689,11 @@
             enterKey: (deptId) => {
                 const M = DepartmentModule, q = M.searchQuery.trim(), rows = M.filteredData;
                 if (!q) return;
+                if (M.terms().length > 1) {
+                    if (Perm.level(deptId) !== 'e') return UI.showToast('You do not have edit permission', 'danger');
+                    const first = rows.find(r => r.balance > 0 && !M.locked(r));
+                    return first ? M.focusQty(first.wo) : UI.showToast('All listed orders are already complete', 'info');
+                }
                 const hit = rows.find(r => r.wo.toLowerCase() === q) || (rows.length === 1 ? rows[0] : null);
                 if (!hit) return UI.showToast(rows.length ? 'Several orders match. Type the full Work Order' : 'No order found for this Work Order', 'warning');
                 if (Perm.level(deptId) !== 'e') return UI.showToast('You do not have edit permission', 'danger');
