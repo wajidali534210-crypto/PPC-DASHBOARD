@@ -2015,7 +2015,7 @@
                 { value: 'inprogress', label: 'In Progress', class: 'status-inprogress' },
                 { value: 'completed', label: 'Completed', class: 'status-completed' },
                 { value: 'onhold', label: 'On Hold', class: 'status-onhold' },
-                { value: 'na', label: 'N/A', class: 'status-na' },
+                { value: 'na', label: 'Not Required', class: 'status-na' },
                 { value: 'running', label: 'Running', class: 'status-running' },
                 { value: 'finished', label: 'Finished', class: 'status-finished' }
             ],
@@ -2075,7 +2075,7 @@
                 return date.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             },
             getStatusBadge: (status) => {
-                const s = CONFIG.STATUS_OPTIONS.find(o => o.value === status) || { class: 'status-na', label: 'N/A' };
+                const s = CONFIG.STATUS_OPTIONS.find(o => o.value === status) || { class: 'status-na', label: 'Not Required' };
                 return `<span class="status-badge ${s.class}">${s.label}</span>`;
             },
             debounce: (fn, delay) => {
@@ -3316,7 +3316,7 @@
                 return v !== undefined && v !== null && v !== '' ? Number(v) || 0 : (e.Status === 'completed' ? Number(order.Pcs) || 0 : 0);
             },
 
-            // Status follows quantity; On Hold / N/A are manual; Start = In Progress with no quantity
+            // Status follows quantity; On Hold / Not Required are manual; Start = In Progress with no quantity
             derive: (base, done, total) => {
                 if (base === 'onhold' || base === 'na') return base;
                 if ((done > 0 && total > 0 && done >= total) || (base === 'completed' && !(total > 0))) return 'completed';
@@ -3484,7 +3484,7 @@
                         <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'start')">Start selected</button>
                         <button class="dq-act dq-done" onclick="DepartmentModule.bulkSet('${deptId}', 'full')">Full qty done (selected)</button>
                         <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'onhold')">On Hold (selected)</button>
-                        <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'na')">N/A (selected)</button>
+                        <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'na')">Not Required (selected)</button>
                         <span class="text-muted">Search leaves matching orders listed below so several can be ticked and updated together. Order qty is locked. Enter only today's pcs in "+ pcs"; they are added to the total.</span></div>` : '');
                 const head = `<tr>${edit ? '<th><input type="checkbox" title="Select all on this page" onchange="DepartmentModule.toggleAll(\'' + deptId + '\', this.checked)"></th>' : ''}<th>Work Order</th><th>Customer</th><th>Style</th><th>Color</th><th>Order Qty</th><th>Done</th><th>Balance</th>${edit ? '<th>Add pcs (aaj ki)</th>' : ''}<th>Status</th><th>Last entry</th><th></th></tr>`;
                 document.getElementById('deptTableContainer').innerHTML = tools + (rows.length
@@ -3629,7 +3629,7 @@
                     { name: 'Work Order', label: 'Work Order', type: 'text', disabled: true, value: wo },
                     { name: 'OrderQty', label: 'Order Qty (locked)', type: 'text', disabled: true, value: r.total },
                     { name: 'Done Pcs', label: 'Total Done Pcs (not above order qty)', type: 'number', required: true, value: r.done },
-                    { name: 'Status', label: 'Status', type: 'select', value: st, options: [{ value: 'auto', label: 'Auto (qty se)' }, { value: 'onhold', label: 'On Hold' }, { value: 'na', label: 'N/A' }] },
+                    { name: 'Status', label: 'Status', type: 'select', value: st, options: [{ value: 'auto', label: 'Auto (qty se)' }, { value: 'onhold', label: 'On Hold' }, { value: 'na', label: 'Not Required' }] },
                     { name: 'Entry Date', label: 'Entry Date', type: 'date', required: true, value: e?.['Entry Date'] || M.today() },
                     { name: 'Entry User', label: 'Entry User', type: 'text', required: true, value: e?.['Entry User'] || State.currentUser?.name || '' },
                     { name: 'Remarks', label: 'Remarks', type: 'textarea', value: e?.Remarks || '' }
@@ -3860,10 +3860,23 @@
                 if (dateFrom) data = data.filter(o => o['X Factory Date'] >= dateFrom);
                 if (dateTo) data = data.filter(o => o['X Factory Date'] <= dateTo);
                 
-                PSRReport.filteredData = data.map(PSRReport.buildRow);
+                PSRReport.filteredData = data.map(PSRReport.pcsRow);
                 
                 State.pagination.page = 1;
                 PSRReport.renderTable();
+            },
+
+            // PSR Report shows the pcs entered by each department instead of a status
+            pcsRow: (order) => {
+                const row = PSRReport.buildRow(order), total = Number(order.Pcs) || 0;
+                CONFIG.DEPARTMENTS.forEach(d => {
+                    const e = (APP_DATA.departmentData[d.id] || []).find(x => String(x['Work Order']).trim() === String(order['Work Order']).trim());
+                    const needed = !d.filter || Number(order[d.filter.field]) > d.filter.value || !!e;
+                    if (!needed || e?.Status === 'na') { row[d.name] = '0'; return; }
+                    const done = DepartmentModule.doneOf(order, e);
+                    row[d.name] = total > 0 && done >= total ? `<strong style="color:#2E7D32">${done}</strong>` : String(done);
+                });
+                return row;
             },
 
             // Builds one PSR row (CAD -> Dispatch timeline, current stage, overall status) for an order.
@@ -3962,7 +3975,10 @@
                     { field: 'Running Status', label: 'Running', render: v => Utils.getStatusBadge(v === 'Finished' ? 'finished' : 'running') },
                     ...deptColumns,
                     { field: 'Current Stage', label: 'Current Stage' },
-                    { field: 'Overall Status', label: 'Overall Status', render: v => Utils.getStatusBadge(v.toLowerCase().replace(' ', '')) },
+                    { field: 'Overall Status', label: 'Overall Status', render: v => {
+                        const color = { 'Completed': '#2E7D32', 'On Track': '#2E7D32', 'In Progress': '#1565C0', 'On Hold': '#B26A00', 'Overdue': '#C62828' }[v] || '#546E7A';
+                        return `<strong style="color:${color}">${v}</strong>`;
+                    } },
                     { field: 'Pending Department', label: 'Pending Dept' },
                     { field: 'Latest Remarks', label: 'Latest Remarks' }
                 ];
@@ -3991,7 +4007,11 @@
             },
 
             exportExcel: () => {
-                const ws = XLSX.utils.json_to_sheet(PSRReport.filteredData);
+                const ws = XLSX.utils.json_to_sheet(PSRReport.filteredData.map(r => {
+                    const out = { ...r };
+                    CONFIG.DEPARTMENTS.forEach(d => { const v = String(r[d.name]).replace(/<[^>]*>/g, ''); out[d.name] = Number(v); });
+                    return out;
+                }));
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'PSR Report');
                 XLSX.writeFile(wb, `PSR_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
@@ -4926,7 +4946,7 @@
         // ===== SUMMARY AND PIVOT FOR EACH PROCESS =====
         const ProcessPivot = {
             dept: null, data: [], by: 'Customer', across: 'Status', measure: 'Total pcs', status: '', hidden: new Set(), edits: {}, pivot: null,
-            names: { pending: 'Pending', inprogress: 'In progress', completed: 'Completed', onhold: 'On hold', na: 'N/A' },
+            names: { pending: 'Pending', inprogress: 'In progress', completed: 'Completed', onhold: 'On hold', na: 'Not Required' },
             fields() { return ['Customer', 'Status', 'Style', 'Color', 'X Factory Month', 'Entry User', 'Entry Date', ...CONFIG.ORDER_FIELDS.filter(f => !['Customer', 'Style', 'Color', 'Pcs'].includes(f))]; },
             field(r, f) {
                 if (f === 'Status') return this.names[r.status] || r.status;
@@ -4972,7 +4992,7 @@
                 const fields = this.fields().map(f => [f, f]);
                 document.getElementById('ppBody').innerHTML = `<button class="btn btn-primary mb-3" onclick="UI.closeModal('processPivot'); Present.process('${this.dept.id}')"><i class="bi bi-easel"></i> Present this process</button>
                     ${Viz.cards([['Orders', sum.at(-1)[1]], ['Total pcs', sum.at(-1)[2]], ['Done pcs', sum.at(-1)[3]], ['Balance pcs', sum.at(-1)[4]]])}
-                    ${Viz.donut(['Completed', 'In progress', 'On hold', 'Pending', 'N/A'].map(n => [n, sum.find(r => r[0] === n)[1]]))}
+                    ${Viz.donut(['Completed', 'In progress', 'On hold', 'Pending', 'Not Required'].map(n => [n, sum.find(r => r[0] === n)[1]]))}
                     <h5>Summary</h5><div class="table-responsive"><table class="table table-sm">${sum.map((r, i) => `<tr>${r.map(c => i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table></div>
                     <h5>Pivot</h5><div class="row g-2 mb-2">${select('by', 'Rows', fields)}${select('across', 'Columns', [['', 'None'], ...fields])}
                     ${select('measure', 'Values', ['Total pcs', 'Done pcs', 'Balance pcs', 'Order count'].map(v => [v, v]))}
@@ -5031,10 +5051,10 @@
             },
             depts: () => CONFIG.DEPARTMENTS.filter(d => Perm.level(d.id)),
             status(o, d) {
-                if ((d.id === 'emb' && !(o['No Of Embroidery'] > 0)) || (d.id === 'htl' && !(o['No Of Stickers'] > 0))) return 'N/A';
+                if ((d.id === 'emb' && !(o['No Of Embroidery'] > 0)) || (d.id === 'htl' && !(o['No Of Stickers'] > 0))) return 'Not Required';
                 const e = (APP_DATA.departmentData[d.id] || []).find(x => String(x['Work Order']) === String(o['Work Order']));
                 if (!e) return 'Pending';
-                const label = { completed: 'Completed', inprogress: 'In progress', onhold: 'On hold', na: 'N/A' }[e.Status] || 'Pending';
+                const label = { completed: 'Completed', inprogress: 'In progress', onhold: 'On hold', na: 'Not Required' }[e.Status] || 'Pending';
                 return Number(e['Done Pcs']) > 0 ? label + ' (' + e['Done Pcs'] + ')' : label;
             },
             base: ['Work Order', 'Customer', 'Style', 'Color', 'Pcs', 'X Factory Date'],
@@ -5078,7 +5098,7 @@
                 return `<div class="row g-2 mb-2"><div class="col-md-4"><input type="search" class="form-control" placeholder="Filter these results..." value="${esc(f.text)}" oninput="PsrSearch.setFilter('text', this.value)"></div>
                     ${select('customer', 'All customers', [...new Set(this.found.map(o => this.val(o, 'Customer')))].sort().map(c => [c, c]))}
                     ${select('dept', 'Any department', this.depts().map(d => [d.name, d.name]))}
-                    ${select('status', 'Any status', [['completed', 'Completed'], ['in progress', 'In progress'], ['on hold', 'On hold'], ['pending', 'Pending'], ['n/a', 'N/A']])}
+                    ${select('status', 'Any status', [['completed', 'Completed'], ['in progress', 'In progress'], ['on hold', 'On hold'], ['pending', 'Pending'], ['not required', 'Not Required']])}
                     <div class="col-6 col-md-2"><button class="btn btn-secondary w-100" onclick="PsrSearch.clearFilters()">Clear filters</button></div></div>`;
             },
             list() { const p = this.included().filter(o => this.picked.has(o['Work Order'])); return p.length ? p : this.included(); },
@@ -5117,7 +5137,7 @@
             pcs(o) { return Number(this.val(o, 'Pcs').replace(/,/g, '')) || 0; },
             summaryData() {
                 const list = this.list();
-                return [['Department', 'Completed', 'In progress', 'On hold', 'Pending', 'N/A', 'Completed pcs'], ...this.depts().map(d => {
+                return [['Department', 'Completed', 'In progress', 'On hold', 'Pending', 'Not Required', 'Completed pcs'], ...this.depts().map(d => {
                     const n = s => list.filter(o => this.val(o, d.name).toLowerCase().startsWith(s)).length;
                     const done = list.filter(o => this.val(o, d.name).toLowerCase().startsWith('completed')).reduce((t, o) => t + this.pcs(o), 0);
                     const c = n('completed'), p = n('in progress'), h = n('on hold'), na = n('n/a');
