@@ -428,6 +428,8 @@
         /* Main Content */
         .main-content {
             flex: 1;
+            min-width: 0;
+            max-width: 100%;
             margin-left: var(--sidebar-width);
             min-height: 100vh;
             display: flex;
@@ -1663,8 +1665,10 @@
         .ro-cols { display: flex; flex-wrap: wrap; gap: 6px 16px; padding-top: 8px; }
         #roTableContainer thead th { position: sticky; top: 0; }
         #roTableContainer .table-wrapper { max-height: 65vh; overflow: auto; }
-        #roTableContainer table { width: max-content; min-width: 100%; table-layout: auto; font-size: clamp(11px, 0.85vw, 14px); }
-        #roTableContainer td, #roTableContainer th { white-space: nowrap; }
+        #roTableContainer table { width: 100%; table-layout: auto; font-size: clamp(11px, 0.85vw, 14px); }
+        #roTableContainer td, #roTableContainer th { padding: 8px 10px; vertical-align: middle; white-space: normal; min-width: 90px; }
+        #roTableContainer td:first-child { white-space: nowrap; }
+        #pageContent .alert { display: block; }
         @media (max-width: 700px) { .ro-bar > * { flex: 1 1 140px; } #roTableContainer td, #roTableContainer th { padding: 6px 8px; } }
         #pageContent, #pageContent .card, #pageContent .card-body { min-width: 0; }
         #pageContent .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
