@@ -1045,6 +1045,10 @@
         .status-completed::before { background: var(--success); }
         .status-onhold { background: #F3E5F5; color: #6A1B9A; }
         .status-onhold::before { background: #6A1B9A; }
+        .status-running { background: #E8F5E9; color: #2E7D32; }
+        .status-running::before { background: #2E7D32; }
+        .status-finished { background: #ECEFF1; color: #455A64; }
+        .status-finished::before { background: #455A64; }
         .status-na { background: var(--grey-100); color: var(--grey-500); }
         .status-na::before { background: var(--grey-400); }
         .status-overdue { background: var(--danger-light); color: var(--danger); }
@@ -1641,6 +1645,27 @@
             margin-bottom: 12px;
         }
         .login-error.show { display: block; }
+        .password-field { position: relative; }
+        .password-field .form-control { padding-right: 40px; }
+        .password-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: none; background: none; color: var(--grey-500); cursor: pointer; padding: 6px 8px; line-height: 1; }
+        .password-toggle:hover { color: var(--grey-900); }
+        .ro-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+        .ro-card { --c: var(--primary); text-align: left; padding: 10px 14px; background: transparent; color: inherit; border: 1px solid var(--primary-200); border-left: 5px solid var(--c); border-radius: 8px; cursor: pointer; }
+        .ro-card strong { display: block; font-size: 24px; color: var(--c); }
+        .ro-card[aria-pressed="true"] { background: var(--primary-50); border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
+        .ro-overdue, .ro-missing { --c: #C62828; }
+        .ro-soon, .ro-hold { --c: #B26A00; }
+        .ro-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 12px; }
+        .ro-bar > * { width: auto; flex: 0 1 180px; }
+        .ro-bar > .ro-wide { flex: 1 1 260px; }
+        .ro-bar > .btn { flex: 0 0 auto; }
+        .ro-bar label { font-size: 12px; }
+        .ro-cols { display: flex; flex-wrap: wrap; gap: 6px 16px; padding-top: 8px; }
+        #roTableContainer thead th { position: sticky; top: 0; }
+        #roTableContainer .table-wrapper { max-height: 65vh; overflow: auto; }
+        .ro-compact td, .ro-compact th { padding: 4px 8px !important; font-size: 12px; }
+        #userModal .password-field .form-control { padding-right: 56px; }
+        #userModal .password-toggle { z-index: 2; font-size: 18px; color: var(--primary); border-left: 1px solid var(--primary-200); }
         .no-order-edit [onclick*="openAddModal"], .no-order-edit [onclick*="openEditModal"], .no-order-edit #excelUpload,
         .no-order-edit [onclick*="deleteOrder"], .no-order-edit [onclick*="deleteAll"],
         .no-dept-edit [onclick*="openEntryModal"], .no-dept-edit [onclick*="triggerImport"] { display: none !important; }
@@ -1706,7 +1731,10 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Password</label>
-                    <input type="password" class="form-control" id="loginPassword" autocomplete="current-password" required>
+                    <div class="password-field">
+                        <input type="password" class="form-control" id="loginPassword" autocomplete="current-password" required>
+                        <button type="button" class="password-toggle" tabindex="-1" onclick="Utils.togglePassword('loginPassword', this)"><i class="bi bi-eye"></i></button>
+                    </div>
                 </div>
                 <button type="submit" class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right"></i> Login</button>
             </form>
@@ -1749,6 +1777,10 @@
                     <button class="nav-item" data-page="psr-report">
                         <i class="bi bi-bar-chart-line"></i>
                         <span>PSR Report</span>
+                    </button>
+                    <button class="nav-item" data-page="running-order">
+                        <i class="bi bi-lightning-charge"></i>
+                        <span>Running Order</span>
                     </button>
                 </div>
 
@@ -1960,7 +1992,9 @@
                 { value: 'inprogress', label: 'In Progress', class: 'status-inprogress' },
                 { value: 'completed', label: 'Completed', class: 'status-completed' },
                 { value: 'onhold', label: 'On Hold', class: 'status-onhold' },
-                { value: 'na', label: 'N/A', class: 'status-na' }
+                { value: 'na', label: 'N/A', class: 'status-na' },
+                { value: 'running', label: 'Running', class: 'status-running' },
+                { value: 'finished', label: 'Finished', class: 'status-finished' }
             ],
             DEPT_ENTRY_FIELDS: ['Work Order', 'Status', 'Done Pcs', 'Entry Date', 'Entry User', 'Remarks'],
             PAGINATION: { pageSize: 15 },
@@ -1997,7 +2031,16 @@
         // UTILITY FUNCTIONS
         // ========================================
         const Utils = {
+            togglePassword: (id, btn) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const show = el.type === 'password';
+                el.type = show ? 'text' : 'password';
+                btn.innerHTML = show ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+            },
             formatNumber: (num) => num.toLocaleString(),
+            // Orders with no "Running Status" yet (older orders) count as Running
+            isRunning: (o) => (o?.['Running Status'] || 'Running') !== 'Finished',
             formatDate: (dateStr) => {
                 if (!dateStr) return '-';
                 const date = new Date(dateStr);
@@ -2752,6 +2795,42 @@
                     </div>
                 `,
                 init: () => PSRReport.init()
+            },
+
+            'running-order': {
+                title: 'Running Order',
+                subtitle: 'In-hand business - CAD to Dispatch, Running orders only (Finished orders are hidden)',
+                render: () => `
+                    <div class="card mb-4">
+                        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <h3 class="card-title"><i class="bi bi-lightning-charge"></i> Running Order</h3>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button class="btn btn-primary" onclick="RunningOrders.exportExcel()"><i class="bi bi-download"></i> Export Excel</button>
+                                <button class="btn btn-secondary" onclick="RunningOrders.printReport()"><i class="bi bi-printer"></i> Print</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert alert-info"><i class="bi bi-info-circle"></i> Only orders currently marked <strong>Running</strong> show here. An order is marked <strong>Finished</strong> from Order Details (admin) or with the Finish button here (users with View + Edit on Running Order); once Finished, it drops off this tab and its department entries can no longer be added or edited by non-admin users.</div>
+                            <div class="ro-cards" id="roCards"></div>
+                            <div class="ro-bar">
+                                <input type="search" class="form-control ro-wide" id="roSearch" aria-label="Search" placeholder="Search Work Order, Customer, Style" oninput="RunningOrders.handleSearch(this.value)">
+                                <select class="form-select" id="roFilterCustomer" aria-label="Customer" onchange="RunningOrders.applyFilters()"></select>
+                                <select class="form-select" id="roFilterStyle" aria-label="Style" onchange="RunningOrders.applyFilters()"></select>
+                                <select class="form-select" id="roStage" aria-label="Pending department" onchange="RunningOrders.applyFilters()"></select>
+                                <label>X Factory from<input type="date" class="form-control" id="roFilterDateFrom" onchange="RunningOrders.applyFilters()"></label>
+                                <label>X Factory to<input type="date" class="form-control" id="roFilterDateTo" onchange="RunningOrders.applyFilters()"></label>
+                                <select class="form-select" id="roSort" aria-label="Sort" onchange="RunningOrders.applyFilters()"><option value="X Factory Date">Sort: X Factory Date</option><option value="Work Order">Sort: Work Order</option><option value="Customer">Sort: Customer</option><option value="Pcs">Sort: Pcs (high first)</option></select>
+                                <select class="form-select" aria-label="Rows per page" onchange="RunningOrders.pageSize = Number(this.value); RunningOrders.applyFilters()"><option value="15">15 rows</option><option value="50">50 rows</option><option value="100">100 rows</option></select>
+                                <button class="btn btn-secondary" onclick="document.getElementById('roTableContainer').classList.toggle('ro-compact')"><i class="bi bi-arrows-collapse"></i> Compact</button>
+                                <button class="btn btn-secondary" onclick="RunningOrders.clearFilters()"><i class="bi bi-x-circle"></i> Clear</button>
+                            </div>
+                            <details class="mb-3"><summary>Show or hide columns</summary><div class="ro-cols" id="roColumns"></div></details>
+                            <div id="roTableContainer"></div>
+                            <div id="roPagination"></div>
+                        </div>
+                    </div>
+                `,
+                init: () => RunningOrders.init()
             }
         };
 
@@ -2970,11 +3049,13 @@
                     { field: 'Pcs', label: 'Pcs', render: v => Utils.formatNumber(v) },
                     { field: 'X Factory Date', label: 'X Factory Date', render: v => Utils.formatDate(v) },
                     { field: 'Posted Status', label: 'Status', render: v => Utils.getStatusBadge(v === 'Posted' ? 'completed' : 'pending') },
+                    { field: 'Running Status', label: 'Running', render: (v, row) => Utils.getStatusBadge(Utils.isRunning(row) ? 'running' : 'finished') },
                     { field: 'Orderrcvdate', label: 'Order Date', render: v => Utils.formatDate(v) }
                 ];
 
                 const pageData = Utils.paginateData(OrderDetails.filteredData, State.pagination.page, State.pagination.pageSize);
                 const totalPages = Utils.getTotalPages(OrderDetails.filteredData, State.pagination.pageSize);
+                const isAdmin = State.currentUser?.role === 'admin';
                 
                 const tableHtml = Components.table(columns, pageData, {
                     keyField: 'Work Order',
@@ -2983,6 +3064,7 @@
                         <div class="btn-group">
                             <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation(); OrderDetails.openDetailModal('${row['Work Order']}')" title="View Details"><i class="bi bi-eye"></i></button>
                             <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation(); OrderDetails.openEditModal('${row['Work Order']}')" title="Edit"><i class="bi bi-pencil"></i></button>
+                            ${isAdmin ? `<button class="btn btn-sm btn-ghost" onclick="event.stopPropagation(); OrderDetails.toggleRunning('${row['Work Order']}')" title="${Utils.isRunning(row) ? 'Mark Finished (locks entries for non-admin)' : 'Mark Running (re-opens entries)'}"><i class="bi ${Utils.isRunning(row) ? 'bi-flag-fill' : 'bi-arrow-counterclockwise'}"></i></button>` : ''}
                             <button class="btn btn-sm btn-ghost text-danger" onclick="event.stopPropagation(); OrderDetails.deleteOrder('${row['Work Order']}')" title="Delete"><i class="bi bi-trash3"></i></button>
                         </div>
                     `
@@ -3070,6 +3152,17 @@
                 
                 SheetSync.save('saveOrders', [SheetSync.fix(data)]);
                 UI.closeModal('orderModal');
+                OrderDetails.applyFilters();
+            },
+
+            // Admin-only: Finished orders drop out of Running Order / stop non-admins from entering or editing department entries
+            toggleRunning: (workOrder) => {
+                if (State.currentUser?.role !== 'admin') return UI.showToast('Only admin can change this', 'danger');
+                const o = APP_DATA.orders.find(x => x['Work Order'] === workOrder);
+                if (!o) return;
+                o['Running Status'] = Utils.isRunning(o) ? 'Finished' : 'Running';
+                SheetSync.save('saveOrders', [{ 'Work Order': workOrder, 'Running Status': o['Running Status'] }]);
+                UI.showToast(`${workOrder}: marked ${o['Running Status']}`, 'success');
                 OrderDetails.applyFilters();
             },
 
@@ -3186,6 +3279,9 @@
             PAGE_SIZE: 50,
 
             today: () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
+
+            // Finished orders (Running Order admin toggle) can't get new entries or edits except by an admin
+            locked: (r) => !!r && !Utils.isRunning(r.order) && State.currentUser?.role !== 'admin',
             esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
 
             // An old completed entry without Done Pcs counts as full quantity
@@ -3338,21 +3434,22 @@
                 State.pagination.page = Math.min(State.pagination.page, Math.max(1, pages));
                 const act = (cls, label, js, wo, title = '') => `<button class="dq-act ${cls}" data-wo="${wo}" title="${title}" onclick="${js}">${label}</button>`;
                 const body = Utils.paginateData(rows, State.pagination.page, M.PAGE_SIZE).map(r => {
-                    const o = r.order, e = r.entry, wo = M.esc(r.wo);
-                    const qty = edit && r.balance > 0 && r.status !== 'na'
+                    const o = r.order, e = r.entry, wo = M.esc(r.wo), locked = M.locked(r);
+                    const canEdit = edit && !locked;
+                    const qty = canEdit && r.balance > 0 && r.status !== 'na'
                         ? `<input type="number" class="dq-qty" min="1" max="${r.balance}" inputmode="numeric" placeholder="+ pcs" data-wo="${wo}" onkeydown="if(event.key==='Enter')DepartmentModule.addFromInput('${deptId}', this)">`
                             + act('dq-done', 'Add', `DepartmentModule.addFromInput('${deptId}', this.parentNode.querySelector('.dq-qty'))`, wo)
                             + act('', 'Full', `DepartmentModule.fullSet('${deptId}', this.dataset.wo)`, wo, 'Mark all remaining pcs')
-                        : '-';
+                        : (locked ? '<span class="text-muted" title="Order marked Finished - only admin can change entries"><i class="bi bi-lock-fill"></i> Finished</span>' : '-');
                     return `<tr>
-                        ${edit ? `<td><input type="checkbox" data-wo="${wo}" ${M.selected.has(r.wo) ? 'checked' : ''} onchange="DepartmentModule.toggle(this.dataset.wo, this.checked)"></td>` : ''}
+                        ${edit ? `<td><input type="checkbox" data-wo="${wo}" ${M.selected.has(r.wo) ? 'checked' : ''} ${locked ? 'disabled' : ''} onchange="DepartmentModule.toggle(this.dataset.wo, this.checked)"></td>` : ''}
                         <td><strong>${wo}</strong></td><td>${M.esc(o.Customer || '-')}</td><td>${M.esc(o.Style || '-')}</td><td>${M.esc(o.Color || '-')}</td>
                         <td class="dq-pcs" title="Order qty is locked"><i class="bi bi-lock-fill"></i>${r.total ? num(r.total) : '-'}</td>
                         <td>${num(r.done)}</td><td>${num(r.balance)}</td>
                         ${edit ? `<td class="dq-acts">${qty}</td>` : ''}
                         <td>${Utils.getStatusBadge(r.status)}</td>
                         <td>${e ? M.esc(e['Entry User'] || '') + '<br><small class="text-muted">' + fmt(e['Entry Date']) + '</small>' : '-'}</td>
-                        <td class="dq-acts">${edit && r.status === 'pending' ? act('', 'Start', `DepartmentModule.quickSet('${deptId}', this.dataset.wo, 'inprogress')`, wo) : ''}${edit ? act('', '<i class="bi bi-pencil"></i>', `DepartmentModule.openEntryModal('${deptId}', this.dataset.wo)`, wo, 'Total qty / hold / remarks') : ''}${act('', '<i class="bi bi-eye"></i>', 'DepartmentModule.openDetailModal(this.dataset.wo)', wo, 'Details')}</td>
+                        <td class="dq-acts">${canEdit && r.status === 'pending' ? act('', 'Start', `DepartmentModule.quickSet('${deptId}', this.dataset.wo, 'inprogress')`, wo) : ''}${canEdit ? act('', '<i class="bi bi-pencil"></i>', `DepartmentModule.openEntryModal('${deptId}', this.dataset.wo)`, wo, 'Total qty / hold / remarks') : ''}${act('', '<i class="bi bi-eye"></i>', 'DepartmentModule.openDetailModal(this.dataset.wo)', wo, 'Details')}</td>
                     </tr>`;
                 }).join('');
                 const sum = rows.reduce((a, r) => (a.t += r.total, a.d += r.done, a.b += r.balance, a), { t: 0, d: 0, b: 0 });
@@ -3361,7 +3458,9 @@
                     + (edit ? `<div class="dq-tools"><span><strong id="deptSelCount">${M.selected.size}</strong> selected</span>
                         <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'start')">Start selected</button>
                         <button class="dq-act dq-done" onclick="DepartmentModule.bulkSet('${deptId}', 'full')">Full qty done (selected)</button>
-                        <span class="text-muted">Order qty is locked. Enter only today's pcs in "+ pcs"; they are added to the total.</span></div>` : '');
+                        <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'onhold')">On Hold (selected)</button>
+                        <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'na')">N/A (selected)</button>
+                        <span class="text-muted">Search leaves matching orders listed below so several can be ticked and updated together. Order qty is locked. Enter only today's pcs in "+ pcs"; they are added to the total.</span></div>` : '');
                 const head = `<tr>${edit ? '<th><input type="checkbox" title="Select all on this page" onchange="DepartmentModule.toggleAll(\'' + deptId + '\', this.checked)"></th>' : ''}<th>Work Order</th><th>Customer</th><th>Style</th><th>Color</th><th>Order Qty</th><th>Done</th><th>Balance</th>${edit ? '<th>Add pcs (aaj ki)</th>' : ''}<th>Status</th><th>Last entry</th><th></th></tr>`;
                 document.getElementById('deptTableContainer').innerHTML = tools + (rows.length
                     ? `<div class="table-wrapper"><table class="table"><thead>${head}</thead><tbody>${body}</tbody></table></div>`
@@ -3381,7 +3480,7 @@
 
             toggleAll: (deptId, on) => {
                 const M = DepartmentModule;
-                Utils.paginateData(M.filteredData, State.pagination.page, M.PAGE_SIZE).forEach(r => M.selected[on ? 'add' : 'delete'](r.wo));
+                Utils.paginateData(M.filteredData, State.pagination.page, M.PAGE_SIZE).forEach(r => { if (!M.locked(r)) M.selected[on ? 'add' : 'delete'](r.wo); });
                 M.renderTable(deptId);
             },
 
@@ -3413,13 +3512,16 @@
             // Start = In Progress (bina qty ke)
             quickSet: (deptId, wo, status) => {
                 const M = DepartmentModule, r = M.find(deptId, wo);
-                if (r) M.store(deptId, [M.makeEntry(deptId, r, r.done, status)]);
+                if (!r) return;
+                if (M.locked(r)) return UI.showToast(`${wo}: marked Finished - only admin can change entries`, 'danger');
+                M.store(deptId, [M.makeEntry(deptId, r, r.done, status)]);
             },
 
             // Adds today's pcs to the total, never above order quantity
             addPcs: (deptId, wo, n) => {
                 const M = DepartmentModule, r = M.find(deptId, wo), add = Number(n);
                 if (!r) return false;
+                if (M.locked(r)) { UI.showToast(`${wo}: marked Finished - only admin can change entries`, 'danger'); return false; }
                 if (!Number.isInteger(add) || add <= 0) { UI.showToast('Enter a whole number greater than 0', 'warning'); return false; }
                 if (add > r.balance) { UI.showToast(`${wo}: only ${Utils.formatNumber(r.balance)} pcs remaining (order qty ${Utils.formatNumber(r.total)} is locked)`, 'danger'); return false; }
                 return M.store(deptId, [M.makeEntry(deptId, r, r.done + add)]);
@@ -3428,7 +3530,9 @@
             // Baqi saari pcs ek click me
             fullSet: (deptId, wo) => {
                 const M = DepartmentModule, r = M.find(deptId, wo);
-                if (r && r.balance > 0) M.store(deptId, [M.makeEntry(deptId, r, r.total)]);
+                if (!r || r.balance <= 0) return;
+                if (M.locked(r)) return UI.showToast(`${wo}: marked Finished - only admin can change entries`, 'danger');
+                M.store(deptId, [M.makeEntry(deptId, r, r.total)]);
             },
 
             // Enter / Add saves, then moves to the next quantity box or search box
@@ -3437,7 +3541,8 @@
                 const qs = [...document.querySelectorAll('.dq-qty')], next = qs[qs.indexOf(input) + 1]?.dataset.wo;
                 if (val === '') return M.focusQty(next);
                 const searching = !!M.searchQuery, box = document.getElementById('deptSearch');
-                if (!M.addPcs(deptId, wo, val)) return;
+                input.value = '';
+                if (!M.addPcs(deptId, wo, val)) { input.value = val; return; }
                 if (searching) { box.value = ''; M.searchQuery = ''; M.applyFilters(deptId, true); box.focus(); }
                 else M.focusQty(next);
             },
@@ -3447,13 +3552,20 @@
                 if (el) { el.focus(); el.select(); }
             },
 
+            // mode: 'start' (In Progress, pending orders only), 'full' (mark all remaining pcs done),
+            // 'onhold' / 'na' (set that status directly, like the pencil-edit modal) — all applied to every selected order in one go
             bulkSet: (deptId, mode) => {
                 const M = DepartmentModule, wos = [...M.selected];
                 if (!wos.length) return UI.showToast('Select orders first', 'warning');
-                const list = wos.map(wo => M.find(deptId, wo)).filter(r => r && (mode === 'full' ? r.balance > 0 : r.status === 'pending'));
+                const list = wos.map(wo => M.find(deptId, wo)).filter(r => r && !M.locked(r) && (mode === 'full' ? r.balance > 0 : mode === 'start' ? r.status === 'pending' : true));
                 M.selected.clear();
                 if (!list.length) return M.refresh(deptId);
-                M.store(deptId, list.map(r => mode === 'full' ? M.makeEntry(deptId, r, r.total) : M.makeEntry(deptId, r, r.done, 'inprogress')));
+                const entries = list.map(r => {
+                    if (mode === 'full') return M.makeEntry(deptId, r, r.total);
+                    if (mode === 'start') return M.makeEntry(deptId, r, r.done, 'inprogress');
+                    return M.makeEntry(deptId, r, r.done, mode); // 'onhold' or 'na'
+                });
+                M.store(deptId, entries);
             },
 
             // Search box me Work Order likh kar (ya scan kar ke) Enter: seedha us order ke "+ pcs" box me
@@ -3486,6 +3598,7 @@
                 const M = DepartmentModule, dept = CONFIG.DEPARTMENTS.find(d => d.id === deptId), wo = String(workOrder || '').trim();
                 const r = M.find(deptId, wo);
                 if (!r) return UI.showToast('Click the pencil on the order row', 'warning');
+                if (M.locked(r)) return UI.showToast(`${wo}: marked Finished - only admin can change entries`, 'danger');
                 const e = r.entry, st = e?.Status === 'onhold' || e?.Status === 'na' ? e.Status : 'auto';
                 const fields = [
                     { name: 'Work Order', label: 'Work Order', type: 'text', disabled: true, value: wo },
@@ -3509,6 +3622,7 @@
                 const M = DepartmentModule, data = {}, r = M.find(deptId, String(workOrder || '').trim());
                 new FormData(document.getElementById('deptEntryForm')).forEach((v, k) => data[k] = v);
                 if (!r) return UI.showToast('Work Order is required', 'danger');
+                if (M.locked(r)) return UI.showToast(`${workOrder}: marked Finished - only admin can change entries`, 'danger');
                 const done = data['Done Pcs'] === '' || data['Done Pcs'] === undefined ? r.done : Number(data['Done Pcs']);
                 if (!Number.isInteger(done) || done < 0) return UI.showToast('Enter a valid Done Pcs number', 'warning');
                 if (done > r.total) return UI.showToast(`Done Pcs order qty (${Utils.formatNumber(r.total)}) cannot be exceeded`, 'danger');
@@ -3620,12 +3734,15 @@
                 }
 
                 const deptData = APP_DATA.departmentData[deptId] || (APP_DATA.departmentData[deptId] = []);
-                let created = 0, updated = 0, errors = 0;
+                let created = 0, updated = 0, errors = 0, lockedSkipped = 0;
                 const synced = [];
+                const isAdmin = State.currentUser?.role === 'admin';
 
                 DepartmentModule.importData.forEach(row => {
                     const workOrder = String(row[mapping['Work Order']] || '').trim();
                     if (!workOrder) { errors++; return; }
+                    const order = APP_DATA.orders.find(o => o['Work Order'] === workOrder);
+                    if (order && !Utils.isRunning(order) && !isAdmin) { lockedSkipped++; return; }
 
                     const entry = {
                         'Work Order': workOrder,
@@ -3645,7 +3762,7 @@
                 });
 
                 if (synced.length) SheetSync.save('saveEntry', synced);
-                UI.showToast(`Import done: ${created} created, ${updated} updated${errors ? ', ' + errors + ' skipped (no Work Order)' : ''}`, synced.length ? 'success' : 'warning');
+                UI.showToast(`Import done: ${created} created, ${updated} updated${errors ? ', ' + errors + ' skipped (no Work Order)' : ''}${lockedSkipped ? ', ' + lockedSkipped + ' skipped (Finished)' : ''}`, synced.length ? 'success' : 'warning');
                 UI.closeModal('deptImportPreview');
                 DepartmentModule.init(deptId);
             },
@@ -3718,75 +3835,79 @@
                 if (dateFrom) data = data.filter(o => o['X Factory Date'] >= dateFrom);
                 if (dateTo) data = data.filter(o => o['X Factory Date'] <= dateTo);
                 
-                // Build PSR rows
-                PSRReport.filteredData = data.map(order => {
-                    const timeline = [];
-                    CONFIG.DEPARTMENTS.forEach(dept => {
-                        const entries = (APP_DATA.departmentData[dept.id] || []).filter(e => e['Work Order'] === order['Work Order']);
-                        if (entries.length > 0) {
-                            const latest = entries.sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp))[0];
-                            timeline[dept.id] = latest.Status;
-                        } else {
-                            timeline[dept.id] = 'pending';
-                        }
-                    });
-                    
-                    // Determine current stage
-                    const stages = CONFIG.DEPARTMENTS.map(d => d.id);
-                    let currentStage = 'Not Started';
-                    for (const stage of stages) {
-                        if (timeline[stage] === 'inprogress' || timeline[stage] === 'pending') {
-                            currentStage = CONFIG.DEPARTMENTS.find(d => d.id === stage)?.name || stage;
-                            break;
-                        }
-                        if (timeline[stage] === 'completed') {
-                            currentStage = CONFIG.DEPARTMENTS.find(d => d.id === stage)?.name || stage;
-                        }
-                    }
-                    
-                    // Overall status
-                    const allCompleted = stages.every(s => timeline[s] === 'completed' || timeline[s] === 'na');
-                    const anyInProgress = stages.some(s => timeline[s] === 'inprogress');
-                    const anyOnHold = stages.some(s => timeline[s] === 'onhold');
-                    const anyOverdue = new Date(order['X Factory Date']) < new Date() && !allCompleted;
-                    
-                    let overallStatus = 'On Track';
-                    if (allCompleted) overallStatus = 'Completed';
-                    else if (anyOverdue) overallStatus = 'Overdue';
-                    else if (anyOnHold) overallStatus = 'On Hold';
-                    else if (anyInProgress) overallStatus = 'In Progress';
-                    
-                    // Pending department
-                    const pendingDept = stages.find(s => timeline[s] === 'pending' || timeline[s] === 'inprogress');
-                    const pendingDeptName = pendingDept ? CONFIG.DEPARTMENTS.find(d => d.id === pendingDept)?.name : '-';
-                    
-                    // Latest remarks
-                    let latestRemarks = '-';
-                    for (const stage of [...stages].reverse()) {
-                        const entries = (APP_DATA.departmentData[stage] || []).filter(e => e['Work Order'] === order['Work Order']);
-                        if (entries.length > 0 && entries[0].Remarks) {
-                            latestRemarks = entries[0].Remarks;
-                            break;
-                        }
-                    }
-                    
-                    return {
-                        'Work Order': order['Work Order'],
-                        'Customer': order.Customer,
-                        'Style': order.Style,
-                        'Color': order.Color,
-                        'Pcs': order.Pcs,
-                        'X Factory Date': order['X Factory Date'],
-                        ...Object.fromEntries(CONFIG.DEPARTMENTS.map(d => [d.name, Utils.getStatusBadge(timeline[d.id])])),
-                        'Current Stage': currentStage,
-                        'Overall Status': overallStatus,
-                        'Pending Department': pendingDeptName,
-                        'Latest Remarks': latestRemarks
-                    };
-                });
+                PSRReport.filteredData = data.map(PSRReport.buildRow);
                 
                 State.pagination.page = 1;
                 PSRReport.renderTable();
+            },
+
+            // Builds one PSR row (CAD -> Dispatch timeline, current stage, overall status) for an order.
+            // Shared with the Running Order tab so both stay in sync.
+            buildRow: (order) => {
+                const timeline = [];
+                CONFIG.DEPARTMENTS.forEach(dept => {
+                    const entries = (APP_DATA.departmentData[dept.id] || []).filter(e => e['Work Order'] === order['Work Order']);
+                    if (entries.length > 0) {
+                        const latest = entries.sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp))[0];
+                        timeline[dept.id] = latest.Status;
+                    } else {
+                        timeline[dept.id] = 'pending';
+                    }
+                });
+
+                // Determine current stage
+                const stages = CONFIG.DEPARTMENTS.map(d => d.id);
+                let currentStage = 'Not Started';
+                for (const stage of stages) {
+                    if (timeline[stage] === 'inprogress' || timeline[stage] === 'pending') {
+                        currentStage = CONFIG.DEPARTMENTS.find(d => d.id === stage)?.name || stage;
+                        break;
+                    }
+                    if (timeline[stage] === 'completed') {
+                        currentStage = CONFIG.DEPARTMENTS.find(d => d.id === stage)?.name || stage;
+                    }
+                }
+
+                // Overall status
+                const allCompleted = stages.every(s => timeline[s] === 'completed' || timeline[s] === 'na');
+                const anyInProgress = stages.some(s => timeline[s] === 'inprogress');
+                const anyOnHold = stages.some(s => timeline[s] === 'onhold');
+                const anyOverdue = new Date(order['X Factory Date']) < new Date() && !allCompleted;
+
+                let overallStatus = 'On Track';
+                if (allCompleted) overallStatus = 'Completed';
+                else if (anyOverdue) overallStatus = 'Overdue';
+                else if (anyOnHold) overallStatus = 'On Hold';
+                else if (anyInProgress) overallStatus = 'In Progress';
+
+                // Pending department
+                const pendingDept = stages.find(s => timeline[s] === 'pending' || timeline[s] === 'inprogress');
+                const pendingDeptName = pendingDept ? CONFIG.DEPARTMENTS.find(d => d.id === pendingDept)?.name : '-';
+
+                // Latest remarks
+                let latestRemarks = '-';
+                for (const stage of [...stages].reverse()) {
+                    const entries = (APP_DATA.departmentData[stage] || []).filter(e => e['Work Order'] === order['Work Order']);
+                    if (entries.length > 0 && entries[0].Remarks) {
+                        latestRemarks = entries[0].Remarks;
+                        break;
+                    }
+                }
+
+                return {
+                    'Work Order': order['Work Order'],
+                    'Customer': order.Customer,
+                    'Style': order.Style,
+                    'Color': order.Color,
+                    'Pcs': order.Pcs,
+                    'X Factory Date': order['X Factory Date'],
+                    'Running Status': Utils.isRunning(order) ? 'Running' : 'Finished',
+                    ...Object.fromEntries(CONFIG.DEPARTMENTS.map(d => [d.name, Utils.getStatusBadge(timeline[d.id])])),
+                    'Current Stage': currentStage,
+                    'Overall Status': overallStatus,
+                    'Pending Department': pendingDeptName,
+                    'Latest Remarks': latestRemarks
+                };
             },
 
             clearFilters: () => {
@@ -3799,27 +3920,31 @@
                 PSRReport.applyFilters();
             },
 
-            renderTable: () => {
+            // Shared column set (CAD -> Dispatch timeline) - also used by the Running Order tab
+            columns: () => {
                 const deptColumns = CONFIG.DEPARTMENTS.map(d => ({ 
                     field: d.name, 
                     label: d.name,
                     render: v => v // Already rendered as badge
                 }));
-                
-                const columns = [
+                return [
                     { field: 'Work Order', label: 'Work Order' },
                     { field: 'Customer', label: 'Customer' },
                     { field: 'Style', label: 'Style' },
                     { field: 'Color', label: 'Color' },
                     { field: 'Pcs', label: 'Pcs', render: v => Utils.formatNumber(v) },
                     { field: 'X Factory Date', label: 'X Factory Date', render: v => Utils.formatDate(v) },
+                    { field: 'Running Status', label: 'Running', render: v => Utils.getStatusBadge(v === 'Finished' ? 'finished' : 'running') },
                     ...deptColumns,
                     { field: 'Current Stage', label: 'Current Stage' },
                     { field: 'Overall Status', label: 'Overall Status', render: v => Utils.getStatusBadge(v.toLowerCase().replace(' ', '')) },
                     { field: 'Pending Department', label: 'Pending Dept' },
                     { field: 'Latest Remarks', label: 'Latest Remarks' }
                 ];
+            },
 
+            renderTable: () => {
+                const columns = PSRReport.columns();
                 const pageData = Utils.paginateData(PSRReport.filteredData, State.pagination.page, State.pagination.pageSize);
                 const totalPages = Utils.getTotalPages(PSRReport.filteredData, State.pagination.pageSize);
                 
@@ -3846,6 +3971,200 @@
                 XLSX.utils.book_append_sheet(wb, ws, 'PSR Report');
                 XLSX.writeFile(wb, `PSR_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
                 UI.showToast('PSR Report exported', 'success');
+            },
+
+            printReport: () => {
+                window.print();
+            }
+        };
+
+        // ========================================
+        // MODULE: RUNNING ORDER
+        // Same CAD -> Dispatch timeline as PSR Report, but only orders currently
+        // marked Running (not Finished) - this is the in-hand / active business.
+        // ========================================
+        const RunningOrders = {
+            filteredData: [],
+            searchQuery: '',
+            showMissing: false,
+            quick: 'all',
+            pageSize: 15,
+            hidden: new Set(),
+
+            setQuick: (key) => {
+                RunningOrders.showMissing = key === 'missing';
+                RunningOrders.quick = key === 'missing' ? 'all' : key;
+                RunningOrders.applyFilters();
+            },
+
+            toggleColumn: (field, show) => {
+                RunningOrders.hidden[show ? 'delete' : 'add'](field);
+                RunningOrders.renderTable();
+            },
+
+            // Work Orders that have department entries but are not in Order Details
+            missingRows: () => {
+                const known = new Set(APP_DATA.orders.map(o => String(o['Work Order']).trim()));
+                const found = new Map();
+                CONFIG.DEPARTMENTS.forEach(d => (APP_DATA.departmentData[d.id] || []).forEach(e => {
+                    const wo = String(e['Work Order'] || '').trim();
+                    if (!wo || known.has(wo)) return;
+                    const row = found.get(wo) || { 'Work Order': wo, Departments: [], 'Last Entry': '' };
+                    row.Departments.push(`${d.name}: ${e.Status || 'pending'}`);
+                    const date = String(e['Entry Date'] || '');
+                    if (date > row['Last Entry']) row['Last Entry'] = date;
+                    found.set(wo, row);
+                }));
+                return [...found.values()].map(r => ({ ...r, Departments: r.Departments.join(', ') }));
+            },
+
+            // Needs "View + Edit" on Running Order (admin grants it in User Management)
+            finish: (workOrder) => {
+                if (Perm.level('running-order') !== 'e') return UI.showToast('You do not have edit permission', 'danger');
+                const o = APP_DATA.orders.find(x => String(x['Work Order']) === workOrder);
+                if (!o || !confirm(`Mark ${workOrder} as Finished? Only the admin can undo this from Order Details.`)) return;
+                o['Running Status'] = 'Finished';
+                SheetSync.save('saveOrders', [{ 'Work Order': workOrder, 'Running Status': 'Finished' }]);
+                UI.showToast(`${workOrder}: marked Finished`, 'success');
+                RunningOrders.populateFilters();
+                RunningOrders.applyFilters();
+            },
+
+            toggleMissing: () => {
+                RunningOrders.showMissing = !RunningOrders.showMissing;
+                RunningOrders.applyFilters();
+            },
+
+            init: () => {
+                RunningOrders.showMissing = false;
+                RunningOrders.quick = 'all';
+                RunningOrders.pageSize = 15;
+                document.getElementById('roColumns').innerHTML = PSRReport.columns().map(c => `<label><input type="checkbox" ${RunningOrders.hidden.has(c.field) ? '' : 'checked'} data-f="${Utils.escapeHtml(c.field)}" onchange="RunningOrders.toggleColumn(this.dataset.f, this.checked)"> ${Utils.escapeHtml(c.label || c.field)}</label>`).join('');
+                RunningOrders.populateFilters();
+                RunningOrders.applyFilters();
+            },
+
+            populateFilters: () => {
+                const stage = document.getElementById('roStage');
+                const chosen = stage.value;
+                stage.innerHTML = '<option value="">All pending departments</option>' + CONFIG.DEPARTMENTS.map(d => `<option>${Utils.escapeHtml(d.name)}</option>`).join('');
+                stage.value = chosen;
+                const running = APP_DATA.orders.filter(Utils.isRunning);
+                const customers = [...new Set(running.map(o => o.Customer))].sort();
+                const styles = [...new Set(running.map(o => o.Style))].sort();
+                document.getElementById('roFilterCustomer').innerHTML = '<option value="">All Customers</option>' + customers.map(c => `<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('');
+                document.getElementById('roFilterStyle').innerHTML = '<option value="">All Styles</option>' + styles.map(s => `<option value="${Utils.escapeHtml(s)}">${Utils.escapeHtml(s)}</option>`).join('');
+            },
+
+            handleSearch: (query) => {
+                RunningOrders.searchQuery = query.toLowerCase();
+                RunningOrders.applyFilters();
+            },
+
+            applyFilters: () => {
+                const customer = document.getElementById('roFilterCustomer').value;
+                const style = document.getElementById('roFilterStyle').value;
+                const dateFrom = document.getElementById('roFilterDateFrom').value;
+                const dateTo = document.getElementById('roFilterDateTo').value;
+                const search = RunningOrders.searchQuery || '';
+
+                const missing = RunningOrders.missingRows();
+                const day = n => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA');
+                const tests = {
+                    all: () => true,
+                    overdue: r => r['Overall Status'] === 'Overdue',
+                    soon: r => r['Overall Status'] !== 'Completed' && r['X Factory Date'] >= day(0) && r['X Factory Date'] <= day(7),
+                    hold: r => r['Overall Status'] === 'On Hold'
+                };
+                const cards = rows => {
+                    const items = [['all', 'Running', rows.filter(tests.all).length], ['overdue', 'Overdue', rows.filter(tests.overdue).length],
+                        ['soon', 'Due in 7 days', rows.filter(tests.soon).length], ['hold', 'On hold', rows.filter(tests.hold).length], ['missing', 'Not Found', missing.length]];
+                    const active = RunningOrders.showMissing ? 'missing' : RunningOrders.quick;
+                    document.getElementById('roCards').innerHTML = items.map(([k, label, n]) => `<button type="button" class="ro-card ro-${k}" aria-pressed="${k === active}" onclick="RunningOrders.setQuick('${k}')"><strong>${n}</strong>${label}</button>`).join('');
+                };
+                if (RunningOrders.showMissing) {
+                    cards(APP_DATA.orders.filter(Utils.isRunning).map(PSRReport.buildRow));
+                    RunningOrders.filteredData = missing.filter(r => r['Work Order'].toLowerCase().includes(search));
+                    State.pagination.page = 1;
+                    RunningOrders.renderTable();
+                    return;
+                }
+
+                let data = APP_DATA.orders.filter(Utils.isRunning);   // Finished orders never show here
+
+                if (search) {
+                    data = data.filter(o =>
+                        o['Work Order'].toLowerCase().includes(search) ||
+                        o.Customer.toLowerCase().includes(search) ||
+                        o.Style.toLowerCase().includes(search)
+                    );
+                }
+                if (customer) data = data.filter(o => o.Customer === customer);
+                if (style) data = data.filter(o => o.Style === style);
+                if (dateFrom) data = data.filter(o => o['X Factory Date'] >= dateFrom);
+                if (dateTo) data = data.filter(o => o['X Factory Date'] <= dateTo);
+
+                let rows = data.map(PSRReport.buildRow);
+                const stage = document.getElementById('roStage').value;
+                if (stage) rows = rows.filter(r => r['Pending Department'] === stage);
+                cards(rows);
+                const by = document.getElementById('roSort').value;
+                rows = rows.filter(tests[RunningOrders.quick]).sort((a, b) => by === 'Pcs' ? b.Pcs - a.Pcs : String(a[by]).localeCompare(String(b[by]), undefined, { numeric: true }));
+                RunningOrders.filteredData = rows;
+
+                State.pagination.page = 1;
+                RunningOrders.renderTable();
+            },
+
+            clearFilters: () => {
+                RunningOrders.searchQuery = '';
+                RunningOrders.quick = 'all';
+                RunningOrders.showMissing = false;
+                document.getElementById('roStage').value = '';
+                document.getElementById('roSort').value = 'X Factory Date';
+                document.getElementById('roSearch').value = '';
+                document.getElementById('roFilterCustomer').value = '';
+                document.getElementById('roFilterStyle').value = '';
+                document.getElementById('roFilterDateFrom').value = '';
+                document.getElementById('roFilterDateTo').value = '';
+                RunningOrders.applyFilters();
+            },
+
+            renderTable: () => {
+                const columns = RunningOrders.showMissing
+                    ? ['Work Order', 'Departments', 'Last Entry'].map(f => ({ field: f, label: f, render: v => Utils.escapeHtml(String(v)) }))
+                    : PSRReport.columns().filter(c => !RunningOrders.hidden.has(c.field));
+                if (!RunningOrders.showMissing && Perm.level('running-order') === 'e') {
+                    columns.unshift({ field: 'Work Order', label: 'Action', render: v => `<button class="btn btn-sm btn-secondary" data-wo="${Utils.escapeHtml(String(v))}" onclick="event.stopPropagation(); RunningOrders.finish(this.dataset.wo)"><i class="bi bi-check2-circle"></i> Finish</button>` });
+                }
+                const pageData = Utils.paginateData(RunningOrders.filteredData, State.pagination.page, RunningOrders.pageSize);
+                const totalPages = Utils.getTotalPages(RunningOrders.filteredData, RunningOrders.pageSize);
+
+                const tableHtml = Components.table(columns, pageData, {
+                    keyField: 'Work Order',
+                    rowClick: RunningOrders.showMissing ? undefined : 'OrderDetails.openDetailModal',
+                    sortable: false,
+                    emptyMessage: RunningOrders.showMissing
+                        ? 'All department Work Orders are present in Order Details.'
+                        : 'No running orders. Everything has been marked Finished from Order Details.'
+                });
+                const paginationHtml = Components.pagination(State.pagination.page, totalPages, 'RunningOrders.goToPage');
+
+                document.getElementById('roTableContainer').innerHTML = tableHtml;
+                document.getElementById('roPagination').innerHTML = paginationHtml;
+            },
+
+            goToPage: (page) => {
+                State.pagination.page = page;
+                RunningOrders.renderTable();
+            },
+
+            exportExcel: () => {
+                const ws = XLSX.utils.json_to_sheet(RunningOrders.filteredData.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'string' ? v.replace(/<[^>]*>/g, '').trim() : v]))));
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Running Orders');
+                XLSX.writeFile(wb, `Running_Orders_${new Date().toISOString().split('T')[0]}.xlsx`);
+                UI.showToast('Running Orders exported', 'success');
             },
 
             printReport: () => {
@@ -4187,7 +4506,7 @@
         // MODULE: AUTH (login gate for Admin/User)
         // ========================================
         const Perm = {
-            pages: () => [['dashboard', 'Dashboard'], ['order-details', 'Order Details'], ['psr-report', 'PSR Report'], ['psr-search', 'PSR Search'], ...CONFIG.DEPARTMENTS.map(d => [d.id, d.name])],
+            pages: () => [['dashboard', 'Dashboard'], ['order-details', 'Order Details'], ['psr-report', 'PSR Report'], ['running-order', 'Running Order'], ['psr-search', 'PSR Search'], ...CONFIG.DEPARTMENTS.map(d => [d.id, d.name])],
             level(page, u = State.currentUser) {
                 if (!u) return '';
                 return u.role === 'admin' ? 'e' : (u.perms?.[page] ?? u.perms?.['*'] ?? '');
@@ -4221,7 +4540,9 @@
                 const u = this.list.find(x => x.username === username);
                 const self = u && u.username === State.currentUser.username;
                 const opts = v => [['', 'No access'], ['v', 'View only'], ['e', 'View + Edit']].map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('');
-                const field = (id, label, value, extra = '') => `<div class="col-md-6"><label class="form-label">${label}</label><input class="form-control" id="${id}" value="${Utils.escapeHtml(value)}" ${extra}></div>`;
+                const field = (id, label, value, extra = '') => extra.includes('type="password"')
+                    ? `<div class="col-md-6"><label class="form-label">${label}</label><div class="password-field"><input class="form-control" id="${id}" value="${Utils.escapeHtml(value)}" ${extra}><button type="button" class="password-toggle" tabindex="-1" onclick="Utils.togglePassword('${id}', this)"><i class="bi bi-eye"></i></button></div></div>`
+                    : `<div class="col-md-6"><label class="form-label">${label}</label><input class="form-control" id="${id}" value="${Utils.escapeHtml(value)}" ${extra}></div>`;
                 const body = `<div class="row g-3">
                     ${field('umName', 'Full name', u?.name || '')}
                     ${field('umUser', 'Username', u?.username || '', u ? 'readonly' : '')}
@@ -4797,7 +5118,45 @@
                 return;
             },
 
+            IDLE_MS: 5 * 60 * 1000,
+            lastActive: 0,
+
+            idleExpired() {
+                const last = Number(sessionStorage.getItem('mahrLastActive'));
+                return last > 0 && Date.now() - last >= Auth.IDLE_MS;
+            },
+
+            // Ends the session and returns to the login screen
+            lock() {
+                if (SheetSync.queue.length) return;   // wait until changes are saved; checked again shortly
+                const token = Auth.creds.token;
+                Auth.creds = {};
+                sessionStorage.removeItem(Auth.SESSION_KEY);
+                sessionStorage.removeItem('mahrLastActive');
+                sessionStorage.setItem('mahrLocked', '1');
+                document.getElementById('app').style.display = 'none';
+                document.getElementById('modalsContainer').innerHTML = '';
+                const done = () => location.reload();
+                if (!token) return done();
+                Auth.creds = { token };
+                SheetSync.call('logout').catch(() => {}).finally(done);
+            },
+
+            watchIdle() {
+                const touch = () => {
+                    if (!Auth.creds.token) return;
+                    if (Auth.idleExpired()) return Auth.lock();
+                    if (Date.now() - Auth.lastActive < 1000) return;
+                    Auth.lastActive = Date.now();
+                    sessionStorage.setItem('mahrLastActive', Auth.lastActive);
+                };
+                sessionStorage.setItem('mahrLastActive', Date.now());
+                ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'input'].forEach(e => document.addEventListener(e, touch, true));
+                setInterval(() => { if (Auth.creds.token && Auth.idleExpired()) Auth.lock(); }, 5000);
+            },
+
             enter(user) {
+                Auth.watchIdle();
                 State.currentUser = user;
                 document.getElementById('loginScreen').style.display = 'none';
                 document.getElementById('app').style.display = '';
@@ -4810,10 +5169,21 @@
                     if (item) item.style.display = Perm.level(id) ? '' : 'none';
                 });
                 initApp();
-                setInterval(() => SheetSync.call('me').catch(() => {}), 600000);   // keeps the session alive
+                setInterval(() => Auth.creds.token && SheetSync.call('me').catch(() => {}), 600000);   // keeps the session alive
             },
 
             init() {
+                if (Auth.idleExpired()) {
+                    sessionStorage.removeItem(Auth.SESSION_KEY);
+                    sessionStorage.removeItem('mahrLastActive');
+                    sessionStorage.setItem('mahrLocked', '1');
+                }
+                if (sessionStorage.getItem('mahrLocked')) {
+                    sessionStorage.removeItem('mahrLocked');
+                    const box = document.getElementById('loginError');
+                    box.textContent = 'ERP locked after 5 minutes without activity. Log in again.';
+                    box.classList.add('show');
+                }
                 try {
                     const saved = JSON.parse(sessionStorage.getItem(Auth.SESSION_KEY));
                     if (saved?.token) return void Auth.resume(saved.token).catch(() => sessionStorage.removeItem(Auth.SESSION_KEY));
@@ -4835,6 +5205,85 @@
             console.log('%c Mahr Textiles Sublimation PSR ERP ', 'background: #1B4D3E; color: white; font-size: 14px; padding: 4px 8px; border-radius: 4px;');
         }
 
+        // ===== AUTO SYNC, SAVE BUTTON, CTRL+S =====
+        // Typed quantities survive a table redraw
+        const drawDeptTable = DepartmentModule.renderTable;
+        DepartmentModule.renderTable = (...args) => {
+            const typed = [...document.querySelectorAll('.dq-qty')].filter(i => i.value).map(i => [i.dataset.wo, i.value]);
+            drawDeptTable(...args);
+            const inputs = [...document.querySelectorAll('.dq-qty')];
+            typed.forEach(([wo, v]) => { const i = inputs.find(x => x.dataset.wo === wo); if (i) i.value = v; });
+        };
+
+        const QuickSave = {
+            run() {
+                if (State.modalStack.length) {
+                    const id = State.modalStack[State.modalStack.length - 1];
+                    const btn = document.querySelector(`#${id} .modal-footer .btn-primary`);
+                    if (btn && /save|update|create/i.test(btn.textContent)) btn.click();
+                    return;
+                }
+                const deptId = State.currentPage;
+                const filled = [...document.querySelectorAll('.dq-qty')].filter(i => i.value).map(i => [i.dataset.wo, i.value]);
+                if (filled.length) {
+                    document.querySelectorAll('.dq-qty').forEach(i => i.value = '');
+                    const failed = filled.filter(([wo, v]) => !DepartmentModule.addPcs(deptId, wo, v));
+                    failed.forEach(([wo, v]) => { const i = [...document.querySelectorAll('.dq-qty')].find(x => x.dataset.wo === wo); if (i) i.value = v; });
+                    return;
+                }
+                if (SheetSync.queue.length) return SheetSync.pump();
+                UI.showToast('Nothing new to save', 'success');
+            }
+        };
+        document.addEventListener('keydown', e => {
+            if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 's' || !Auth.creds.token) return;
+            e.preventDefault();
+            if (!e.repeat) QuickSave.run();
+        });
+        document.body.insertAdjacentHTML('beforeend', '<button type="button" class="btn btn-primary" id="quickSave" title="Ctrl + S" onclick="QuickSave.run()" style="position:fixed;right:20px;bottom:20px;z-index:900;display:none"><i class="bi bi-save"></i> Save (Ctrl+S)</button>');
+        setInterval(() => {
+            const show = Auth.creds.token && CONFIG.DEPARTMENTS.some(d => d.id === State.currentPage) && Perm.level(State.currentPage) === 'e';
+            document.getElementById('quickSave').style.display = show ? '' : 'none';
+        }, 500);
+
+        const AutoSync = {
+            running: false,
+            editing: () => State.modalStack.length > 0 || SheetSync.busy || SheetSync.queue.length > 0 ||
+                document.activeElement?.classList.contains('dq-qty') || [...document.querySelectorAll('.dq-qty')].some(i => i.value),
+            async run() {
+                if (AutoSync.running || !SheetSync.on || !Auth.creds.token || document.hidden || AutoSync.editing()) return;
+                AutoSync.running = true;
+                try {
+                    const r = await SheetSync.call('load');
+                    if (AutoSync.editing() || !Auth.creds.token) return;   // the user started working meanwhile
+                    const snapshot = () => JSON.stringify([APP_DATA.orders, APP_DATA.departmentData]);
+                    const before = snapshot();
+                    APP_DATA.orders.length = 0;
+                    APP_DATA.orders.push(...r.orders.map(SheetSync.fix));
+                    CONFIG.DEPARTMENTS.forEach(d => APP_DATA.departmentData[d.id] = r.entries.filter(e => e.Department === d.name));
+                    SheetSync.recalc();
+                    SheetSync.status('ok');
+                    if (snapshot() !== before) AutoSync.redraw();
+                } catch (e) {
+                    SheetSync.status('error', '⚠ Sync failed, retrying');
+                } finally {
+                    AutoSync.running = false;
+                }
+            },
+            redraw() {
+                const page = State.currentPage, number = State.pagination.page;
+                const tables = { 'order-details': OrderDetails, 'psr-report': PSRReport, 'running-order': RunningOrders };
+                if (tables[page]) {
+                    tables[page].applyFilters();
+                    State.pagination.page = number;
+                    tables[page].renderTable();
+                } else if (CONFIG.DEPARTMENTS.some(d => d.id === page)) DepartmentModule.refresh(page);
+                else if (page === 'dashboard') UI.renderPage(page);
+            }
+        };
+        setInterval(AutoSync.run, 30000);
+        document.addEventListener('visibilitychange', AutoSync.run);
+
         // Start with the login screen (or resume a session already active in this tab)
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', Auth.init);
@@ -4847,6 +5296,7 @@
         window.OrderDetails = OrderDetails;
         window.DepartmentModule = DepartmentModule;
         window.PSRReport = PSRReport;
+        window.RunningOrders = RunningOrders;
         window.Charts = Charts;
         window.Utils = Utils;
         window.CONFIG = CONFIG;
