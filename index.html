@@ -3338,7 +3338,6 @@
                     if (!Utils.isRunning(o)) return void seen.add(wo);
                     if (!f || Number(o[f.field]) > f.value || entries.has(wo)) add(o, wo);
                 });
-                entries.forEach((e, wo) => { if (!seen.has(wo)) add({ 'Work Order': wo }, wo); });
                 return out.sort((a, b) => String(a.order['X Factory Date'] || '9999').localeCompare(String(b.order['X Factory Date'] || '9999')) || a.wo.localeCompare(b.wo));
             },
 
@@ -3828,8 +3827,8 @@
             },
 
             populateFilters: () => {
-                const customers = [...new Set(APP_DATA.orders.map(o => o.Customer))].sort();
-                const styles = [...new Set(APP_DATA.orders.map(o => o.Style))].sort();
+                const customers = [...new Set(APP_DATA.orders.filter(Utils.isRunning).map(o => o.Customer))].sort();
+                const styles = [...new Set(APP_DATA.orders.filter(Utils.isRunning).map(o => o.Style))].sort();
                 
                 document.getElementById('psrFilterCustomer').innerHTML = '<option value="">All Customers</option>' + customers.map(c => `<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('');
                 document.getElementById('psrFilterStyle').innerHTML = '<option value="">All Styles</option>' + styles.map(s => `<option value="${Utils.escapeHtml(s)}">${Utils.escapeHtml(s)}</option>`).join('');
@@ -4145,9 +4144,21 @@
                     return { 'Work Order': o['Work Order'], 'Running Status': o['Running Status'] };
                 });
                 if (records.length) SheetSync.save('saveOrders', records);
+                if (records.length) RunningOrders.verifyList(records);
                 UI.closeModal('roListModal');
                 RunningOrders.populateFilters();
                 RunningOrders.clearFilters();
+            },
+
+            verifyList: async (records) => {
+                while (SheetSync.busy) await new Promise(done => setTimeout(done, 1000));
+                if (SheetSync.queue.length) return;   // the save error is already shown
+                try {
+                    const saved = new Map((await SheetSync.call('load')).orders.map(o => [String(o['Work Order']).trim(), o['Running Status'] || 'Running']));
+                    const bad = records.filter(r => saved.get(String(r['Work Order']).trim()) !== r['Running Status']).length;
+                    if (bad) alert(`Google Sheet did not keep the status of ${bad} orders, so they will show as Running again. Deploy the latest Code.gs as a New version.`);
+                    else UI.showToast('Running list saved in Google Sheet', 'success');
+                } catch (e) { UI.showToast('Could not check the saved list: ' + e.message, 'warning'); }
             },
 
             toggleMissing: () => {
@@ -4999,7 +5010,7 @@
             text: '', found: [], missing: [], picked: new Set(),
             run() {
                 this.text = document.getElementById('psInput').value;
-                const map = new Map(APP_DATA.orders.map(o => [String(o['Work Order']).trim().toLowerCase(), o]));
+                const map = new Map(APP_DATA.orders.filter(Utils.isRunning).map(o => [String(o['Work Order']).trim().toLowerCase(), o]));
                 const terms = [];
                 this.text.split(/[\n\r,;\t]+/).map(t => t.trim()).filter(Boolean).forEach(t => {
                     const parts = t.split(/\s+/);
@@ -5011,7 +5022,7 @@
                 unique.forEach(t => map.has(t.toLowerCase()) ? this.found.push(map.get(t.toLowerCase())) : this.missing.push(t));
                 // a single search also accepts part of a Work Order
                 if (unique.length === 1 && !this.found.length) {
-                    this.found = APP_DATA.orders.filter(o => String(o['Work Order']).toLowerCase().includes(unique[0].toLowerCase()));
+                    this.found = APP_DATA.orders.filter(Utils.isRunning).filter(o => String(o['Work Order']).toLowerCase().includes(unique[0].toLowerCase()));
                     if (this.found.length) this.missing = [];
                 }
                 this.searched = unique.length;
@@ -5403,7 +5414,7 @@
                 const tables = { 'order-details': OrderDetails, 'psr-report': PSRReport, 'running-order': RunningOrders };
                 if (tables[page]) {
                     tables[page].applyFilters();
-                    State.pagination.page = number;
+                    State.pagination.page = Math.max(1, Math.min(number, Math.ceil(tables[page].filteredData.length / (tables[page].pageSize || State.pagination.pageSize))));
                     tables[page].renderTable();
                 } else if (CONFIG.DEPARTMENTS.some(d => d.id === page)) DepartmentModule.refresh(page);
                 else if (page === 'dashboard') UI.renderPage(page);
