@@ -1666,6 +1666,12 @@
         #roTableContainer table { width: max-content; min-width: 100%; table-layout: auto; font-size: clamp(11px, 0.85vw, 14px); }
         #roTableContainer td, #roTableContainer th { white-space: nowrap; }
         @media (max-width: 700px) { .ro-bar > * { flex: 1 1 140px; } #roTableContainer td, #roTableContainer th { padding: 6px 8px; } }
+        #pageContent, #pageContent .card, #pageContent .card-body { min-width: 0; }
+        #pageContent .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        #pageContent .table-wrapper::-webkit-scrollbar { height: 14px; width: 10px; }
+        #pageContent .table-wrapper::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 8px; }
+        #pageContent .table-wrapper::-webkit-scrollbar-track { background: var(--primary-50); }
+        .scroll-btns { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 6px; }
         .ro-compact td, .ro-compact th { padding: 4px 8px !important; font-size: 12px; }
         #userModal .password-field .form-control { padding-right: 56px; }
         #userModal .password-toggle { z-index: 2; font-size: 18px; color: var(--primary); border-left: 1px solid var(--primary-200); }
@@ -2814,9 +2820,10 @@
                         </div>
                         <div class="card-body">
                             <div class="alert alert-info"><i class="bi bi-info-circle"></i> Only orders currently marked <strong>Running</strong> show here. An order is marked <strong>Finished</strong> from Order Details (admin) or with the Finish button here (users with View + Edit on Running Order); once Finished, it drops off this tab and its department entries can no longer be added or edited by non-admin users.</div>
+                            <button type="button" class="btn btn-primary mb-3" id="roSetList" onclick="RunningOrders.openList()"><i class="bi bi-clipboard-check"></i> Paste running list</button>
                             <div class="ro-cards" id="roCards"></div>
                             <div class="ro-bar">
-                                <input type="search" class="form-control ro-wide" id="roSearch" aria-label="Search" placeholder="Search Work Order, Customer, Style" oninput="RunningOrders.handleSearch(this.value)">
+                                <input type="search" class="form-control ro-wide" id="roSearch" aria-label="Search" placeholder="Search, or paste several Work Orders" onpaste="RunningOrders.pasteSearch(event)" oninput="RunningOrders.handleSearch(this.value)">
                                 <select class="form-select" id="roFilterCustomer" aria-label="Customer" onchange="RunningOrders.applyFilters()"></select>
                                 <select class="form-select" id="roFilterStyle" aria-label="Style" onchange="RunningOrders.applyFilters()"></select>
                                 <select class="form-select" id="roStage" aria-label="Pending department" onchange="RunningOrders.applyFilters()"></select>
@@ -3313,6 +3320,7 @@
                 };
                 APP_DATA.orders.forEach(o => {
                     const wo = String(o['Work Order']).trim();
+                    if (!Utils.isRunning(o)) return void seen.add(wo);
                     if (!f || Number(o[f.field]) > f.value || entries.has(wo)) add(o, wo);
                 });
                 entries.forEach((e, wo) => { if (!seen.has(wo)) add({ 'Work Order': wo }, wo); });
@@ -3824,7 +3832,7 @@
                 const dateTo = document.getElementById('psrFilterDateTo').value;
                 const search = PSRReport.searchQuery || '';
                 
-                let data = APP_DATA.orders;
+                let data = APP_DATA.orders.filter(Utils.isRunning);
                 
                 if (search) {
                     data = data.filter(o => 
@@ -4065,12 +4073,51 @@
                 RunningOrders.applyFilters();
             },
 
+            pasteSearch: (e) => {
+                const items = e.clipboardData.getData('text').split(/[\r\n\t,;]+/).map(t => t.trim()).filter(Boolean);
+                if (items.length < 2) return;
+                e.preventDefault();
+                e.target.value = items.join(', ');
+                RunningOrders.handleSearch(e.target.value);
+            },
+
+            openList: () => {
+                if (State.currentUser?.role !== 'admin') return;
+                document.getElementById('modalsContainer').innerHTML = Components.modal('roListModal', 'Paste running list',
+                    '<p>Paste the <strong>complete</strong> list of running Work Orders, one per line. All other orders will be marked Finished.</p><textarea class="form-control" id="roList" rows="12"></textarea>',
+                    `<button class="btn btn-secondary" onclick="UI.closeModal('roListModal')">Cancel</button>
+                     <button class="btn btn-primary" onclick="RunningOrders.applyList()">Update running list</button>`);
+                UI.openModal('roListModal');
+            },
+
+            applyList: () => {
+                if (State.currentUser?.role !== 'admin') return;
+                const key = v => String(v).trim().toLowerCase();
+                const pasted = [...new Set(document.getElementById('roList').value.split(/[\r\n\t,;]+/).map(key).filter(Boolean))];
+                const wanted = new Set(pasted), known = new Set(APP_DATA.orders.map(o => key(o['Work Order'])));
+                const missing = pasted.filter(w => !known.has(w));
+                if (pasted.length === missing.length) return UI.showToast('None of these Work Orders are in Order Details', 'danger');
+                const changes = APP_DATA.orders.filter(o => Utils.isRunning(o) !== wanted.has(key(o['Work Order'])));
+                const finishing = changes.filter(Utils.isRunning).length;
+                const note = missing.length ? `\nNot found in Order Details (${missing.length}): ${missing.slice(0, 10).join(', ')}${missing.length > 10 ? ' ...' : ''}` : '';
+                if (!confirm(`Running: ${pasted.length - missing.length}\nWill be marked Finished: ${finishing}\nWill return to Running: ${changes.length - finishing}${note}\n\nContinue?`)) return;
+                const records = changes.map(o => {
+                    o['Running Status'] = wanted.has(key(o['Work Order'])) ? 'Running' : 'Finished';
+                    return { 'Work Order': o['Work Order'], 'Running Status': o['Running Status'] };
+                });
+                if (records.length) SheetSync.save('saveOrders', records);
+                UI.closeModal('roListModal');
+                RunningOrders.populateFilters();
+                RunningOrders.clearFilters();
+            },
+
             toggleMissing: () => {
                 RunningOrders.showMissing = !RunningOrders.showMissing;
                 RunningOrders.applyFilters();
             },
 
             init: () => {
+                document.getElementById('roSetList').style.display = State.currentUser?.role === 'admin' ? '' : 'none';
                 RunningOrders.showMissing = false;
                 RunningOrders.quick = 'all';
                 RunningOrders.pageSize = 15;
@@ -4127,7 +4174,11 @@
 
                 let data = APP_DATA.orders.filter(Utils.isRunning);   // Finished orders never show here
 
-                if (search) {
+                const terms = search.split(/[,;\t]+/).map(t => t.trim()).filter(Boolean);
+                if (terms.length > 1) {
+                    const wanted = new Set(terms);
+                    data = data.filter(o => wanted.has(String(o['Work Order']).trim().toLowerCase()));
+                } else if (search) {
                     data = data.filter(o =>
                         o['Work Order'].toLowerCase().includes(search) ||
                         o.Customer.toLowerCase().includes(search) ||
@@ -4211,7 +4262,7 @@
         // DASHBOARD HELPER FUNCTIONS
         // ========================================
         function renderUpcomingShipments() {
-            const upcoming = APP_DATA.orders
+            const upcoming = APP_DATA.orders.filter(Utils.isRunning)
                 .filter(o => new Date(o['X Factory Date']) >= new Date())
                 .sort((a, b) => new Date(a['X Factory Date']) - new Date(b['X Factory Date']))
                 .slice(0, 10);
@@ -4277,7 +4328,7 @@
         }
 
         function renderCriticalOrders() {
-            const critical = APP_DATA.orders
+            const critical = APP_DATA.orders.filter(Utils.isRunning)
                 .filter(o => new Date(o['X Factory Date']) < new Date(Date.now() + 7*24*60*60*1000))
                 .slice(0, 10);
             
@@ -4356,7 +4407,7 @@
             // Progress Chart
             const progressCtx = document.getElementById('progressChart')?.getContext('2d');
             if (progressCtx) {
-                const completed = APP_DATA.orders.filter(o => {
+                const completed = APP_DATA.orders.filter(Utils.isRunning).filter(o => {
                     const statuses = Object.values(APP_DATA.departmentData).flat().filter(d => d['Work Order'] === o['Work Order']);
                     return statuses.length && statuses.every(s => s.Status === 'completed' || s.Status === 'na');
                 }).length;
@@ -4443,7 +4494,7 @@
                 return o;
             },
             recalc() {
-                const o = APP_DATA.orders, k = APP_DATA.kpis, all = Object.values(APP_DATA.departmentData).flat();
+                const o = APP_DATA.orders.filter(Utils.isRunning), k = APP_DATA.kpis, all = Object.values(APP_DATA.departmentData).flat();
                 const st = x => all.filter(d => d['Work Order'] === x['Work Order']);
                 k.totalOrders = o.length;
                 k.totalPcs = o.reduce((t, x) => t + x.Pcs, 0);
@@ -4738,7 +4789,7 @@
                 ];
             },
             build() {
-                const orders = APP_DATA.orders, depts = CONFIG.DEPARTMENTS.filter(d => Perm.level(d.id));
+                const orders = APP_DATA.orders.filter(Utils.isRunning), depts = CONFIG.DEPARTMENTS.filter(d => Perm.level(d.id));
                 const iso = v => { const d = new Date(v); return v && !isNaN(d) ? d.toLocaleDateString('en-CA') : ''; };
                 const today = iso(Date.now()), week = iso(Date.now() + 7 * 864e5);
                 const shipped = new Set((APP_DATA.departmentData.dispatch || []).filter(e => e.Status === 'completed').map(e => String(e['Work Order'])));
@@ -5318,6 +5369,30 @@
         };
         setInterval(AutoSync.run, 30000);
         document.addEventListener('visibilitychange', AutoSync.run);
+
+        // ===== LEFT / RIGHT SCROLL BUTTONS FOR WIDE TABLES =====
+        const addScrollButtons = () => {
+            document.querySelectorAll('#pageContent .table-wrapper').forEach(box => {
+                let bar = box.previousElementSibling;
+                if (!bar?.classList.contains('scroll-btns')) {
+                    bar = document.createElement('div');
+                    bar.className = 'scroll-btns';
+                    [['left', -1, 'Scroll left'], ['right', 1, 'Scroll right']].forEach(([icon, way, label]) => {
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'btn btn-sm btn-secondary';
+                        b.setAttribute('aria-label', label);
+                        b.innerHTML = `<i class="bi bi-chevron-${icon}"></i>`;
+                        b.onclick = () => box.scrollBy({ left: way * box.clientWidth * 0.8, behavior: 'smooth' });
+                        bar.appendChild(b);
+                    });
+                    box.before(bar);
+                }
+                const hide = box.scrollWidth <= box.clientWidth;
+                if (bar.hidden !== hide) { bar.hidden = hide; bar.style.display = hide ? 'none' : ''; }
+            });
+        };
+        setInterval(addScrollButtons, 500);
 
         // Start with the login screen (or resume a session already active in this tab)
         if (document.readyState === 'loading') {
