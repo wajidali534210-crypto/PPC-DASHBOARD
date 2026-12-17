@@ -1676,6 +1676,16 @@
         #pageContent .table-wrapper::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 8px; }
         #pageContent .table-wrapper::-webkit-scrollbar-track { background: var(--primary-50); }
         .scroll-btns { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 6px; }
+        #roTableContainer.ro-fit td, #roTableContainer.ro-fit th { min-width: 0; white-space: normal; padding: 6px 8px; font-size: 13px; }
+        .ro-sub { font-size: 12px; opacity: 0.75; }
+        .ro-chips { display: flex; flex-wrap: wrap; gap: 3px; min-width: 200px; }
+        .ro-chip { font-size: 10px; font-weight: 600; padding: 2px 5px; border-radius: 4px; background: #FFF3E0; color: #8A4B00; }
+        .ro-s-completed { background: #2E7D32; color: #fff; }
+        .ro-s-inprogress { background: #1565C0; color: #fff; }
+        .ro-s-onhold { background: #C62828; color: #fff; }
+        .ro-s-na { background: #ECEFF1; color: #546E7A; }
+        .ro-cards .ro-card { padding: 6px 12px; }
+        .ro-cards .ro-card strong { font-size: 20px; }
         .ro-compact td, .ro-compact th { padding: 4px 8px !important; font-size: 12px; }
         #userModal .password-field .form-control { padding-right: 56px; }
         #userModal .password-toggle { z-index: 2; font-size: 18px; color: var(--primary); border-left: 1px solid var(--primary-200); }
@@ -2835,6 +2845,7 @@
                                 <label>X Factory to<input type="date" class="form-control" id="roFilterDateTo" onchange="RunningOrders.applyFilters()"></label>
                                 <select class="form-select" id="roSort" aria-label="Sort" onchange="RunningOrders.applyFilters()"><option value="X Factory Date">Sort: X Factory Date</option><option value="Work Order">Sort: Work Order</option><option value="Customer">Sort: Customer</option><option value="Pcs">Sort: Pcs (high first)</option></select>
                                 <select class="form-select" aria-label="Rows per page" onchange="RunningOrders.pageSize = Number(this.value); RunningOrders.applyFilters()"><option value="15">15 rows</option><option value="50">50 rows</option><option value="100">100 rows</option></select>
+                                <button class="btn btn-primary" id="roView" onclick="RunningOrders.toggleView()"></button>
                                 <button class="btn btn-secondary" onclick="document.getElementById('roTableContainer').classList.toggle('ro-compact')"><i class="bi bi-arrows-collapse"></i> Compact</button>
                                 <button class="btn btn-secondary" onclick="RunningOrders.clearFilters()"><i class="bi bi-x-circle"></i> Clear</button>
                             </div>
@@ -4002,6 +4013,30 @@
             filteredData: [],
             searchQuery: '',
             showMissing: false,
+            fit: true,
+
+            // Groups related fields so the whole order fits the screen at 100% zoom
+            fitColumns: () => {
+                const esc = v => Utils.escapeHtml(String(v ?? ''));
+                const two = (top, bottom) => `<strong>${top}</strong><div class="ro-sub">${bottom}</div>`;
+                const code = n => n.includes(' ') ? n.split(' ').map(w => w[0]).join('') : n.slice(0, 3).toUpperCase();
+                const chips = row => `<div class="ro-chips">${CONFIG.DEPARTMENTS.map(d => {
+                    const status = String(row[d.name]).replace(/<[^>]*>/g, '').trim();
+                    return `<span class="ro-chip ro-s-${status.toLowerCase().replace(/[^a-z]/g, '')}" title="${esc(d.name)}: ${esc(status)}">${esc(code(d.name))}</span>`;
+                }).join('')}</div>`;
+                return [
+                    { field: 'Work Order', label: 'Work Order', render: (v, r) => two(esc(v), esc(r.Customer)) },
+                    { field: 'Style', label: 'Style / Color', render: (v, r) => two(esc(v), esc(r.Color)) },
+                    { field: 'Pcs', label: 'Pcs / X Factory', render: (v, r) => two(esc(v), Utils.formatDate(r['X Factory Date'])) },
+                    { field: 'Current Stage', label: 'Departments', render: (v, r) => chips(r) },
+                    { field: 'Pending Department', label: 'Pending / Status', render: (v, r) => two(esc(v), esc(r['Overall Status'])) }
+                ];
+            },
+
+            toggleView: () => {
+                RunningOrders.fit = !RunningOrders.fit;
+                RunningOrders.renderTable();
+            },
             quick: 'all',
             pageSize: 15,
             hidden: new Set(),
@@ -4223,7 +4258,10 @@
             renderTable: () => {
                 const columns = RunningOrders.showMissing
                     ? ['Work Order', 'Departments', 'Last Entry'].map(f => ({ field: f, label: f, render: v => Utils.escapeHtml(String(v)) }))
-                    : PSRReport.columns().filter(c => !RunningOrders.hidden.has(c.field));
+                    : RunningOrders.fit ? RunningOrders.fitColumns() : PSRReport.columns().filter(c => !RunningOrders.hidden.has(c.field));
+                document.getElementById('roTableContainer').classList.toggle('ro-fit', RunningOrders.fit && !RunningOrders.showMissing);
+                document.getElementById('roView').textContent = RunningOrders.fit ? 'Show all columns' : 'Fit screen';
+                document.getElementById('roColumns').parentElement.style.display = RunningOrders.fit ? 'none' : '';
                 if (!RunningOrders.showMissing && Perm.level('running-order') === 'e') {
                     columns.unshift({ field: 'Work Order', label: 'Action', render: v => `<button class="btn btn-sm btn-secondary" title="Edit and save" data-wo="${Utils.escapeHtml(String(v))}" onclick="event.stopPropagation(); RunningOrders.openEdit(this.dataset.wo)"><i class="bi bi-pencil"></i> Edit</button> <button class="btn btn-sm btn-secondary" data-wo="${Utils.escapeHtml(String(v))}" onclick="event.stopPropagation(); RunningOrders.finish(this.dataset.wo)"><i class="bi bi-check2-circle"></i> Finish</button>` });
                 }
