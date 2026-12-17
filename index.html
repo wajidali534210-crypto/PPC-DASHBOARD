@@ -3867,17 +3867,20 @@
             },
 
             // PSR Report shows the pcs entered by each department instead of a status
-            pcsRow: (order) => {
-                const row = PSRReport.buildRow(order), total = Number(order.Pcs) || 0;
+            // Pcs entered in data entry for each department (0 when nothing entered)
+            pcsCells: (order) => {
+                const out = {}, total = Number(order.Pcs) || 0;
                 CONFIG.DEPARTMENTS.forEach(d => {
                     const e = (APP_DATA.departmentData[d.id] || []).find(x => String(x['Work Order']).trim() === String(order['Work Order']).trim());
                     const needed = !d.filter || Number(order[d.filter.field]) > d.filter.value || !!e;
-                    if (!needed || e?.Status === 'na') { row[d.name] = '0'; return; }
+                    if (!needed || e?.Status === 'na') { out[d.name] = '0'; return; }
                     const done = DepartmentModule.doneOf(order, e);
-                    row[d.name] = total > 0 && done >= total ? `<strong style="color:#2E7D32">${done}</strong>` : String(done);
+                    out[d.name] = total > 0 && done >= total ? `<strong style="color:#2E7D32">${done}</strong>` : String(done);
                 });
-                return row;
+                return out;
             },
+
+            pcsRow: (order) => Object.assign(PSRReport.buildRow(order), PSRReport.pcsCells(order)),
 
             // Builds one PSR row (CAD -> Dispatch timeline, current stage, overall status) for an order.
             // Shared with the Running Order tab so both stay in sync.
@@ -3932,7 +3935,7 @@
                     }
                 }
 
-                return {
+                const result = {
                     'Work Order': order['Work Order'],
                     'Customer': order.Customer,
                     'Style': order.Style,
@@ -3946,6 +3949,9 @@
                     'Pending Department': pendingDeptName,
                     'Latest Remarks': latestRemarks
                 };
+                // Pcs per department for display (hidden so filters and exports are unaffected)
+                Object.defineProperty(result, 'PcsBy', { value: PSRReport.pcsCells(order), enumerable: false });
+                return result;
             },
 
             clearFilters: () => {
@@ -3959,11 +3965,12 @@
             },
 
             // Shared column set (CAD -> Dispatch timeline) - also used by the Running Order tab
-            columns: () => {
+            // pcs = true shows the pcs entered per department instead of the status badge
+            columns: (pcs) => {
                 const deptColumns = CONFIG.DEPARTMENTS.map(d => ({ 
                     field: d.name, 
                     label: d.name,
-                    render: v => v // Already rendered as badge
+                    render: pcs ? (v, r) => (r.PcsBy && r.PcsBy[d.name]) ?? '0' : v => v
                 }));
                 return [
                     { field: 'Work Order', label: 'Work Order' },
@@ -4041,7 +4048,8 @@
                 const code = n => n.includes(' ') ? n.split(' ').map(w => w[0]).join('') : n.slice(0, 3).toUpperCase();
                 const chips = row => `<div class="ro-chips">${CONFIG.DEPARTMENTS.map(d => {
                     const status = String(row[d.name]).replace(/<[^>]*>/g, '').trim();
-                    return `<span class="ro-chip ro-s-${status.toLowerCase().replace(/[^a-z]/g, '')}" title="${esc(d.name)}: ${esc(status)}">${esc(code(d.name))}</span>`;
+                    const pcs = String((row.PcsBy && row.PcsBy[d.name]) ?? '0').replace(/<[^>]*>/g, '').trim();
+                    return `<span class="ro-chip ro-s-${status.toLowerCase().replace(/[^a-z]/g, '')}" title="${esc(d.name)}: ${esc(pcs)} pcs (${esc(status)})">${esc(code(d.name))} ${esc(pcs)}</span>`;
                 }).join('')}</div>`;
                 return [
                     { field: 'Work Order', label: 'Work Order', render: (v, r) => two(esc(v), esc(r.Customer)) },
@@ -4289,7 +4297,7 @@
             renderTable: () => {
                 const columns = RunningOrders.showMissing
                     ? ['Work Order', 'Departments', 'Last Entry'].map(f => ({ field: f, label: f, render: v => Utils.escapeHtml(String(v)) }))
-                    : RunningOrders.fit ? RunningOrders.fitColumns() : PSRReport.columns().filter(c => !RunningOrders.hidden.has(c.field));
+                    : RunningOrders.fit ? RunningOrders.fitColumns() : PSRReport.columns(true).filter(c => !RunningOrders.hidden.has(c.field));
                 document.getElementById('roTableContainer').classList.toggle('ro-fit', RunningOrders.fit && !RunningOrders.showMissing);
                 document.getElementById('roView').textContent = RunningOrders.fit ? 'Show all columns' : 'Fit screen';
                 document.getElementById('roColumns').parentElement.style.display = RunningOrders.fit ? 'none' : '';
@@ -4319,7 +4327,11 @@
             },
 
             exportExcel: () => {
-                const ws = XLSX.utils.json_to_sheet(RunningOrders.filteredData.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'string' ? v.replace(/<[^>]*>/g, '').trim() : v]))));
+                const ws = XLSX.utils.json_to_sheet(RunningOrders.filteredData.map(r => {
+                    const out = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'string' ? v.replace(/<[^>]*>/g, '').trim() : v]));
+                    if (r.PcsBy) CONFIG.DEPARTMENTS.forEach(d => { out[d.name] = Number(String(r.PcsBy[d.name]).replace(/<[^>]*>/g, '')) || 0; });
+                    return out;
+                }));
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'Running Orders');
                 XLSX.writeFile(wb, `Running_Orders_${new Date().toISOString().split('T')[0]}.xlsx`);
