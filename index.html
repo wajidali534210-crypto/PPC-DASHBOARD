@@ -1663,6 +1663,9 @@
         .ro-cols { display: flex; flex-wrap: wrap; gap: 6px 16px; padding-top: 8px; }
         #roTableContainer thead th { position: sticky; top: 0; }
         #roTableContainer .table-wrapper { max-height: 65vh; overflow: auto; }
+        #roTableContainer table { width: max-content; min-width: 100%; table-layout: auto; font-size: clamp(11px, 0.85vw, 14px); }
+        #roTableContainer td, #roTableContainer th { white-space: nowrap; }
+        @media (max-width: 700px) { .ro-bar > * { flex: 1 1 140px; } #roTableContainer td, #roTableContainer th { padding: 6px 8px; } }
         .ro-compact td, .ro-compact th { padding: 4px 8px !important; font-size: 12px; }
         #userModal .password-field .form-control { padding-right: 56px; }
         #userModal .password-toggle { z-index: 2; font-size: 18px; color: var(--primary); border-left: 1px solid var(--primary-200); }
@@ -4030,6 +4033,38 @@
                 RunningOrders.applyFilters();
             },
 
+            editFields: [['Customer', 'text'], ['Style', 'text'], ['Color', 'text'], ['Pcs', 'number'], ['X Factory Date', 'date']],
+
+            openEdit: (workOrder) => {
+                if (Perm.level('running-order') !== 'e') return UI.showToast('You do not have edit permission', 'danger');
+                const o = APP_DATA.orders.find(x => String(x['Work Order']) === workOrder);
+                if (!o) return;
+                const body = `<div class="row g-3">${RunningOrders.editFields.map(([f, type], i) => `<div class="col-md-6"><label class="form-label">${f}</label><input class="form-control" id="roEdit${i}" type="${type}" ${type === 'number' ? 'min="0" step="1"' : ''} value="${Utils.escapeHtml(String(o[f] ?? ''))}"></div>`).join('')}</div>`;
+                document.getElementById('modalsContainer').innerHTML = Components.modal('roEditModal', `Edit ${workOrder}`, body,
+                    `<button class="btn btn-secondary" onclick="UI.closeModal('roEditModal')">Cancel</button>
+                     <button class="btn btn-primary" data-wo="${Utils.escapeHtml(workOrder)}" onclick="RunningOrders.saveEdit(this.dataset.wo)">Save</button>`);
+                UI.openModal('roEditModal');
+            },
+
+            saveEdit: (workOrder) => {
+                const o = APP_DATA.orders.find(x => String(x['Work Order']) === workOrder);
+                if (!o || Perm.level('running-order') !== 'e') return;
+                const changed = { 'Work Order': workOrder };
+                for (const [i, [f, type]] of RunningOrders.editFields.entries()) {
+                    const input = document.getElementById('roEdit' + i).value.trim();
+                    const value = type === 'number' ? Number(input) : input;
+                    if (type === 'number' && (!Number.isInteger(value) || value < 0)) return UI.showToast('Pcs must be a whole number', 'warning');
+                    if (String(value) !== String(o[f] ?? '')) changed[f] = value;
+                }
+                UI.closeModal('roEditModal');
+                if (Object.keys(changed).length === 1) return;
+                Object.assign(o, changed);
+                SheetSync.save('saveOrders', [changed]);
+                UI.showToast(`${workOrder}: saving`, 'success');
+                RunningOrders.populateFilters();
+                RunningOrders.applyFilters();
+            },
+
             toggleMissing: () => {
                 RunningOrders.showMissing = !RunningOrders.showMissing;
                 RunningOrders.applyFilters();
@@ -4135,7 +4170,7 @@
                     ? ['Work Order', 'Departments', 'Last Entry'].map(f => ({ field: f, label: f, render: v => Utils.escapeHtml(String(v)) }))
                     : PSRReport.columns().filter(c => !RunningOrders.hidden.has(c.field));
                 if (!RunningOrders.showMissing && Perm.level('running-order') === 'e') {
-                    columns.unshift({ field: 'Work Order', label: 'Action', render: v => `<button class="btn btn-sm btn-secondary" data-wo="${Utils.escapeHtml(String(v))}" onclick="event.stopPropagation(); RunningOrders.finish(this.dataset.wo)"><i class="bi bi-check2-circle"></i> Finish</button>` });
+                    columns.unshift({ field: 'Work Order', label: 'Action', render: v => `<button class="btn btn-sm btn-secondary" title="Edit and save" data-wo="${Utils.escapeHtml(String(v))}" onclick="event.stopPropagation(); RunningOrders.openEdit(this.dataset.wo)"><i class="bi bi-pencil"></i> Edit</button> <button class="btn btn-sm btn-secondary" data-wo="${Utils.escapeHtml(String(v))}" onclick="event.stopPropagation(); RunningOrders.finish(this.dataset.wo)"><i class="bi bi-check2-circle"></i> Finish</button>` });
                 }
                 const pageData = Utils.paginateData(RunningOrders.filteredData, State.pagination.page, RunningOrders.pageSize);
                 const totalPages = Utils.getTotalPages(RunningOrders.filteredData, RunningOrders.pageSize);
