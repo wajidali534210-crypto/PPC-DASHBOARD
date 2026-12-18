@@ -3708,16 +3708,20 @@
                 ...(r.entry || {}), 'Work Order': r.wo, Department: CONFIG.DEPARTMENTS.find(d => d.id === deptId).name,
                 Status: DepartmentModule.derive(base, done, r.total), 'Done Pcs': done,
                 'Entry Date': DepartmentModule.today(), 'Entry User': State.currentUser?.name || 'User',
-                Remarks: r.entry?.Remarks || '', Timestamp: new Date().toISOString()
+                Remarks: r.entry?.Remarks === DepartmentModule.SYS_REMARK ? '' : (r.entry?.Remarks || ''), Timestamp: new Date().toISOString()
             }),
 
-            // When RFI pcs are entered, EMB and HTL (where the order needs them) get an entry automatically if they have none.
-            // Pcs = the RFI pcs, because those pcs must have passed EMB / HTL first. Existing EMB / HTL entries are never changed.
+            // Remark written when the system fills EMB / HTL from the RFI entry (the user's own entry replaces it)
+            SYS_REMARK: 'Entered by system as per RFI entry',
+
+            // When RFI pcs are entered, EMB and HTL (where the order needs them) are filled by the system if the user has
+            // not entered them (no entry, or an entry with 0 pcs). Pcs = the RFI pcs, because those pcs must have passed EMB / HTL first.
+            // Entries with pcs, Not Required or On Hold are never changed. Remarks say it was entered by the system.
             autoFeed: (entries) => {
                 const M = DepartmentModule, fed = [];
                 const orders = new Map(APP_DATA.orders.map(o => [String(o['Work Order']).trim(), o]));
                 const have = {};
-                ['emb', 'htl'].forEach(id => have[id] = new Set((APP_DATA.departmentData[id] || []).map(e => String(e['Work Order']).trim())));
+                ['emb', 'htl'].forEach(id => have[id] = new Map((APP_DATA.departmentData[id] || []).map(e => [String(e['Work Order']).trim(), e])));
                 entries.forEach(n => {
                     const wo = String(n['Work Order']).trim(), order = orders.get(wo);
                     if (!order) return;
@@ -3726,18 +3730,20 @@
                     ['emb', 'htl'].forEach(id => {
                         const d = CONFIG.DEPARTMENTS.find(x => x.id === id);
                         if (!(order._ph || Number(order[d.filter.field]) > d.filter.value)) return;
-                        if (have[id].has(wo)) return;
-                        have[id].add(wo);
+                        const old = have[id].get(wo);
+                        if (old && (M.doneOf(order, old) > 0 || old.Status === 'na' || old.Status === 'onhold')) return;
                         const total = Number(order.Pcs) || 0;
-                        const e = { 'Work Order': wo, Department: d.name, Status: M.derive(undefined, done, total), 'Done Pcs': done,
-                            'Entry Date': M.today(), 'Entry User': State.currentUser?.name || 'User', Remarks: 'Auto-fed from RFI', Timestamp: new Date().toISOString() };
-                        (APP_DATA.departmentData[id] || (APP_DATA.departmentData[id] = [])).unshift(e); fed.push(e);
+                        const e = { ...(old || {}), 'Work Order': wo, Department: d.name, Status: M.derive(undefined, done, total), 'Done Pcs': done,
+                            'Entry Date': M.today(), 'Entry User': State.currentUser?.name || 'User', Remarks: M.SYS_REMARK, Timestamp: new Date().toISOString() };
+                        const list = APP_DATA.departmentData[id] || (APP_DATA.departmentData[id] = []);
+                        if (old) list[list.indexOf(old)] = e; else list.unshift(e);
+                        have[id].set(wo, e); fed.push(e);
                     });
                 });
                 if (!fed.length) return 0;
                 SheetSync.save('saveEntry', fed);
                 DepartmentModule.updateBadges();
-                UI.showToast(`${fed.length} EMB / HTL entries auto-fed from RFI`, 'info');
+                UI.showToast(`${fed.length} EMB / HTL entries filled by system from RFI`, 'info');
                 return fed.length;
             },
 
@@ -3783,8 +3789,9 @@
                 if (!r) return false;
                 if (M.locked(r)) { UI.showToast(`${wo}: marked Finished - only admin can change entries`, 'danger'); return false; }
                 if (!Number.isInteger(add) || add <= 0) { UI.showToast('Enter a whole number greater than 0', 'warning'); return false; }
-                const ok = M.store(deptId, [M.makeEntry(deptId, r, r.done + add)]);
-                if (ok && r.total > 0 && r.done + add > r.total) UI.showToast(`${wo}: ${Utils.formatNumber(r.done + add)} pcs is ${Utils.formatNumber(r.done + add - r.total)} more than order qty (${Utils.formatNumber(r.total)}). Saved and flagged in Data Check`, 'warning');
+                const base = r.entry?.Remarks === M.SYS_REMARK ? 0 : r.done;   // pcs filled by the system are replaced, not added to
+                const ok = M.store(deptId, [M.makeEntry(deptId, r, base + add)]);
+                if (ok && r.total > 0 && base + add > r.total) UI.showToast(`${wo}: ${Utils.formatNumber(base + add)} pcs is ${Utils.formatNumber(base + add - r.total)} more than order qty (${Utils.formatNumber(r.total)}). Saved and flagged in Data Check`, 'warning');
                 return ok;
             },
 
@@ -4135,28 +4142,22 @@
             // Shared with the Running Order tab so both stay in sync.
             buildRow: (order) => {
                 const timeline = [];
+                let reached = '';
                 CONFIG.DEPARTMENTS.forEach(dept => {
                     const entries = EntryIdx.list(dept.id, order['Work Order']);
                     if (entries.length > 0) {
                         const latest = (entries.length > 1 ? [...entries] : entries).sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp))[0];
                         timeline[dept.id] = latest.Status;
+                        if (latest.Status !== 'na' && latest.Status !== 'onhold' && DepartmentModule.doneOf(order, latest) > 0) reached = dept.id;
                     } else {
-                        timeline[dept.id] = 'pending';
+                        // EMB / HTL that the order does not need are Not Required, not pending
+                        timeline[dept.id] = dept.filter && !order._ph && !(Number(order[dept.filter.field]) > dept.filter.value) ? 'na' : 'pending';
                     }
                 });
 
-                // Determine current stage
+                // Current stage = the last department the order has actually reached (pcs entered there)
                 const stages = CONFIG.DEPARTMENTS.map(d => d.id);
-                let currentStage = 'Not Started';
-                for (const stage of stages) {
-                    if (timeline[stage] === 'inprogress' || timeline[stage] === 'pending') {
-                        currentStage = CONFIG.DEPARTMENTS.find(d => d.id === stage)?.name || stage;
-                        break;
-                    }
-                    if (timeline[stage] === 'completed') {
-                        currentStage = CONFIG.DEPARTMENTS.find(d => d.id === stage)?.name || stage;
-                    }
-                }
+                let currentStage = reached ? (CONFIG.DEPARTMENTS.find(d => d.id === reached)?.name || reached) : 'Not Started';
 
                 // Overall status
                 const allCompleted = stages.every(s => timeline[s] === 'completed' || timeline[s] === 'na');
@@ -4171,7 +4172,9 @@
                 else if (anyInProgress) overallStatus = 'In Progress';
 
                 // Pending department
-                const pendingDept = stages.find(s => timeline[s] === 'pending' || timeline[s] === 'inprogress');
+                // Pending department = the next one the order has to go through after the last one it reached (the reached one itself if only partly done)
+                const from = reached ? stages.indexOf(reached) : 0;
+                const pendingDept = stages.find((s, i) => i >= from && (timeline[s] === 'pending' || timeline[s] === 'inprogress'));
                 const pendingDeptName = pendingDept ? CONFIG.DEPARTMENTS.find(d => d.id === pendingDept)?.name : '-';
 
                 // Latest remarks
