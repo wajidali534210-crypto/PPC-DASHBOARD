@@ -3715,24 +3715,37 @@
             // Pcs = the RFI pcs, because those pcs must have passed EMB / HTL first. Existing EMB / HTL entries are never changed.
             autoFeed: (entries) => {
                 const M = DepartmentModule, fed = [];
+                const orders = new Map(APP_DATA.orders.map(o => [String(o['Work Order']).trim(), o]));
+                const have = {};
+                ['emb', 'htl'].forEach(id => have[id] = new Set((APP_DATA.departmentData[id] || []).map(e => String(e['Work Order']).trim())));
                 entries.forEach(n => {
-                    const wo = String(n['Work Order']).trim(), order = APP_DATA.orders.find(o => String(o['Work Order']).trim() === wo);
+                    const wo = String(n['Work Order']).trim(), order = orders.get(wo);
                     if (!order) return;
                     const done = M.doneOf(order, n);
                     if (!(done > 0) || n.Status === 'na') return;
                     ['emb', 'htl'].forEach(id => {
-                        const d = CONFIG.DEPARTMENTS.find(x => x.id === id), list = APP_DATA.departmentData[id] || (APP_DATA.departmentData[id] = []);
+                        const d = CONFIG.DEPARTMENTS.find(x => x.id === id);
                         if (!(order._ph || Number(order[d.filter.field]) > d.filter.value)) return;
-                        if (list.some(e => String(e['Work Order']).trim() === wo)) return;
+                        if (have[id].has(wo)) return;
+                        have[id].add(wo);
                         const total = Number(order.Pcs) || 0;
                         const e = { 'Work Order': wo, Department: d.name, Status: M.derive(undefined, done, total), 'Done Pcs': done,
                             'Entry Date': M.today(), 'Entry User': State.currentUser?.name || 'User', Remarks: 'Auto-fed from RFI', Timestamp: new Date().toISOString() };
-                        list.unshift(e); fed.push(e);
+                        (APP_DATA.departmentData[id] || (APP_DATA.departmentData[id] = [])).unshift(e); fed.push(e);
                     });
                 });
-                if (!fed.length) return;
+                if (!fed.length) return 0;
                 SheetSync.save('saveEntry', fed);
+                DepartmentModule.updateBadges();
                 UI.showToast(`${fed.length} EMB / HTL entries auto-fed from RFI`, 'info');
+                return fed.length;
+            },
+
+            // Orders that already passed RFI but have no EMB / HTL entry (done before this feature, or skipped) are fixed too.
+            // Runs after every load for users who can edit RFI.
+            sweepRfi: () => {
+                if (Perm.level('rfi') !== 'e' || SheetSync.queue.length) return 0;
+                return DepartmentModule.autoFeed(APP_DATA.departmentData.rfi || []);
             },
 
             store: (deptId, entries) => {
@@ -6017,6 +6030,7 @@
             initEventListeners();
             initDateTime();
             await SheetSync.load();
+            if (!SheetSync.loadFailed) DepartmentModule.sweepRfi();
             UI.updateNotificationBadge();
             UI.navigate('dashboard');
             
@@ -6088,6 +6102,7 @@
                     CONFIG.DEPARTMENTS.forEach(d => APP_DATA.departmentData[d.id] = r.entries.filter(e => e.Department === d.name));
                     SheetSync.recalc();
                     SheetSync.status('ok');
+                    DepartmentModule.sweepRfi();
                     AutoSync.redraw();
                 } catch (e) {
                     SheetSync.status('error', '⚠ Sync failed, retrying');
