@@ -3065,8 +3065,8 @@
             },
 
             populateFilters: () => {
-                const customers = [...new Set(APP_DATA.orders.map(o => o.Customer))].sort();
-                const divisions = [...new Set(APP_DATA.orders.map(o => o.Division))].sort();
+                const customers = [...new Set(APP_DATA.orders.filter(o => !o._ph).map(o => o.Customer))].sort();
+                const divisions = [...new Set(APP_DATA.orders.filter(o => !o._ph).map(o => o.Division))].sort();
                 
                 document.getElementById('filterCustomer').innerHTML = '<option value="">All Customers</option>' + 
                     customers.map(c => `<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('');
@@ -3176,7 +3176,8 @@
                 OrderDetails.importData.forEach(row => {
                     const workOrder = row[mapping['Work Order']];
                     if (!workOrder) { errors++; return; }
-                    if (APP_DATA.orders.some(o => o['Work Order'] === workOrder)) { duplicates++; return; }
+                    if (APP_DATA.orders.some(o => !o._ph && o['Work Order'] === workOrder)) { duplicates++; return; }
+                    SheetSync.dropPH(workOrder);
                     
                     const newOrder = {};
                     CONFIG.ORDER_FIELDS.forEach(field => {
@@ -3203,7 +3204,7 @@
                 const division = document.getElementById('filterDivision').value;
                 const dateFrom = document.getElementById('filterDateFrom').value;
                 
-                let data = APP_DATA.orders;
+                let data = APP_DATA.orders.filter(o => !o._ph);
                 
                 if (OrderDetails.searchQuery) {
                     data = data.filter(o => 
@@ -3336,10 +3337,11 @@
                 }
 
                 if (workOrder === 'new') {
-                    if (APP_DATA.orders.some(o => o['Work Order'] === data['Work Order'])) {
+                    if (APP_DATA.orders.some(o => !o._ph && o['Work Order'] === data['Work Order'])) {
                         UI.showToast('Work Order already exists', 'danger');
                         return;
                     }
+                    SheetSync.dropPH(data['Work Order']);
                     APP_DATA.orders.unshift(data);
                     UI.showToast('Work Order created successfully', 'success');
                 } else {
@@ -3381,12 +3383,14 @@
 
             // Deletes all Work Orders and their department entries
             deleteAll: () => {
-                if (!APP_DATA.orders.length) return UI.showToast('There is no Work Order to delete', 'info');
-                if (!confirm(`Delete all ${APP_DATA.orders.length} Work Orders and their department entries? This cannot be undone.`)) return;
+                const realOrders = APP_DATA.orders.filter(o => !o._ph);
+                if (!realOrders.length) return UI.showToast('There is no Work Order to delete', 'info');
+                if (!confirm(`Delete all ${realOrders.length} Work Orders and their department entries? This cannot be undone.`)) return;
                 if (prompt("Type 'DELETE' to confirm:") !== 'DELETE') return UI.showToast('Delete cancelled', 'info');
 
-                const ids = APP_DATA.orders.map(o => o['Work Order']);
+                const ids = realOrders.map(o => o['Work Order']);
                 APP_DATA.orders = [];
+                SheetSync.addPH();
                 CONFIG.DEPARTMENTS.forEach(d => APP_DATA.departmentData[d.id] = []);
 
                 SheetSync.save('deleteOrders', ids);
@@ -3707,6 +3711,30 @@
                 Remarks: r.entry?.Remarks || '', Timestamp: new Date().toISOString()
             }),
 
+            // When RFI pcs are entered, EMB and HTL (where the order needs them) get an entry automatically if they have none.
+            // Pcs = the RFI pcs, because those pcs must have passed EMB / HTL first. Existing EMB / HTL entries are never changed.
+            autoFeed: (entries) => {
+                const M = DepartmentModule, fed = [];
+                entries.forEach(n => {
+                    const wo = String(n['Work Order']).trim(), order = APP_DATA.orders.find(o => String(o['Work Order']).trim() === wo);
+                    if (!order) return;
+                    const done = M.doneOf(order, n);
+                    if (!(done > 0) || n.Status === 'na') return;
+                    ['emb', 'htl'].forEach(id => {
+                        const d = CONFIG.DEPARTMENTS.find(x => x.id === id), list = APP_DATA.departmentData[id] || (APP_DATA.departmentData[id] = []);
+                        if (!(order._ph || Number(order[d.filter.field]) > d.filter.value)) return;
+                        if (list.some(e => String(e['Work Order']).trim() === wo)) return;
+                        const total = Number(order.Pcs) || 0;
+                        const e = { 'Work Order': wo, Department: d.name, Status: M.derive(undefined, done, total), 'Done Pcs': done,
+                            'Entry Date': M.today(), 'Entry User': State.currentUser?.name || 'User', Remarks: 'Auto-fed from RFI', Timestamp: new Date().toISOString() };
+                        list.unshift(e); fed.push(e);
+                    });
+                });
+                if (!fed.length) return;
+                SheetSync.save('saveEntry', fed);
+                UI.showToast(`${fed.length} EMB / HTL entries auto-fed from RFI`, 'info');
+            },
+
             store: (deptId, entries) => {
                 if (SheetSync.on && !SheetSync.v2 && entries.some(e => Number(e['Done Pcs']) > 0)) {
                     UI.showToast('Code.gs is outdated. Paste the new Code.gs and use Deploy > New version', 'danger');
@@ -3718,6 +3746,7 @@
                     if (i >= 0) list[i] = n; else list.unshift(n);
                 });
                 SheetSync.save('saveEntry', entries);
+                if (deptId === 'rfi') DepartmentModule.autoFeed(entries);
                 DepartmentModule.refresh(deptId);
                 return true;
             },
@@ -3985,6 +4014,7 @@
                 });
 
                 if (synced.length) SheetSync.save('saveEntry', synced);
+                if (deptId === 'rfi' && synced.length) DepartmentModule.autoFeed(synced);
                 UI.showToast(`Import done: ${created} created, ${updated} updated${errors ? ', ' + errors + ' skipped (no Work Order)' : ''}${lockedSkipped ? ', ' + lockedSkipped + ' skipped (Finished)' : ''}`, synced.length ? 'success' : 'warning');
                 UI.closeModal('deptImportPreview');
                 DepartmentModule.init(deptId);
@@ -4034,7 +4064,8 @@
 
             handleSearch: (query) => {
                 PSRReport.searchQuery = query.toLowerCase();
-                PSRReport.applyFilters();
+                clearTimeout(PSRReport._t);
+                PSRReport._t = setTimeout(PSRReport.applyFilters, 250);
             },
 
             applyFilters: () => {
@@ -4058,7 +4089,7 @@
                 if (dateFrom) data = data.filter(o => o['X Factory Date'] >= dateFrom);
                 if (dateTo) data = data.filter(o => o['X Factory Date'] <= dateTo);
                 
-                PSRReport.filteredData = data.map(PSRReport.pcsRow);
+                PSRReport.filteredData = EntryIdx.run(() => data.map(PSRReport.pcsRow));
                 
                 State.pagination.page = 1;
                 PSRReport.renderTable();
@@ -4069,7 +4100,7 @@
             pcsCells: (order) => {
                 const out = {}, total = Number(order.Pcs) || 0;
                 CONFIG.DEPARTMENTS.forEach(d => {
-                    const e = (APP_DATA.departmentData[d.id] || []).find(x => String(x['Work Order']).trim() === String(order['Work Order']).trim());
+                    const e = EntryIdx.list(d.id, order['Work Order'])[0];
                     const needed = !d.filter || Number(order[d.filter.field]) > d.filter.value || !!e;
                     if (!needed || e?.Status === 'na') { out[d.name] = '0'; return; }
                     const done = DepartmentModule.doneOf(order, e);
@@ -4079,16 +4110,16 @@
                 return out;
             },
 
-            pcsRow: (order) => Object.assign(PSRReport.buildRow(order), PSRReport.pcsCells(order)),
+            pcsRow: (order) => { const row = PSRReport.buildRow(order); return Object.assign(row, row.PcsBy); },
 
             // Builds one PSR row (CAD -> Dispatch timeline, current stage, overall status) for an order.
             // Shared with the Running Order tab so both stay in sync.
             buildRow: (order) => {
                 const timeline = [];
                 CONFIG.DEPARTMENTS.forEach(dept => {
-                    const entries = (APP_DATA.departmentData[dept.id] || []).filter(e => e['Work Order'] === order['Work Order']);
+                    const entries = EntryIdx.list(dept.id, order['Work Order']);
                     if (entries.length > 0) {
-                        const latest = entries.sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp))[0];
+                        const latest = (entries.length > 1 ? [...entries] : entries).sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp))[0];
                         timeline[dept.id] = latest.Status;
                     } else {
                         timeline[dept.id] = 'pending';
@@ -4127,7 +4158,7 @@
                 // Latest remarks
                 let latestRemarks = '-';
                 for (const stage of [...stages].reverse()) {
-                    const entries = (APP_DATA.departmentData[stage] || []).filter(e => e['Work Order'] === order['Work Order']);
+                    const entries = EntryIdx.list(stage, order['Work Order']);
                     if (entries.length > 0 && entries[0].Remarks) {
                         latestRemarks = entries[0].Remarks;
                         break;
@@ -4236,6 +4267,31 @@
         // process or the order qty, status that does not match pcs, bad entry dates.
         // Needs entries of every department, so it runs for admins / users who can view all departments.
         // ========================================
+        // Fast lookup of department entries by Work Order. Built once per bulk operation (EntryIdx.run) instead of
+        // scanning every entry for every order, which made PSR / Running Order / Summary very slow.
+        const EntryIdx = {
+            cache: null,
+            build() {
+                const c = {};
+                CONFIG.DEPARTMENTS.forEach(d => {
+                    const m = new Map();
+                    (APP_DATA.departmentData[d.id] || []).forEach(e => { const k = String(e['Work Order']).trim(); const a = m.get(k); if (a) a.push(e); else m.set(k, [e]); });
+                    c[d.id] = m;
+                });
+                return c;
+            },
+            run(fn) {
+                const own = !EntryIdx.cache;
+                if (own) EntryIdx.cache = EntryIdx.build();
+                try { return fn(); } finally { if (own) EntryIdx.cache = null; }
+            },
+            list(deptId, wo) {
+                const k = String(wo).trim();
+                if (EntryIdx.cache) return EntryIdx.cache[deptId].get(k) || [];
+                return (APP_DATA.departmentData[deptId] || []).filter(e => String(e['Work Order']).trim() === k);
+            }
+        };
+
         const DataCheck = {
             map: {}, list: [], type: '', wo: '',
 
@@ -4288,8 +4344,8 @@
             all: () => {
                 if (!DataCheck.canRun()) return { list: [], byWo: {} };
                 const idx = DataCheck.index(), list = [];
-                const known = new Set(APP_DATA.orders.map(o => String(o['Work Order']).trim()));
-                APP_DATA.orders.filter(Utils.isRunning).forEach(o => list.push(...DataCheck.check(o, idx)));
+                const known = new Set(APP_DATA.orders.filter(o => !o._ph).map(o => String(o['Work Order']).trim()));
+                APP_DATA.orders.filter(o => Utils.isRunning(o) && !o._ph).forEach(o => list.push(...DataCheck.check(o, idx)));
                 CONFIG.DEPARTMENTS.forEach(d => idx[d.id].forEach((e, wo) => {
                     if (!known.has(wo)) list.push({ wo, customer: '', dept: d.name, type: 'Not in Order Details', detail: 'Department entry exists, but this Work Order is not in Order Details', user: e['Entry User'] || '', date: String(e['Entry Date'] || '').slice(0, 10) });
                 }));
@@ -4298,8 +4354,23 @@
                 return { list, byWo };
             },
 
+            // Cheap fingerprint of the data; the full check only re-runs when something really changed
+            sig: () => {
+                let p = 0, run = 0, c = 0, t = '';
+                APP_DATA.orders.forEach(o => { p += Number(o.Pcs) || 0; if (Utils.isRunning(o)) run++; c += String(o.Customer || '').length; });
+                const parts = [DataCheck.canRun(), APP_DATA.orders.length, p, run, c];
+                CONFIG.DEPARTMENTS.forEach(d => {
+                    const l = APP_DATA.departmentData[d.id] || []; let done = 0, ts = '';
+                    l.forEach(e => { done += Number(e['Done Pcs']) || 0; const x = String(e.Timestamp || ''); if (x > ts) ts = x; });
+                    parts.push(l.length, done, ts);
+                });
+                return parts.join('|');
+            },
+
             refresh: () => {
-                const r = DataCheck.all();
+                const sig = DataCheck.sig();
+                if (sig !== DataCheck._sig) { const r = DataCheck.all(); DataCheck._sig = sig; DataCheck._r = r; }
+                const r = DataCheck._r;
                 DataCheck.list = r.list; DataCheck.map = r.byWo;
                 const show = DataCheck.canRun();
                 document.querySelectorAll('.dc-btn').forEach(b => {
@@ -4439,7 +4510,7 @@
 
             // Work Orders that have department entries but are not in Order Details
             missingRows: () => {
-                const known = new Set(APP_DATA.orders.map(o => String(o['Work Order']).trim()));
+                const known = new Set(APP_DATA.orders.filter(o => !o._ph).map(o => String(o['Work Order']).trim()));
                 const found = new Map();
                 CONFIG.DEPARTMENTS.forEach(d => (APP_DATA.departmentData[d.id] || []).forEach(e => {
                     const wo = String(e['Work Order'] || '').trim();
@@ -4465,7 +4536,7 @@
                 if (Perm.level('running-order') !== 'e') return UI.showToast('You do not have edit permission', 'danger');
                 const o = APP_DATA.orders.find(x => String(x['Work Order']) === workOrder);
                 if (!o || !confirm(`Mark ${workOrder} as Finished? Only the admin can undo this from Order Details.`)) return;
-                o['Running Status'] = 'Finished';
+                o['Running Status'] = 'Finished'; delete o._ph;
                 SheetSync.save('saveOrders', [{ 'Work Order': workOrder, 'Running Status': 'Finished' }]);
                 UI.showToast(`${workOrder}: marked Finished`, 'success');
                 RunningOrders.populateFilters();
@@ -4497,6 +4568,7 @@
                 }
                 UI.closeModal('roEditModal');
                 if (Object.keys(changed).length === 1) return;
+                if (o._ph) { changed['Running Status'] = 'Running'; delete o._ph; }   // saving details turns a Not Found order into a real one
                 Object.assign(o, changed);
                 SheetSync.save('saveOrders', [changed]);
                 UI.showToast(`${workOrder}: saving`, 'success');
@@ -4525,7 +4597,9 @@
                 return APP_DATA.orders.filter(Utils.isRunning);
             },
 
-            summaryData: () => {
+            summaryData: () => EntryIdx.run(() => RunningOrders.summaryDataRaw()),
+
+            summaryDataRaw: () => {
                 const orders = RunningOrders.summaryOrders();
                 const D = CONFIG.DEPARTMENTS;
                 const depts = D.map(d => ({ name: d.name, orders: 0, total: 0, done: 0, wip: 0, wipOrders: 0, waiting: 0 }));
@@ -4539,7 +4613,7 @@
                     const total = Number(o.Pcs) || 0, wo = String(o['Work Order']).trim();
                     let prev = total, last = 0;
                     const wips = D.map((d, i) => {
-                        const e = (APP_DATA.departmentData[d.id] || []).find(x => String(x['Work Order']).trim() === wo);
+                        const e = EntryIdx.list(d.id, wo)[0];
                         const needed = !d.filter || Number(o[d.filter.field]) > d.filter.value || !!e;
                         if (!needed || e?.Status === 'na') return null;
                         const done = Math.min(DepartmentModule.doneOf(o, e), total || Infinity);
@@ -4695,12 +4769,12 @@
                 if (State.currentUser?.role !== 'admin') return;
                 const key = v => String(v).trim().toLowerCase();
                 const pasted = [...new Set(document.getElementById('roList').value.split(/[\r\n\t,;]+/).map(key).filter(Boolean))];
-                const wanted = new Set(pasted), known = new Set(APP_DATA.orders.map(o => key(o['Work Order'])));
+                const wanted = new Set(pasted), known = new Set(APP_DATA.orders.filter(o => !o._ph).map(o => key(o['Work Order'])));
                 const missing = pasted.filter(w => !known.has(w));
                 const original = new Map();
                 document.getElementById('roList').value.split(/[\r\n\t,;]+/).map(t => t.trim()).filter(Boolean).forEach(t => { if (!original.has(key(t))) original.set(key(t), t); });
                 if (pasted.length === missing.length) return UI.showToast('None of these Work Orders are in Order Details', 'danger');
-                const changes = APP_DATA.orders.filter(o => Utils.isRunning(o) !== wanted.has(key(o['Work Order'])));
+                const changes = APP_DATA.orders.filter(o => !o._ph && Utils.isRunning(o) !== wanted.has(key(o['Work Order'])));
                 const finishing = changes.filter(Utils.isRunning).length;
                 const note = missing.length ? `\nNot found in Order Details (${missing.length}): ${missing.slice(0, 10).join(', ')}${missing.length > 10 ? ' ...' : ''}` : '';
                 if (!confirm(`Running: ${pasted.length - missing.length}\nWill be marked Finished: ${finishing}\nWill return to Running: ${changes.length - finishing}${note}\n\nContinue?`)) return;
@@ -4714,6 +4788,7 @@
                 const pendingList = missing.map(k => original.get(k) || k);
                 APP_DATA.pending.length = 0; APP_DATA.pending.push(...pendingList);
                 SheetSync.save('saveRunPending', pendingList);
+                SheetSync.addPH();
                 UI.closeModal('roListModal');
                 RunningOrders.populateFilters();
                 RunningOrders.clearFilters();
@@ -4759,7 +4834,8 @@
 
             handleSearch: (query) => {
                 RunningOrders.searchQuery = query.toLowerCase();
-                RunningOrders.applyFilters();
+                clearTimeout(RunningOrders._t);
+                RunningOrders._t = setTimeout(RunningOrders.applyFilters, 250);
             },
 
             applyFilters: () => {
@@ -4784,7 +4860,7 @@
                     document.getElementById('roCards').innerHTML = items.map(([k, label, n]) => `<button type="button" class="ro-card ro-${k}" aria-pressed="${k === active}" onclick="RunningOrders.setQuick('${k}')"><strong>${n}</strong>${label}</button>`).join('');
                 };
                 if (RunningOrders.showMissing) {
-                    cards(APP_DATA.orders.filter(Utils.isRunning).map(PSRReport.buildRow));
+                    cards(EntryIdx.run(() => APP_DATA.orders.filter(Utils.isRunning).map(PSRReport.buildRow)));
                     RunningOrders.filteredData = missing.filter(r => r['Work Order'].toLowerCase().includes(search));
                     State.pagination.page = 1;
                     RunningOrders.renderTable();
@@ -4809,7 +4885,7 @@
                 if (dateFrom) data = data.filter(o => o['X Factory Date'] >= dateFrom);
                 if (dateTo) data = data.filter(o => o['X Factory Date'] <= dateTo);
 
-                let rows = data.map(PSRReport.buildRow);
+                let rows = EntryIdx.run(() => data.map(PSRReport.buildRow));
                 const stage = document.getElementById('roStage').value;
                 if (stage) rows = rows.filter(r => r['Pending Department'] === stage);
                 cards(rows);
@@ -5120,6 +5196,26 @@
                 });
                 return o;
             },
+            // "Not Found" Work Orders (pasted in the running list, not yet in Order Details) become temporary
+            // running orders, so they show in PSR, Running Order and every department (CAD to Dispatch) and accept entries.
+            // They are never saved as orders; the real order replaces them once it is added in Order Details.
+            addPH() {
+                APP_DATA.orders = APP_DATA.orders.filter(o => !o._ph);
+                const known = new Set(APP_DATA.orders.map(o => String(o['Work Order']).trim()));
+                APP_DATA.pending.forEach(w => {
+                    const wo = String(w).trim();
+                    if (!wo || known.has(wo)) return;
+                    known.add(wo);
+                    const o = {};
+                    CONFIG.ORDER_FIELDS.forEach(f => o[f] = '');
+                    SheetSync.fix(o);
+                    Object.assign(o, { 'Work Order': wo, Customer: 'NOT IN ORDER DETAILS', Style: '-', 'Running Status': 'Running', 'No Of Embroidery': 1, 'No Of Stickers': 1, _ph: true });
+                    APP_DATA.orders.push(o);
+                });
+            },
+            dropPH(wo) {
+                APP_DATA.orders = APP_DATA.orders.filter(o => !(o._ph && String(o['Work Order']).trim() === String(wo).trim()));
+            },
             recalc() {
                 const o = APP_DATA.orders.filter(Utils.isRunning), k = APP_DATA.kpis, all = Object.values(APP_DATA.departmentData).flat();
                 const st = x => all.filter(d => d['Work Order'] === x['Work Order']);
@@ -5129,8 +5225,8 @@
                 k.inProgress = o.filter(x => st(x).some(e => e.Status === 'inprogress')).length;
                 k.completedOrders = o.filter(x => { const a = st(x); return a.length && a.every(e => e.Status === 'completed' || e.Status === 'na'); }).length;
                 k.overdueOrders = o.filter(x => new Date(x['X Factory Date']) < new Date()).length;
-                k.embRequired = o.filter(x => x['No Of Embroidery'] > 0).length;
-                k.htlRequired = o.filter(x => x['No Of Stickers'] > 0).length;
+                k.embRequired = o.filter(x => !x._ph && x['No Of Embroidery'] > 0).length;
+                k.htlRequired = o.filter(x => !x._ph && x['No Of Stickers'] > 0).length;
                 const nt = `${k.overdueOrders} Orders Overdue`, was = State.notifications[0];
                 State.notifications = k.overdueOrders ? [{ type: 'warning', title: nt, message: 'X Factory Date has passed', read: !!(was && was.title === nt && was.read) }] : [];
                 UI.updateNotificationBadge();
@@ -5155,9 +5251,11 @@
                 try {
                     this.status('saving', '⟳ Loading…');
                     const r = await this.call('load');
+                    AutoSync.last = JSON.stringify([r.orders, r.entries, r.pending]);
                     this.v2 = (r.v || 1) >= 2;
                     APP_DATA.orders.push(...r.orders.map(this.fix));
                     APP_DATA.pending.push(...(r.pending || []).map(x => String(x['Work Order']).trim()).filter(Boolean));
+                    this.addPH();
                     r.entries.forEach(e => {
                         const d = CONFIG.DEPARTMENTS.find(x => x.name === e.Department);
                         if (d) APP_DATA.departmentData[d.id].push(e);
@@ -5958,7 +6056,7 @@
         setInterval(() => {
             const show = Auth.creds.token && CONFIG.DEPARTMENTS.some(d => d.id === State.currentPage) && Perm.level(State.currentPage) === 'e';
             document.getElementById('quickSave').style.display = show ? '' : 'none';
-        }, 500);
+        }, 1000);
 
         const AutoSync = {
             running: false,
@@ -5970,14 +6068,18 @@
                 try {
                     const r = await SheetSync.call('load');
                     if (AutoSync.editing() || !Auth.creds.token) return;   // the user started working meanwhile
-                    const snapshot = () => JSON.stringify([APP_DATA.orders, APP_DATA.departmentData]);
-                    const before = snapshot();
+                    const sig = JSON.stringify([r.orders, r.entries, r.pending]);   // taken before fix() changes the objects
+                    if (sig === AutoSync.last) { SheetSync.status('ok'); return; }   // nothing changed: no rebuild, no redraw
+                    AutoSync.last = sig;
                     APP_DATA.orders.length = 0;
                     APP_DATA.orders.push(...r.orders.map(SheetSync.fix));
+                    APP_DATA.pending.length = 0;
+                    APP_DATA.pending.push(...(r.pending || []).map(x => String(x['Work Order']).trim()).filter(Boolean));
+                    SheetSync.addPH();
                     CONFIG.DEPARTMENTS.forEach(d => APP_DATA.departmentData[d.id] = r.entries.filter(e => e.Department === d.name));
                     SheetSync.recalc();
                     SheetSync.status('ok');
-                    if (snapshot() !== before) AutoSync.redraw();
+                    AutoSync.redraw();
                 } catch (e) {
                     SheetSync.status('error', '⚠ Sync failed, retrying');
                 } finally {
@@ -6020,7 +6122,7 @@
                 if (bar.hidden !== hide) { bar.hidden = hide; bar.style.display = hide ? 'none' : ''; }
             });
         };
-        setInterval(addScrollButtons, 500);
+        setInterval(() => { if (!document.hidden) addScrollButtons(); }, 2000);
 
         // Start with the login screen (or resume a session already active in this tab)
         if (document.readyState === 'loading') {
