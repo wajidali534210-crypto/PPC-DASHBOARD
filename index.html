@@ -3658,7 +3658,7 @@
                     const qty = canEdit && r.status !== 'na'
                         ? `<input type="number" class="dq-qty" min="1" inputmode="numeric" placeholder="+ pcs" data-wo="${wo}" onkeydown="if(event.key==='Enter')DepartmentModule.addFromInput('${deptId}', this)">`
                             + act('dq-done', 'Add', `DepartmentModule.addFromInput('${deptId}', this.parentNode.querySelector('.dq-qty'))`, wo)
-                            + (r.balance > 0 ? act('', 'Full', `DepartmentModule.fullSet('${deptId}', this.dataset.wo)`, wo, 'Mark all remaining pcs') : '')
+                            + (r.balance > 0 || (r.total <= 0 && r.status !== 'completed') ? act('', 'Full', `DepartmentModule.fullSet('${deptId}', this.dataset.wo)`, wo, 'Mark all remaining pcs') : '')
                         : (locked ? '<span class="text-muted" title="Order marked Finished - only admin can change entries"><i class="bi bi-lock-fill"></i> Finished</span>' : '-');
                     return `<tr>
                         ${edit ? `<td><input type="checkbox" data-wo="${wo}" ${M.selected.has(r.wo) ? 'checked' : ''} ${locked ? 'disabled' : ''} onchange="DepartmentModule.toggle(this.dataset.wo, this.checked)"></td>` : ''}
@@ -3798,9 +3798,10 @@
             // Baqi saari pcs ek click me
             fullSet: (deptId, wo) => {
                 const M = DepartmentModule, r = M.find(deptId, wo);
-                if (!r || r.balance <= 0) return;
+                if (!r || (r.balance <= 0 && !(r.total <= 0 && r.status !== 'completed'))) return;
                 if (M.locked(r)) return UI.showToast(`${wo}: marked Finished - only admin can change entries`, 'danger');
-                M.store(deptId, [M.makeEntry(deptId, r, r.total)]);
+                // Not Found orders have no qty (0): they can still be completed at 0 pcs
+                M.store(deptId, [r.total > 0 ? M.makeEntry(deptId, r, r.total) : M.makeEntry(deptId, r, r.done, 'completed')]);
             },
 
             // Enter / Add saves, then moves to the next quantity box or search box
@@ -3826,13 +3827,13 @@
                 const M = DepartmentModule, wos = [...M.selected];
                 if (!wos.length) return UI.showToast('Select orders first', 'warning');
                 const byWo = new Map(M.rows(deptId).map(r => [r.wo, r]));
-                const list = wos.map(wo => byWo.get(wo)).filter(r => r && !M.locked(r) && (mode === 'full' ? r.balance > 0 : mode === 'start' ? r.status === 'pending' : true));
+                const list = wos.map(wo => byWo.get(wo)).filter(r => r && !M.locked(r) && (mode === 'full' ? (r.balance > 0 || (r.total <= 0 && r.status !== 'completed')) : mode === 'start' ? r.status === 'pending' : true));
                 const label = { start: 'Start (In Progress)', full: 'Full qty done', onhold: 'On Hold', na: 'Not Required' }[mode];
                 if (list.length > 50 && !confirm(`${label}: apply to ${list.length} orders in ${CONFIG.DEPARTMENTS.find(d => d.id === deptId).name}?`)) return;
                 M.selected.clear();
                 if (!list.length) return M.refresh(deptId);
                 const entries = list.map(r => {
-                    if (mode === 'full') return M.makeEntry(deptId, r, r.total);
+                    if (mode === 'full') return r.total > 0 ? M.makeEntry(deptId, r, r.total) : M.makeEntry(deptId, r, r.done, 'completed');
                     if (mode === 'start') return M.makeEntry(deptId, r, r.done, 'inprogress');
                     return M.makeEntry(deptId, r, r.done, mode); // 'onhold' or 'na'
                 });
@@ -4130,6 +4131,7 @@
                     const needed = !d.filter || Number(order[d.filter.field]) > d.filter.value || !!e;
                     if (!needed || e?.Status === 'na') { out[d.name] = '0'; return; }
                     const done = DepartmentModule.doneOf(order, e);
+                    if (total <= 0 && e?.Status === 'completed') { out[d.name] = '<strong style="color:#2E7D32" title="Completed (no order qty yet)">0 <i class="bi bi-check-circle-fill"></i></strong>'; return; }
                     out[d.name] = total > 0 && done > total ? `<strong style="color:#C62828" title="More than order qty (${total})">${done} <i class="bi bi-exclamation-triangle-fill"></i></strong>`
                         : total > 0 && done >= total ? `<strong style="color:#2E7D32">${done}</strong>` : String(done);
                 });
@@ -4148,7 +4150,7 @@
                     if (entries.length > 0) {
                         const latest = (entries.length > 1 ? [...entries] : entries).sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp))[0];
                         timeline[dept.id] = latest.Status;
-                        if (latest.Status !== 'na' && latest.Status !== 'onhold' && DepartmentModule.doneOf(order, latest) > 0) reached = dept.id;
+                        if (latest.Status !== 'na' && latest.Status !== 'onhold' && (DepartmentModule.doneOf(order, latest) > 0 || latest.Status === 'completed')) reached = dept.id;
                     } else {
                         // EMB / HTL that the order does not need are Not Required, not pending
                         timeline[dept.id] = dept.filter && !order._ph && !(Number(order[dept.filter.field]) > dept.filter.value) ? 'na' : 'pending';
