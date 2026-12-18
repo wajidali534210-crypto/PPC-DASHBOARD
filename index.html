@@ -3674,13 +3674,13 @@
                 const sum = rows.reduce((a, r) => (a.t += r.total, a.d += r.done, a.b += r.balance, a), { t: 0, d: 0, b: 0 });
                 const oldBackend = SheetSync.on && !SheetSync.v2 ? '<span style="color:#c62828;font-weight:600">Code.gs is outdated: Done Pcs will not be saved</span>' : '';
                 const tools = `<div class="dq-tools"><span>Order qty: <strong>${num(sum.t)}</strong></span><span>Done: <strong>${num(sum.d)}</strong></span><span>Balance: <strong>${num(sum.b)}</strong></span>${oldBackend}</div>`
-                    + (edit ? `<div class="dq-tools"><span><strong id="deptSelCount">${M.selected.size}</strong> selected</span>
+                    + (edit ? `<div class="dq-tools"><span><strong id="deptSelCount">${M.selected.size}</strong> selected <small class="text-muted">(of ${rows.length} in this list)</small></span>
                         <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'start')">Start selected</button>
                         <button class="dq-act dq-done" onclick="DepartmentModule.bulkSet('${deptId}', 'full')">Full qty done (selected)</button>
                         <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'onhold')">On Hold (selected)</button>
                         <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'na')">Not Required (selected)</button>
                         <span class="text-muted">Search leaves matching orders listed below so several can be ticked and updated together. Order qty is locked. Enter only today's pcs in "+ pcs"; they are added to the total.</span></div>` : '');
-                const head = `<tr>${edit ? '<th><input type="checkbox" title="Select all on this page" onchange="DepartmentModule.toggleAll(\'' + deptId + '\', this.checked)"></th>' : ''}<th>Work Order</th><th>Customer</th><th>Style</th><th>Color</th><th>Order Qty</th><th>Done</th><th>Balance</th>${edit ? '<th>Add pcs (aaj ki)</th>' : ''}<th>Status</th><th>Last entry</th><th></th></tr>`;
+                const head = `<tr>${edit ? '<th><input type="checkbox" title="Select all ' + rows.length + ' orders in this list (all pages)" ' + (rows.length && rows.every(r => M.locked(r) || M.selected.has(r.wo)) ? 'checked ' : '') + 'onchange="DepartmentModule.toggleAll(\'' + deptId + '\', this.checked)"></th>' : ''}<th>Work Order</th><th>Customer</th><th>Style</th><th>Color</th><th>Order Qty</th><th>Done</th><th>Balance</th>${edit ? '<th>Add pcs (aaj ki)</th>' : ''}<th>Status</th><th>Last entry</th><th></th></tr>`;
                 document.getElementById('deptTableContainer').innerHTML = tools + (rows.length
                     ? `<div class="table-wrapper"><table class="table"><thead>${head}</thead><tbody>${body}</tbody></table></div>`
                     : `<div class="empty-state"><div class="empty-state-title">No orders found</div><div class="empty-state-text">${dept.filter ? 'Only orders with ' + dept.filter.field + ' greater than 0 appear here.' : 'Filter ya search badal kar dekhein.'}</div></div>`);
@@ -3699,7 +3699,7 @@
 
             toggleAll: (deptId, on) => {
                 const M = DepartmentModule;
-                Utils.paginateData(M.filteredData, State.pagination.page, M.PAGE_SIZE).forEach(r => { if (!M.locked(r)) M.selected[on ? 'add' : 'delete'](r.wo); });
+                M.filteredData.forEach(r => { if (!M.locked(r)) M.selected[on ? 'add' : 'delete'](r.wo); });   // all pages, not only this one
                 M.renderTable(deptId);
             },
 
@@ -3741,10 +3741,13 @@
                     return false;
                 }
                 const list = APP_DATA.departmentData[deptId] || (APP_DATA.departmentData[deptId] = []);
+                // one lookup table instead of searching the whole list for every entry (12,000 at once stays instant)
+                const at = new Map(list.map((e, i) => [String(e['Work Order']).trim(), i])), added = [];
                 entries.forEach(n => {
-                    const i = list.findIndex(e => String(e['Work Order']).trim() === n['Work Order']);
-                    if (i >= 0) list[i] = n; else list.unshift(n);
+                    const i = at.get(String(n['Work Order']).trim());
+                    if (i !== undefined) list[i] = n; else added.push(n);
                 });
+                if (added.length) list.unshift(...added.reverse());
                 SheetSync.save('saveEntry', entries);
                 if (deptId === 'rfi') DepartmentModule.autoFeed(entries);
                 DepartmentModule.refresh(deptId);
@@ -3802,7 +3805,10 @@
             bulkSet: (deptId, mode) => {
                 const M = DepartmentModule, wos = [...M.selected];
                 if (!wos.length) return UI.showToast('Select orders first', 'warning');
-                const list = wos.map(wo => M.find(deptId, wo)).filter(r => r && !M.locked(r) && (mode === 'full' ? r.balance > 0 : mode === 'start' ? r.status === 'pending' : true));
+                const byWo = new Map(M.rows(deptId).map(r => [r.wo, r]));
+                const list = wos.map(wo => byWo.get(wo)).filter(r => r && !M.locked(r) && (mode === 'full' ? r.balance > 0 : mode === 'start' ? r.status === 'pending' : true));
+                const label = { start: 'Start (In Progress)', full: 'Full qty done', onhold: 'On Hold', na: 'Not Required' }[mode];
+                if (list.length > 50 && !confirm(`${label}: apply to ${list.length} orders in ${CONFIG.DEPARTMENTS.find(d => d.id === deptId).name}?`)) return;
                 M.selected.clear();
                 if (!list.length) return M.refresh(deptId);
                 const entries = list.map(r => {
@@ -5275,7 +5281,10 @@
             save(action, data) {
                 if (!this.on) return;
                 this.recalc();
-                this.queue.push({ action, data: JSON.parse(JSON.stringify(data)) });
+                const copy = JSON.parse(JSON.stringify(data));
+                if (Array.isArray(copy) && copy.length > 1500 && (action === 'saveEntry' || action === 'saveOrders'))
+                    for (let i = 0; i < copy.length; i += 1500) this.queue.push({ action, data: copy.slice(i, i + 1500) });
+                else this.queue.push({ action, data: copy });
                 this.pump();
             },
             // Saves run one by one, in order. A failed save stays in the queue until retried.
