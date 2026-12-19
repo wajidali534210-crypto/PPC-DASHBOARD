@@ -6949,7 +6949,7 @@ document.head.insertAdjacentHTML('beforeend', '<style>' + css + '</style>');
 const skin = `
 body{background:radial-gradient(1100px 520px at 88% -8%,color-mix(in srgb,var(--primary) 12%,transparent),transparent 62%),radial-gradient(800px 500px at -5% 105%,color-mix(in srgb,var(--gold,#C9A227) 10%,transparent),transparent 60%),#F2F6F4}
 [data-theme=dark] body{background:radial-gradient(900px 500px at 85% -10%,color-mix(in srgb,var(--primary-light) 22%,transparent),transparent 60%),#0f1714}
-.sidebar{background:linear-gradient(185deg,var(--primary-dark),color-mix(in srgb,var(--primary-dark) 62%,#000))!important;position:relative}
+.sidebar{background:linear-gradient(185deg,var(--primary-dark),color-mix(in srgb,var(--primary-dark) 62%,#000))!important}
 .sidebar::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(280px 200px at 0 0,color-mix(in srgb,var(--gold,#C9A227) 20%,transparent),transparent 70%),radial-gradient(240px 260px at 100% 100%,color-mix(in srgb,var(--primary-light) 45%,transparent),transparent 70%)}
 .sidebar .nav-item.active{background:linear-gradient(90deg,color-mix(in srgb,var(--gold,#C9A227) 30%,transparent),rgba(255,255,255,.04))!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 6px 18px rgba(0,0,0,.25)}
 .top-nav{border-bottom:0!important;box-shadow:0 8px 30px rgba(16,36,29,.07)}
@@ -6957,7 +6957,7 @@ body{background:radial-gradient(1100px 520px at 88% -8%,color-mix(in srgb,var(--
 @keyframes fxL{to{background-position:-300% 0}}
 .page-title{background:linear-gradient(90deg,var(--primary-dark),var(--primary-light) 60%,var(--gold,#C9A227));-webkit-background-clip:text;background-clip:text;color:transparent!important;font-size:1.35rem!important}
 [data-theme=dark] .page-title{background:linear-gradient(90deg,#fff,var(--gold,#C9A227));-webkit-background-clip:text;background-clip:text}
-.page-subtitle{opacity:.7;letter-spacing:.2px}
+.page-subtitle{opacity:.7;letter-spacing:.2px}.top-nav-left{min-width:0;flex:1 1 auto}.top-nav-left>div,.page-title,.page-subtitle{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.page-icon{flex-shrink:0}.top-nav{gap:10px}.sidebar::after{z-index:0}.sidebar>*{position:relative;z-index:1}
 .page-icon{background:linear-gradient(135deg,var(--primary-light),var(--primary-dark))!important;color:#fff!important;border-radius:14px!important;box-shadow:0 8px 20px color-mix(in srgb,var(--primary) 45%,transparent);animation:fxB 4s ease-in-out infinite}.page-icon i{color:#fff!important}
 @keyframes fxB{50%{transform:translateY(-2px) rotate(-4deg)}}
 .btn-primary{background:linear-gradient(135deg,var(--primary-light),var(--primary))!important;box-shadow:0 4px 14px color-mix(in srgb,var(--primary) 40%,transparent)!important}
