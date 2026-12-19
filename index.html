@@ -6983,6 +6983,7 @@
                     .tna-table tbody tr{cursor:pointer}
                     .tna-table tbody tr.tna-sel td{background:#dbe4f7 !important}
                     .tna-table td{vertical-align:middle}
+                    .tna-table tfoot td{position:sticky;bottom:0;background:#dfe9f7;font-weight:700;border-top:2px solid #1b3a44;z-index:1}
                 </style>
                 <div class="card mb-3"><div class="card-body"><div class="row g-3">
                     ${this.FILTERS.map(([id, f, label]) => `<div class="col-md-3"><label class="form-label">${label}</label><select class="form-select" id="${id}" onchange="TnaWindows.apply()"></select></div>`).join('')}
@@ -6994,7 +6995,8 @@
                         <button class="btn btn-primary" onclick="TnaWindows.init()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
                     </div>
                 </div>
-                <div class="mt-3"><button class="btn btn-secondary" onclick="TnaWindows.exportExcel()"><i class="bi bi-file-earmark-excel"></i> Detail Download Excel</button></div>
+                <div class="mt-3 d-flex gap-2 flex-wrap"><button class="btn btn-secondary" onclick="TnaWindows.exportExcel()"><i class="bi bi-file-earmark-excel"></i> Detail Download Excel</button>
+                    <button class="btn btn-primary" onclick="TnaWindows.exportSummary()"><i class="bi bi-file-earmark-spreadsheet"></i> Download All Summaries</button></div>
                 </div></div>
                 <div class="card"><div class="card-body"><div id="tnaTable"></div></div></div>
                 <div id="tnaDetail" class="mt-3"></div>`;
@@ -7037,9 +7039,28 @@
                         if (q && !String(o['Cust Job Id'] ?? '').toLowerCase().includes(q)) return false;
                         return true;
                     }).map(o => {
-                        const p = {};
-                        this.COLS.forEach(c => { if (c[2][0] !== '_') p[c[2]] = this.pcsOf(o, c[2]); });
-                        return { o, p, total: Number(o.Pcs) || 0 };
+                        // p = pcs entered (as is) · c = pcs counted for % (never more than the order qty) · d = qty the % is worked out on (0 when the department is Not Required)
+                        const total = Number(o.Pcs) || 0, p = {}, c = {}, d = {}, w = {}, wo = String(o['Work Order']).trim();
+                        this.COLS.forEach(col => {
+                            const id = col[2];
+                            if (id[0] === '_') return;
+                            const e = EntryIdx.list(id, wo)[0], done = DepartmentModule.doneOf(o, e), na = e?.Status === 'na';
+                            p[id] = done; c[id] = na ? 0 : Math.min(done, total); d[id] = na ? 0 : total;
+                        });
+                        // Un-Approved Cad = cad pcs that are not approved yet (nothing is unapproved when CAD Approval is Not Required)
+                        const aprNa = d['cad-approval'] === 0 && total > 0;
+                        p._unap = aprNa ? 0 : Math.max(0, p.cad - p['cad-approval']);
+                        c._unap = aprNa ? c.cad : Math.min(p.cad, p['cad-approval'], total);
+                        d._unap = d.cad;
+                        // WIP at a department = pcs finished in the previous required department but not yet finished here (first one: whole order qty)
+                        let prev = total;
+                        CONFIG.DEPARTMENTS.forEach(dp => {
+                            const e = EntryIdx.list(dp.id, wo)[0], needed = !dp.filter || Number(o[dp.filter.field]) > dp.filter.value || !!e;
+                            if (!needed || e?.Status === 'na') return;
+                            const done = Math.min(DepartmentModule.doneOf(o, e), total || Infinity);
+                            w[dp.id] = Math.max(0, prev - done); prev = done;
+                        });
+                        return { o, p, c, d, w, total };
                     });
                 });
                 return out;
@@ -7050,23 +7071,34 @@
                     const o = r.o, v = f => String(o[f] ?? '').trim();
                     const key = [v('Customer'), this.day(o), v('Shipping Mode'), v('Order Type'), v('Business Type')].join('|');
                     let g = map.get(key);
-                    if (!g) map.set(key, g = { key, cust: v('Customer'), date: this.day(o), ship: v('Shipping Mode'), type: v('Order Type'), biz: v('Business Type'), recs: [], total: 0, p: {} });
+                    if (!g) map.set(key, g = { key, cust: v('Customer'), date: this.day(o), ship: v('Shipping Mode'), type: v('Order Type'), biz: v('Business Type'), recs: [], total: 0, p: {}, c: {}, d: {}, w: {} });
                     g.recs.push(r); g.total += r.total;
-                    Object.keys(r.p).forEach(k => { g.p[k] = (g.p[k] || 0) + r.p[k]; });
+                    Object.keys(r.p).forEach(k => { g.p[k] = (g.p[k] || 0) + r.p[k]; g.c[k] = (g.c[k] || 0) + r.c[k]; g.d[k] = (g.d[k] || 0) + r.d[k]; });
+                    Object.keys(r.w).forEach(k => { g.w[k] = (g.w[k] || 0) + r.w[k]; });
                 });
                 this.groups = [...map.values()].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.cust.localeCompare(b.cust));
                 if (this.sel && !map.has(this.sel)) this.sel = null;
                 this.renderTable();
                 this.renderDetail();
             },
-            pill(n, total) {
-                const pc = total > 0 ? Math.max(0, Math.min(100, n / total * 100)) : 0, txt = (Math.round(pc * 100) / 100) + '%';
+            pill(n, den, total) {
+                if (!(den > 0)) return total > 0 ? '<span class="tna-pill" style="background:#78909c" title="Not Required">N/A</span>' : this.pill(0, 1);
+                const pc = Math.max(0, Math.min(100, n / den * 100)), txt = (Math.round(pc * 100) / 100) + '%';
                 return `<span class="tna-pill" style="background:linear-gradient(90deg,#15851b ${pc}%,#e02020 ${pc}%)">${txt}</span>`;
             },
-            // numbers for one group (or one order): pcs and the Un-Approved Cad figure
-            figures(p) {
-                const unap = Math.max(0, (p.cad || 0) - (p['cad-approval'] || 0));
-                return { ...p, _unap: unap, _unapDone: Math.max(0, (p.cad || 0) - unap) };
+            deptName: id => CONFIG.DEPARTMENTS.find(x => x.id === id)?.name || id,
+            wipCell(w, d, total) {   // '-' when the department is Not Required for every order here
+                if (!(d > 0) && total > 0) return '<td class="text-muted">-</td>';
+                return `<td${w > 0 ? ' style="color:#b26a00;font-weight:700"' : ''}>${this.num(w)}</td>`;
+            },
+            totals(list) {   // grand total of windows (or of order records, which have the same shape)
+                const T = { orders: 0, total: 0, p: {}, c: {}, d: {}, w: {} };
+                list.forEach(x => {
+                    T.orders += x.recs ? x.recs.length : 1; T.total += x.total;
+                    Object.keys(x.p).forEach(k => { T.p[k] = (T.p[k] || 0) + x.p[k]; T.c[k] = (T.c[k] || 0) + x.c[k]; T.d[k] = (T.d[k] || 0) + x.d[k]; });
+                    Object.keys(x.w || {}).forEach(k => { T.w[k] = (T.w[k] || 0) + x.w[k]; });
+                });
+                return T;
             },
             daysTo(d) {
                 if (!d) return '-';
@@ -7076,23 +7108,41 @@
                 const el = document.getElementById('tnaTable');
                 if (!el) return;
                 const shown = this.groups.slice(0, this.limit);
-                const head = `<tr><th>New Link</th><th>Customer</th><th>Ship Date</th><th>Days To Ship</th><th>Ship Mode</th><th>Order Type</th><th>Business Type</th><th>TNA Orders</th><th>TNA Pcs</th>${this.COLS.map(c => `<th>${c[0]}</th><th>${c[1]}</th>`).join('')}</tr>`;
+                const head = `<tr><th>New Link</th><th>Customer</th><th>Ship Date</th><th>Days To Ship</th><th>Ship Mode</th><th>Order Type</th><th>Business Type</th><th>TNA Orders</th><th>TNA Pcs</th>${this.COLS.map(c => `<th>${c[0]}</th><th>${c[1]}</th>` + (c[2][0] === '_' ? '' : `<th title="Finished in the previous department, not yet finished in ${this.esc(this.deptName(c[2]))}">${this.esc(this.deptName(c[2]))} WIP</th>`)).join('')}</tr>`;
                 const body = shown.map((g, i) => {
-                    const f = this.figures(g.p), days = this.daysTo(g.date);
-                    const cells = this.COLS.map(c => {
-                        if (c[2] === '_unap') return `<td>${this.num(f._unap)}</td><td>${this.pill(f._unapDone, g.total)}</td>`;
-                        return `<td>${this.num(f[c[2]])}</td><td>${this.pill(f[c[2]], g.total)}</td>`;
-                    }).join('');
+                    const days = this.daysTo(g.date);
+                    const cells = this.COLS.map(c => `<td>${this.num(g.p[c[2]])}</td><td>${this.pill(g.c[c[2]], g.d[c[2]], g.total)}</td>` + (c[2][0] === '_' ? '' : this.wipCell(g.w[c[2]] || 0, g.d[c[2]], g.total))).join('');
                     return `<tr class="${g.key === this.sel ? 'tna-sel' : ''}" onclick="TnaWindows.select(${i})">
-                        <td><i class="bi bi-box-arrow-up-right text-primary"></i></td><td>${this.esc(g.cust)}</td><td>${g.date ? Utils.formatDate(g.date) : '-'}</td>
+                        <td><button type="button" class="btn btn-sm btn-ghost" title="Download this link's data (Excel)" onclick="TnaWindows.exportGroup(${i}, event)"><i class="bi bi-download text-primary"></i></button></td><td>${this.esc(g.cust)}</td><td>${g.date ? Utils.formatDate(g.date) : '-'}</td>
                         <td${typeof days === 'number' && days < 0 ? ' style="color:#c62828;font-weight:600"' : ''}>${days}</td><td>${this.esc(g.ship) || '-'}</td><td>${this.esc(g.type) || '-'}</td><td>${this.esc(g.biz) || '-'}</td>
                         <td>${g.recs.length}</td><td>${this.num(g.total)}</td>${cells}</tr>`;
                 }).join('');
                 el.innerHTML = this.groups.length
-                    ? `<div class="mb-2 text-muted">${this.groups.length} windows · ${this.num(this.groups.reduce((a, g) => a + g.recs.length, 0))} running orders · ${this.num(this.groups.reduce((a, g) => a + g.total, 0))} pcs. Click a row to see its orders.</div>
-                       <div class="tna-wrap"><table class="table table-sm table-striped tna-table"><thead>${head}</thead><tbody>${body}</tbody></table></div>`
+                    ? `<div class="mb-2 text-muted">${this.groups.length} windows · ${this.num(this.groups.reduce((a, g) => a + g.recs.length, 0))} running orders · ${this.num(this.groups.reduce((a, g) => a + g.total, 0))} pcs. Click a row to see its orders, or the download icon to get that row in Excel.</div>
+                       <div class="tna-wrap"><table class="table table-sm table-striped tna-table"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${this.footRow()}</tfoot></table></div>`
                        + (this.groups.length > shown.length ? `<button class="btn btn-secondary mt-2" onclick="TnaWindows.limit = 1e9; TnaWindows.renderTable()">Show all ${this.groups.length}</button>` : '')
                     : '<div class="empty-state"><div class="empty-state-title">No running orders found</div><div class="empty-state-text">Change the filters.</div></div>';
+            },
+            footRow() {
+                const T = this.totals(this.groups);
+                return `<tr><td colspan="7" class="text-end">GRAND TOTAL (${this.groups.length} windows)</td><td>${this.num(T.orders)}</td><td>${this.num(T.total)}</td>`
+                    + this.COLS.map(c => `<td>${this.num(T.p[c[2]])}</td><td>${this.pill(T.c[c[2]], T.d[c[2]], T.total)}</td>` + (c[2][0] === '_' ? '' : this.wipCell(T.w[c[2]] || 0, T.d[c[2]], T.total))).join('') + '</tr>';
+            },
+            pct(c, d) { return d > 0 ? Math.round(Math.min(100, c / d * 100) * 100) / 100 : 'NA'; },
+            exportSummary() {   // one row per window, same as the table, with the grand total at the end
+                if (!this.groups.length) return UI.showToast('No data to download', 'warning');
+                const rows = this.groups.map(g => {
+                    const out = { 'Customer': g.cust, 'Ship Date': g.date, 'Days To Ship': this.daysTo(g.date), 'Ship Mode': g.ship, 'Order Type': g.type, 'Business Type': g.biz, 'TNA Orders': g.recs.length, 'TNA Pcs': g.total };
+                    this.COLS.forEach(c => { out[c[0]] = g.p[c[2]]; out[c[1]] = this.pct(g.c[c[2]], g.d[c[2]]); if (c[2][0] !== '_') out[this.deptName(c[2]) + ' WIP'] = g.d[c[2]] > 0 ? (g.w[c[2]] || 0) : 'NA'; });
+                    return out;
+                });
+                const T = this.totals(this.groups), tot = { 'Customer': 'GRAND TOTAL', 'Ship Date': '', 'Days To Ship': '', 'Ship Mode': '', 'Order Type': '', 'Business Type': '', 'TNA Orders': T.orders, 'TNA Pcs': T.total };
+                this.COLS.forEach(c => { tot[c[0]] = T.p[c[2]]; tot[c[1]] = this.pct(T.c[c[2]], T.d[c[2]]); if (c[2][0] !== '_') tot[this.deptName(c[2]) + ' WIP'] = T.w[c[2]] || 0; });
+                rows.push(tot);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'TNA Summary');
+                XLSX.writeFile(wb, `TNA_Windows_Summary_${new Date().toISOString().split('T')[0]}.xlsx`);
+                UI.showToast('All summaries downloaded', 'success');
             },
             select(i) {
                 const g = this.groups[i];
@@ -7112,25 +7162,34 @@
                     const o = r.o, wo = String(o['Work Order']);
                     return `<tr><td><button class="btn btn-sm btn-secondary" data-wo="${this.esc(wo)}" onclick="OrderDetails.openDetailModal(this.dataset.wo)"><i class="bi bi-eye"></i> ${this.esc(wo)}</button></td>
                         <td>${this.esc(o['Cust Job Id']) || '-'}</td><td>${this.esc(o.Style) || '-'}</td><td>${this.esc(o.Color) || '-'}</td><td>${this.num(r.total)}</td>
-                        ${cols.map(c => `<td>${this.num(r.p[c[2]])}</td>`).join('')}</tr>`;
+                        ${cols.map(c => `<td>${r.d[c[2]] === 0 && r.total > 0 ? '<span class="text-muted" title="Not Required">NA</span>' : this.num(r.p[c[2]]) + (r.w[c[2]] > 0 ? `<div style="color:#b26a00;font-size:10px;font-weight:700" title="WIP: finished in the previous department, not yet here">WIP ${this.num(r.w[c[2]])}</div>` : '')}</td>`).join('')}</tr>`;
                 }).join('');
-                el.innerHTML = `<div class="card"><div class="card-header"><h5 class="mb-0">${this.esc(g.cust)} · ${g.date ? Utils.formatDate(g.date) : '-'} · ${this.esc(g.ship) || '-'} · ${this.esc(g.type) || '-'} · ${this.esc(g.biz) || '-'} <small class="text-muted">(${g.recs.length} orders)</small></h5></div>
+                el.innerHTML = `<div class="card"><div class="card-header d-flex justify-content-between align-items-center gap-2 flex-wrap"><h5 class="mb-0">${this.esc(g.cust)} · ${g.date ? Utils.formatDate(g.date) : '-'} · ${this.esc(g.ship) || '-'} · ${this.esc(g.type) || '-'} · ${this.esc(g.biz) || '-'} <small class="text-muted">(${g.recs.length} orders)</small></h5><button class="btn btn-sm btn-secondary" onclick="TnaWindows.exportGroup(${this.groups.indexOf(g)})"><i class="bi bi-file-earmark-excel"></i> Download this link</button></div>
                     <div class="card-body"><div class="tna-wrap"><table class="table table-sm tna-table"><thead><tr><th>Work Order</th><th>Cust Job Id</th><th>Style</th><th>Color</th><th>Pcs</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
             },
-            exportExcel() {
-                const recs = this.records();
+            exportGroup(i, e) {   // downloads the orders of one row (window) to Excel
+                if (e) e.stopPropagation();
+                const g = this.groups[i];
+                if (g) this.exportExcel(g.recs, [g.cust, g.date, g.ship, g.type, g.biz].filter(Boolean).join('_'));
+            },
+            exportExcel(recs, label) {
+                recs = recs || this.records();
                 if (!recs.length) return UI.showToast('No orders to download', 'warning');
                 const cols = this.COLS.filter(c => c[2][0] !== '_');
                 const ws = XLSX.utils.json_to_sheet(recs.map(r => {
                     const o = r.o, out = { 'Work Order': o['Work Order'], 'Customer': o.Customer, 'Cust Job Id': o['Cust Job Id'], 'Style': o.Style, 'Color': o.Color,
                         'Ship Date': this.day(o), 'Ship Mode': o['Shipping Mode'] || '', 'Order Type': o['Order Type'] || '', 'Business Type': o['Business Type'] || '', 'TNA Pcs': r.total };
-                    cols.forEach(c => { out[c[0]] = r.p[c[2]]; out[c[1]] = r.total > 0 ? Math.round(Math.min(100, r.p[c[2]] / r.total * 100) * 100) / 100 : 0; });
-                    out['Un-Approved Cad Pcs'] = Math.max(0, r.p.cad - r.p['cad-approval']);
+                    cols.forEach(c => { out[c[0]] = r.d[c[2]] === 0 && r.total > 0 ? 'NA' : r.p[c[2]]; out[c[1]] = r.d[c[2]] > 0 ? Math.round(Math.min(100, r.c[c[2]] / r.d[c[2]] * 100) * 100) / 100 : 'NA'; out[this.deptName(c[2]) + ' WIP'] = r.d[c[2]] === 0 && r.total > 0 ? 'NA' : (r.w[c[2]] || 0); });
+                    out['Un-Approved Cad Pcs'] = r.p._unap;
                     return out;
                 }));
+                const T = this.totals(recs), tot = { 'Work Order': 'GRAND TOTAL', 'Customer': `${T.orders} orders`, 'TNA Pcs': T.total };
+                cols.forEach(c => { tot[c[0]] = T.p[c[2]]; tot[c[1]] = this.pct(T.c[c[2]], T.d[c[2]]); tot[this.deptName(c[2]) + ' WIP'] = T.w[c[2]] || 0; });
+                tot['Un-Approved Cad Pcs'] = T.p._unap;
+                XLSX.utils.sheet_add_json(ws, [tot], { skipHeader: true, origin: -1 });
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, 'TNA Windows');
-                XLSX.writeFile(wb, `TNA_Windows_${new Date().toISOString().split('T')[0]}.xlsx`);
+                XLSX.writeFile(wb, (label ? `TNA_${label.replace(/[^\w.-]+/g, '_')}` : `TNA_Windows_${new Date().toISOString().split('T')[0]}`) + '.xlsx');
                 UI.showToast('TNA Windows downloaded', 'success');
             }
         };
