@@ -1984,6 +1984,10 @@
                         <i class="bi bi-truck"></i>
                         <span>Ex-Factory Summary</span>
                     </button>
+                    <button class="nav-item" data-page="tna-windows">
+                        <i class="bi bi-calendar2-range"></i>
+                        <span>TNA Windows</span>
+                    </button>
                 </div>
 
                 <div class="nav-section">
@@ -6956,17 +6960,194 @@
         window.UserSummary = UserSummary;
         PAGES['user-summary'] = { title: 'User Activity Summary', subtitle: 'Daily, weekly and monthly entries and pcs by user', render: () => UserSummary.html(), init: () => UserSummary.init() };
 
+        // ===== TNA WINDOWS: running orders grouped by Customer + Ship Date + Ship Mode + Order Type + Business Type =====
+        const TnaWindows = {
+            groups: [], sel: null, limit: 300,
+            // [pcs column label, % column label, department id | special]
+            COLS: [
+                ['Cad Pcs', 'Cadding %', 'cad'], ['Un-Approved Cad Pcs', 'Un-Approved Cad %', '_unap'], ['Approved Cad Pcs', 'Approved Cad %', 'cad-approval'],
+                ['Madeup Pcs', 'Madeup %', 'made-up'], ['Nesting Pcs', 'Nesting %', 'nesting'], ['Design Issuance Pcs', 'Design %', 'design-audit'],
+                ['Print Issuance Pcs', 'Printing %', 'print'], ['Transfer Issue Pcs', 'Transfer %', 'transfer'], ['Cut Pcs', 'Cutting %', 'cutting'],
+                ['RFI Pcs', 'RFI Pcs %', 'rfi'], ['Ind Pcs', 'Induction %', 'induction'], ['Offline Pcs', 'Offline %', 'offline'], ['Dispatch Pcs', 'Dispatch %', 'dispatch']
+            ],
+            FILTERS: [['tnaType', 'Order Type', 'Order Type'], ['tnaCust', 'Customer', 'Select Customer'], ['tnaShip', 'Shipping Mode', 'Ship Mode'], ['tnaBiz', 'Business Type', 'Business Type']],
+            esc: s => Utils.escapeHtml(String(s ?? '')),
+            num: n => Utils.formatNumber(Math.round((Number(n) || 0) * 100) / 100),
+            day: o => String(o['X Factory Date'] || '').slice(0, 10),
+            html() {
+                return `<style>
+                    .tna-pill{display:inline-block;min-width:54px;padding:2px 6px;border-radius:4px;color:#fff;font-weight:700;font-size:11px;text-align:center}
+                    .tna-wrap{max-height:70vh;overflow:auto}
+                    .tna-table{font-size:12px;white-space:nowrap;text-align:center}
+                    .tna-table thead th{background:#a8dce9;color:#1b3a44;position:sticky;top:0;z-index:2;white-space:normal;vertical-align:middle;font-size:11px}
+                    .tna-table tbody tr{cursor:pointer}
+                    .tna-table tbody tr.tna-sel td{background:#dbe4f7 !important}
+                    .tna-table td{vertical-align:middle}
+                </style>
+                <div class="card mb-3"><div class="card-body"><div class="row g-3">
+                    ${this.FILTERS.map(([id, f, label]) => `<div class="col-md-3"><label class="form-label">${label}</label><select class="form-select" id="${id}" onchange="TnaWindows.apply()"></select></div>`).join('')}
+                    <div class="col-md-3"><label class="form-label">From Date (Ship)</label><input type="date" class="form-control" id="tnaFrom" onchange="TnaWindows.apply()"></div>
+                    <div class="col-md-3"><label class="form-label">To Date (Ship)</label><input type="date" class="form-control" id="tnaTo" onchange="TnaWindows.apply()"></div>
+                    <div class="col-md-3"><label class="form-label">Search by Customer Job Id</label><input type="text" class="form-control" id="tnaSearch" autocomplete="off" placeholder="Customer Job Id" oninput="TnaWindows.typing()"></div>
+                    <div class="col-md-3 d-flex align-items-end gap-2">
+                        <button class="btn btn-secondary" onclick="TnaWindows.clear()"><i class="bi bi-x-circle"></i> Clear</button>
+                        <button class="btn btn-primary" onclick="TnaWindows.init()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                    </div>
+                </div>
+                <div class="mt-3"><button class="btn btn-secondary" onclick="TnaWindows.exportExcel()"><i class="bi bi-file-earmark-excel"></i> Detail Download Excel</button></div>
+                </div></div>
+                <div class="card"><div class="card-body"><div id="tnaTable"></div></div></div>
+                <div id="tnaDetail" class="mt-3"></div>`;
+            },
+            init() {
+                const run = APP_DATA.orders.filter(o => !o._ph && Utils.isRunning(o));
+                this.FILTERS.forEach(([id, f, label]) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    const keep = el.value;
+                    const vals = [...new Set(run.map(o => String(o[f] ?? '').trim()).filter(Boolean))].sort();
+                    el.innerHTML = `<option value="">All</option>` + vals.map(v => `<option value="${this.esc(v)}">${this.esc(v)}</option>`).join('');
+                    el.value = keep;
+                });
+                this.apply();
+            },
+            typing() { clearTimeout(this._t); this._t = setTimeout(() => TnaWindows.apply(), 250); },
+            clear() {
+                ['tnaType', 'tnaCust', 'tnaShip', 'tnaBiz', 'tnaFrom', 'tnaTo', 'tnaSearch'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+                this.sel = null;
+                this.apply();
+            },
+            pcsOf(o, id) {
+                const e = EntryIdx.list(id, String(o['Work Order']).trim())[0];
+                return DepartmentModule.doneOf(o, e);
+            },
+            // order-level records that pass the filters
+            records() {
+                const g = id => document.getElementById(id)?.value || '';
+                const type = g('tnaType'), cust = g('tnaCust'), ship = g('tnaShip'), biz = g('tnaBiz'), from = g('tnaFrom'), to = g('tnaTo'), q = g('tnaSearch').trim().toLowerCase();
+                let out = [];
+                EntryIdx.run(() => {
+                    out = APP_DATA.orders.filter(o => !o._ph && Utils.isRunning(o)).filter(o => {
+                        const d = this.day(o);
+                        if (type && String(o['Order Type'] ?? '').trim() !== type) return false;
+                        if (cust && String(o.Customer ?? '').trim() !== cust) return false;
+                        if (ship && String(o['Shipping Mode'] ?? '').trim() !== ship) return false;
+                        if (biz && String(o['Business Type'] ?? '').trim() !== biz) return false;
+                        if ((from || to) && (!d || (from && d < from) || (to && d > to))) return false;
+                        if (q && !String(o['Cust Job Id'] ?? '').toLowerCase().includes(q)) return false;
+                        return true;
+                    }).map(o => {
+                        const p = {};
+                        this.COLS.forEach(c => { if (c[2][0] !== '_') p[c[2]] = this.pcsOf(o, c[2]); });
+                        return { o, p, total: Number(o.Pcs) || 0 };
+                    });
+                });
+                return out;
+            },
+            apply() {
+                const map = new Map();
+                this.records().forEach(r => {
+                    const o = r.o, v = f => String(o[f] ?? '').trim();
+                    const key = [v('Customer'), this.day(o), v('Shipping Mode'), v('Order Type'), v('Business Type')].join('|');
+                    let g = map.get(key);
+                    if (!g) map.set(key, g = { key, cust: v('Customer'), date: this.day(o), ship: v('Shipping Mode'), type: v('Order Type'), biz: v('Business Type'), recs: [], total: 0, p: {} });
+                    g.recs.push(r); g.total += r.total;
+                    Object.keys(r.p).forEach(k => { g.p[k] = (g.p[k] || 0) + r.p[k]; });
+                });
+                this.groups = [...map.values()].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.cust.localeCompare(b.cust));
+                if (this.sel && !map.has(this.sel)) this.sel = null;
+                this.renderTable();
+                this.renderDetail();
+            },
+            pill(n, total) {
+                const pc = total > 0 ? Math.max(0, Math.min(100, n / total * 100)) : 0, txt = (Math.round(pc * 100) / 100) + '%';
+                return `<span class="tna-pill" style="background:linear-gradient(90deg,#15851b ${pc}%,#e02020 ${pc}%)">${txt}</span>`;
+            },
+            // numbers for one group (or one order): pcs and the Un-Approved Cad figure
+            figures(p) {
+                const unap = Math.max(0, (p.cad || 0) - (p['cad-approval'] || 0));
+                return { ...p, _unap: unap, _unapDone: Math.max(0, (p.cad || 0) - unap) };
+            },
+            daysTo(d) {
+                if (!d) return '-';
+                return Math.round((new Date(d) - new Date(new Date().toLocaleDateString('en-CA'))) / 864e5);
+            },
+            renderTable() {
+                const el = document.getElementById('tnaTable');
+                if (!el) return;
+                const shown = this.groups.slice(0, this.limit);
+                const head = `<tr><th>New Link</th><th>Customer</th><th>Ship Date</th><th>Days To Ship</th><th>Ship Mode</th><th>Order Type</th><th>Business Type</th><th>TNA Orders</th><th>TNA Pcs</th>${this.COLS.map(c => `<th>${c[0]}</th><th>${c[1]}</th>`).join('')}</tr>`;
+                const body = shown.map((g, i) => {
+                    const f = this.figures(g.p), days = this.daysTo(g.date);
+                    const cells = this.COLS.map(c => {
+                        if (c[2] === '_unap') return `<td>${this.num(f._unap)}</td><td>${this.pill(f._unapDone, g.total)}</td>`;
+                        return `<td>${this.num(f[c[2]])}</td><td>${this.pill(f[c[2]], g.total)}</td>`;
+                    }).join('');
+                    return `<tr class="${g.key === this.sel ? 'tna-sel' : ''}" onclick="TnaWindows.select(${i})">
+                        <td><i class="bi bi-box-arrow-up-right text-primary"></i></td><td>${this.esc(g.cust)}</td><td>${g.date ? Utils.formatDate(g.date) : '-'}</td>
+                        <td${typeof days === 'number' && days < 0 ? ' style="color:#c62828;font-weight:600"' : ''}>${days}</td><td>${this.esc(g.ship) || '-'}</td><td>${this.esc(g.type) || '-'}</td><td>${this.esc(g.biz) || '-'}</td>
+                        <td>${g.recs.length}</td><td>${this.num(g.total)}</td>${cells}</tr>`;
+                }).join('');
+                el.innerHTML = this.groups.length
+                    ? `<div class="mb-2 text-muted">${this.groups.length} windows · ${this.num(this.groups.reduce((a, g) => a + g.recs.length, 0))} running orders · ${this.num(this.groups.reduce((a, g) => a + g.total, 0))} pcs. Click a row to see its orders.</div>
+                       <div class="tna-wrap"><table class="table table-sm table-striped tna-table"><thead>${head}</thead><tbody>${body}</tbody></table></div>`
+                       + (this.groups.length > shown.length ? `<button class="btn btn-secondary mt-2" onclick="TnaWindows.limit = 1e9; TnaWindows.renderTable()">Show all ${this.groups.length}</button>` : '')
+                    : '<div class="empty-state"><div class="empty-state-title">No running orders found</div><div class="empty-state-text">Change the filters.</div></div>';
+            },
+            select(i) {
+                const g = this.groups[i];
+                if (!g) return;
+                this.sel = g.key;
+                this.renderTable();
+                this.renderDetail();
+                document.getElementById('tnaDetail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            },
+            renderDetail() {
+                const el = document.getElementById('tnaDetail');
+                if (!el) return;
+                const g = this.groups.find(x => x.key === this.sel);
+                if (!g) { el.innerHTML = ''; return; }
+                const cols = this.COLS.filter(c => c[2][0] !== '_');
+                const rows = g.recs.map(r => {
+                    const o = r.o, wo = String(o['Work Order']);
+                    return `<tr><td><button class="btn btn-sm btn-secondary" data-wo="${this.esc(wo)}" onclick="OrderDetails.openDetailModal(this.dataset.wo)"><i class="bi bi-eye"></i> ${this.esc(wo)}</button></td>
+                        <td>${this.esc(o['Cust Job Id']) || '-'}</td><td>${this.esc(o.Style) || '-'}</td><td>${this.esc(o.Color) || '-'}</td><td>${this.num(r.total)}</td>
+                        ${cols.map(c => `<td>${this.num(r.p[c[2]])}</td>`).join('')}</tr>`;
+                }).join('');
+                el.innerHTML = `<div class="card"><div class="card-header"><h5 class="mb-0">${this.esc(g.cust)} · ${g.date ? Utils.formatDate(g.date) : '-'} · ${this.esc(g.ship) || '-'} · ${this.esc(g.type) || '-'} · ${this.esc(g.biz) || '-'} <small class="text-muted">(${g.recs.length} orders)</small></h5></div>
+                    <div class="card-body"><div class="tna-wrap"><table class="table table-sm tna-table"><thead><tr><th>Work Order</th><th>Cust Job Id</th><th>Style</th><th>Color</th><th>Pcs</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+            },
+            exportExcel() {
+                const recs = this.records();
+                if (!recs.length) return UI.showToast('No orders to download', 'warning');
+                const cols = this.COLS.filter(c => c[2][0] !== '_');
+                const ws = XLSX.utils.json_to_sheet(recs.map(r => {
+                    const o = r.o, out = { 'Work Order': o['Work Order'], 'Customer': o.Customer, 'Cust Job Id': o['Cust Job Id'], 'Style': o.Style, 'Color': o.Color,
+                        'Ship Date': this.day(o), 'Ship Mode': o['Shipping Mode'] || '', 'Order Type': o['Order Type'] || '', 'Business Type': o['Business Type'] || '', 'TNA Pcs': r.total };
+                    cols.forEach(c => { out[c[0]] = r.p[c[2]]; out[c[1]] = r.total > 0 ? Math.round(Math.min(100, r.p[c[2]] / r.total * 100) * 100) / 100 : 0; });
+                    out['Un-Approved Cad Pcs'] = Math.max(0, r.p.cad - r.p['cad-approval']);
+                    return out;
+                }));
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'TNA Windows');
+                XLSX.writeFile(wb, `TNA_Windows_${new Date().toISOString().split('T')[0]}.xlsx`);
+                UI.showToast('TNA Windows downloaded', 'success');
+            }
+        };
+        window.TnaWindows = TnaWindows;
+        PAGES['tna-windows'] = { title: 'TNA Windows', subtitle: 'Running orders by Customer, Ship Date, Ship Mode, Order Type and Business Type', render: () => TnaWindows.html(), init: () => TnaWindows.init() };
+
         // ----- permission wiring for the three new pages -----
         { const level = Perm.level;
           Perm.level = function (page, u = State.currentUser) {
-              if (page === 'customer-summary' || page === 'exfactory-summary') return !u ? '' : u.role === 'admin' ? 'e' : (level.call(Perm, 'order-details', u) || level.call(Perm, 'running-order', u)) ? 'v' : '';
+              if (page === 'customer-summary' || page === 'exfactory-summary' || page === 'tna-windows') return !u ? '' : u.role === 'admin' ? 'e' : (level.call(Perm, 'order-details', u) || level.call(Perm, 'running-order', u)) ? 'v' : '';
               if (page === 'user-summary') return !u ? '' : u.role === 'admin' ? 'e' : '';
               return level.call(Perm, page, u);
           }; }
         { const enter = Auth.enter;
           Auth.enter = function (user) {
               enter.call(Auth, user);
-              ['customer-summary', 'exfactory-summary', 'user-summary'].forEach(id => {
+              ['customer-summary', 'exfactory-summary', 'tna-windows', 'user-summary'].forEach(id => {
                   const item = document.querySelector(`.nav-item[data-page="${id}"]`);
                   if (item) item.style.display = Perm.level(id) ? '' : 'none';
               });
