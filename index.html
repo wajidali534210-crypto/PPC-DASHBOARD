@@ -8064,5 +8064,545 @@ if (DepartmentModule.currentDepartment && document.getElementById('deptTableCont
 } catch (err) { console.error('FX8 failed', err); } })();
 </script>
 
+<style id="cc-style">
+/* ===== COMMAND CENTER DASHBOARD ===== */
+.cc{display:flex;flex-direction:column;gap:16px}
+.cc-hero{position:relative;overflow:hidden;display:flex;gap:26px;align-items:center;flex-wrap:wrap;padding:24px 28px;border-radius:22px;color:#fff;
+ background:radial-gradient(520px 260px at 92% -20%,rgba(201,162,39,.38),transparent 65%),radial-gradient(420px 300px at 0% 120%,rgba(63,163,127,.45),transparent 65%),linear-gradient(120deg,var(--primary-dark),var(--primary) 70%,var(--primary-light));
+ box-shadow:0 18px 46px color-mix(in srgb,var(--primary) 35%,transparent)}
+.cc-hero::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.5;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 2px,transparent 2px 16px)}
+.cc-hero>*{position:relative;z-index:1}
+.cc-ring{--p:0%;--c:#3fa37f;flex:0 0 auto;width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) var(--p),rgba(255,255,255,.18) 0);box-shadow:0 0 44px color-mix(in srgb,var(--c) 55%,transparent);transition:background .8s}
+.cc-ring>div{width:120px;height:120px;border-radius:50%;background:var(--primary-dark);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.cc-ring b{font-size:42px;font-weight:800}.cc-ring small{font-size:11px;letter-spacing:1px;opacity:.7;margin-top:4px;text-transform:uppercase}
+.cc-hero-main{flex:1;min-width:260px}
+.cc-hello{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;opacity:.75;display:flex;align-items:center;gap:8px}
+.cc-live{width:8px;height:8px;border-radius:50%;background:#5af0b0;box-shadow:0 0 0 0 rgba(90,240,176,.7);animation:ccPulse 1.8s infinite}
+@keyframes ccPulse{70%{box-shadow:0 0 0 9px rgba(90,240,176,0)}100%{box-shadow:0 0 0 0 rgba(90,240,176,0)}}
+.cc-hero h2{margin:4px 0 8px;font-size:1.7rem;font-weight:800;letter-spacing:-.02em}
+.cc-hero h2 em{font-style:normal;color:#F3DD8A}
+.cc-ins{display:flex;flex-direction:column;gap:5px;font-size:14px}
+.cc-ins div{padding:6px 12px;border-radius:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px)}
+.cc-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.cc-acts button{border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:7px 16px;font-weight:600;font-size:13px;transition:.2s}
+.cc-acts button:hover{background:#fff;color:var(--primary-dark);transform:translateY(-1px)}
+.cc-mini{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;min-width:210px}
+.cc-mini div{padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);text-align:center}
+.cc-mini b{display:block;font-size:24px;font-weight:800;color:#F3DD8A}.cc-mini span{font-size:11px;opacity:.75;letter-spacing:.6px;text-transform:uppercase}
+.cc-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}@media(max-width:1199px){.cc-kpis{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.cc-kpis{grid-template-columns:1fr}}
+.cc-kpi{position:relative;overflow:hidden;padding:16px 18px 12px;border-radius:18px;background:linear-gradient(160deg,var(--white),color-mix(in srgb,var(--primary) 5%,var(--white)));border:1px solid color-mix(in srgb,var(--primary) 12%,transparent);box-shadow:0 8px 24px rgba(16,36,29,.06);transition:transform .25s,box-shadow .25s;--t:var(--primary)}
+.cc-kpi:hover{transform:translateY(-4px);box-shadow:0 16px 36px color-mix(in srgb,var(--t) 22%,transparent)}
+.cc-kpi::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--t)}
+.cc-kpi.danger{--t:#c62828}.cc-kpi.warn{--t:#d98200}.cc-kpi.ok{--t:#1e7d32}.cc-kpi.info{--t:#0277bd}.cc-kpi.gold{--t:#C9A227}
+.cc-kh{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--grey-600)}
+.cc-kh i{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:16px;color:var(--t);background:color-mix(in srgb,var(--t) 13%,transparent)}
+.cc-kpi>b{display:block;margin:6px 0 2px;font-size:2rem;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--grey-900)}
+.cc-ks{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--grey-500)}
+.cc-d{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:99px;font-weight:700;font-size:11px}
+.cc-d.up{background:rgba(30,125,50,.13);color:#1e7d32}.cc-d.down{background:rgba(198,40,40,.12);color:#c62828}.cc-d.flat{background:var(--grey-100);color:var(--grey-500)}
+.cc-spark{display:block;width:100%;height:34px;margin-top:8px}
+.cc-sk{height:34px;margin-top:8px;border-radius:8px}
+.cc-sec{display:flex;justify-content:space-between;align-items:baseline;margin:6px 2px -4px}
+.cc-sec h5{margin:0;font-weight:800;letter-spacing:-.01em}.cc-sec small{color:var(--grey-500)}
+.cc-pipe{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cc-node{--h:120;position:relative;padding:12px;border-radius:16px;cursor:pointer;background:var(--white);border:1px solid color-mix(in srgb,hsl(var(--h),55%,40%) 30%,transparent);box-shadow:0 6px 18px rgba(16,36,29,.05);transition:.2s;display:flex;flex-direction:column;gap:4px}
+.cc-node:hover{transform:translateY(-3px);box-shadow:0 12px 28px color-mix(in srgb,hsl(var(--h),60%,40%) 25%,transparent)}
+.cc-node>i{font-size:18px;color:hsl(var(--h),60%,38%)}.cc-node b{font-size:13px}.cc-node span{font-size:12px;color:var(--grey-500)}
+.cc-node .cc-pc{font-size:22px;font-weight:800;color:hsl(var(--h),60%,34%);font-variant-numeric:tabular-nums}
+.cc-bar{height:6px;border-radius:6px;background:rgba(128,128,128,.22);overflow:hidden}.cc-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,hsl(var(--h),60%,42%),hsl(var(--h),70%,55%));transition:width .8s}
+.cc-node.hot{box-shadow:0 0 0 2px #c62828,0 10px 28px rgba(198,40,40,.25)}.cc-node.hot::after{content:'BOTTLENECK';position:absolute;top:8px;right:8px;font-size:9px;font-weight:800;letter-spacing:.8px;color:#fff;background:#c62828;padding:2px 7px;border-radius:99px}
+.cc-card{background:var(--white);border:1px solid color-mix(in srgb,var(--primary) 10%,transparent);border-radius:18px;box-shadow:0 8px 24px rgba(16,36,29,.06);padding:18px;height:100%}
+.cc-card h5{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-weight:800;font-size:1rem}.cc-card h5 i{color:var(--primary)}
+.cc-card h5 small{margin-left:auto;font-weight:500;color:var(--grey-500);font-size:12px}
+.cc-row{display:grid;grid-template-columns:minmax(80px,28%) 1fr auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--grey-200);font-size:13px}
+.cc-row:last-child{border-bottom:0}.cc-row.click{cursor:pointer}.cc-row.click:hover{background:color-mix(in srgb,var(--primary) 6%,transparent)}
+.cc-row em{font-style:normal;font-weight:700;color:var(--primary);white-space:nowrap}
+.cc-stack{height:10px;border-radius:10px;background:rgba(128,128,128,.2);overflow:hidden;display:flex}.cc-stack i{display:block;height:100%}
+.cc-ord{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 10px;border-radius:12px;cursor:pointer;transition:.15s}
+.cc-ord:hover{background:color-mix(in srgb,var(--primary) 7%,transparent)}.cc-ord b{font-size:13px}.cc-ord small{color:var(--grey-500)}
+.cc-late{align-self:center;grid-row:span 2;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:800;color:#fff;background:#c62828;white-space:nowrap}
+.cc-late.soon{background:#d98200}
+.cc-empty{padding:26px 10px;text-align:center;color:var(--grey-500);font-size:13px}
+.cc-lb{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--grey-200);font-size:13px}.cc-lb:last-child{border-bottom:0}.cc-lb em{font-style:normal;font-weight:700;color:var(--primary)}
+.cc-act{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--grey-200);font-size:12.5px}.cc-act:last-child{border-bottom:0}
+.cc-dot{width:9px;height:9px;border-radius:50%;background:var(--primary)}.cc-act small{color:var(--grey-500);white-space:nowrap}
+.cc-chart{position:relative;height:300px}
+[data-theme=dark] .cc-kpi,[data-theme=dark] .cc-node,[data-theme=dark] .cc-card{background:var(--grey-100)}
+[data-theme=dark] .cc-kpi>b{color:#fff}
+body.fx-calm .cc-live{animation:none}
+@media(max-width:600px){.cc-hero{padding:18px}.cc-ring{width:120px;height:120px}.cc-ring>div{width:94px;height:94px}.cc-ring b{font-size:32px}.cc-hero h2{font-size:1.35rem}}
+
+.cc-meter{height:8px;border-radius:8px;margin-top:14px;background:rgba(128,128,128,.18);overflow:hidden}.cc-meter i{display:block;height:100%;border-radius:8px;box-shadow:0 0 12px currentColor;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.cc-hero::before{content:'';position:absolute;top:-60%;left:-30%;width:40%;height:220%;transform:rotate(18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.09),transparent);animation:ccShine 7s ease-in-out infinite;pointer-events:none}
+@keyframes ccShine{0%,60%{left:-40%}100%{left:130%}}
+.cc-ins div{transition:.2s}.cc-ins div:hover{background:rgba(255,255,255,.18);transform:translateX(4px)}
+.cc-ring{animation:ccBreath 4s ease-in-out infinite}@keyframes ccBreath{50%{box-shadow:0 0 62px color-mix(in srgb,var(--c) 70%,transparent)}}
+.cc-kpi>b{background:linear-gradient(135deg,var(--grey-900),var(--t));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+[data-theme=dark] .cc-kpi>b{background:none;-webkit-text-fill-color:#fff}
+.cc-kpi::after{content:'';position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--t) 16%,transparent),transparent 70%);pointer-events:none}
+.cc>*{animation:ccIn .55s cubic-bezier(.2,.8,.2,1) both}.cc>*:nth-child(2){animation-delay:.06s}.cc>*:nth-child(3){animation-delay:.1s}.cc>*:nth-child(4){animation-delay:.14s}.cc>*:nth-child(5){animation-delay:.18s}.cc>*:nth-child(n+6){animation-delay:.22s}
+@keyframes ccIn{from{opacity:0;transform:translateY(14px)}}
+.cc-node{background:linear-gradient(170deg,var(--white),color-mix(in srgb,hsl(var(--h),60%,50%) 6%,var(--white)))}
+.cc-card h5{padding-bottom:12px;border-bottom:1px solid var(--grey-200)}
+.cc-card{transition:box-shadow .25s,transform .25s}.cc-card:hover{box-shadow:0 14px 34px rgba(16,36,29,.1)}
+.cc-sec h5{display:flex;align-items:center;gap:10px}.cc-sec h5::before{content:'';width:5px;height:20px;border-radius:4px;background:linear-gradient(var(--primary-light),#C9A227)}
+.cc-chart canvas{max-height:100%}
+[data-theme=dark] .cc-row em,[data-theme=dark] .cc-lb em,[data-theme=dark] .cc-card h5 i,[data-theme=dark] .cc-act b+*{color:#7fe0b4}
+[data-theme=dark] .cc-act .cc-dot{background:#5af0b0}[data-theme=dark] .cc-act span,[data-theme=dark] .cc-act b{color:#d7efe4}
+[data-theme=dark] .cc-act *[class*=up],[data-theme=dark] .cc-act span b{color:#7fe0b4}
+[data-theme=dark] .cc-node .cc-pc{color:hsl(var(--h),65%,62%)}[data-theme=dark] .cc-node>i{color:hsl(var(--h),65%,62%)}
+[data-theme=dark] .cc-kh i{filter:brightness(1.6)}[data-theme=dark] .cc-kh{color:var(--grey-500)}
+[data-theme=dark] .cc-card h5{border-bottom-color:rgba(255,255,255,.08)}[data-theme=dark] .cc-row,[data-theme=dark] .cc-lb,[data-theme=dark] .cc-act{border-bottom-color:rgba(255,255,255,.08)}
+[data-theme=dark] .cc-meter,[data-theme=dark] .cc-bar,[data-theme=dark] .cc-stack{background:rgba(255,255,255,.12)}
+[data-theme=dark] .cc-act span[style*="1e7d32"]{color:#5af0b0!important}[data-theme=dark] .cc-dot[style*="primary"]{background:#5af0b0!important}[data-theme=dark] .cc-card small{color:#9fb8ae!important}
+body.fx-calm .cc>*,body.fx-calm .cc-ring,body.fx-calm .cc-hero::before{animation:none}
+</style>
+<script>
+/* ===== COMMAND CENTER: new dashboard (real data, real trends) ===== */
+(() => { try {
+const $ = s => document.querySelector(s), E = s => Utils.escapeHtml(String(s ?? '')), N = n => Utils.formatNumber(Math.round(n || 0));
+const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const ds = (a, b) => a.reduce((t, x) => t + (x[b] || 0), 0);
+let PROD = null;
+
+// ---------- data model: everything is worked out from live data, nothing is hard-coded ----------
+function model() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const dm = new Map((APP_DATA.departmentData.dispatch || []).map(e => [String(e['Work Order']).trim(), e]));
+  const real = APP_DATA.orders.filter(o => !o._ph), running = [];
+  real.forEach(o => {
+    if (!Utils.isRunning(o)) return;
+    const total = Number(o.Pcs) || 0; if (!total) return;
+    const wo = String(o['Work Order']).trim(), done = Math.min(total, DepartmentModule.doneOf(o, dm.get(wo)));
+    const xf = o['X Factory Date'] ? new Date(o['X Factory Date']) : null, ok = xf && !isNaN(xf);
+    running.push({ wo, o, total, done, bal: total - done, cust: o.Customer || 'Unknown', style: o.Style || '', left: ok ? Math.ceil((xf - today) / 864e5) : null, key: ok ? iso(xf) : '' });
+  });
+  const open = running.filter(x => x.bal > 0);
+  const od = open.filter(x => x.left !== null && x.left < 0), crit = open.filter(x => x.left !== null && x.left >= 0 && x.left <= 3 && x.bal / x.total > .5), w7 = open.filter(x => x.left !== null && x.left >= 0 && x.left <= 7);
+  const tot = ds(open, 'bal') || 1;
+  const score = Math.max(0, Math.min(100, Math.round(100 - 50 * ds(od, 'bal') / tot - 30 * ds(crit, 'bal') / tot - 10 * ds(w7, 'bal') / tot)));
+  // orders received per day / month (from Order Details)
+  const rec = {}, mo = {}, ym = d => d.slice(0, 7);
+  real.forEach(o => { const d = String(o.Orderrcvdate || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return; rec[d] = (rec[d] || 0) + 1; mo[ym(d)] = (mo[ym(d)] || 0) + 1; });
+  const thisM = ym(iso(today)), lastM = ym(iso(new Date(today.getFullYear(), today.getMonth() - 1, 1)));
+  const days14 = Array.from({ length: 14 }, (_, i) => iso(addDays(today, i - 13)));
+  // process pipeline: pcs done / order pcs, for every department the user may see
+  const ent = {}; CONFIG.DEPARTMENTS.forEach(d => ent[d.id] = new Map((APP_DATA.departmentData[d.id] || []).map(e => [String(e['Work Order']).trim(), e])));
+  const pipe = CONFIG.DEPARTMENTS.filter(d => Perm.level(d.id)).map(d => ({ id: d.id, name: d.name, icon: d.icon, done: 0, total: 0, n: 0 }));
+  running.forEach(x => pipe.forEach(p => {
+    const d = CONFIG.DEPARTMENTS.find(z => z.id === p.id), e = ent[p.id].get(x.wo), f = d.filter;
+    if ((f && !(Number(x.o[f.field]) > f.value) && !e) || e?.Status === 'na') return;
+    p.done += Math.min(x.total, DepartmentModule.doneOf(x.o, e)); p.total += x.total; p.n++;
+  }));
+  return { today, real, running, open, od, crit, w7, score, rec, mo, thisM, lastM, days14, pipe, recSeries: days14.map(d => rec[d] || 0) };
+}
+const pctDelta = (a, b) => b > 0 ? Math.round((a - b) * 100 / b) : (a > 0 ? 100 : null);
+
+// ---------- small building blocks ----------
+function spark(series, color) {
+  if (typeof series === 'number') return `<div class="cc-meter"><i style="width:${Math.max(3, Math.min(100, series))}%;background:${color}"></i></div>`;
+  if (!series || !series.length) return '<div class="cc-sk fx-skel"></div>';
+  const mx = Math.max(1, ...series), W = 120, H = 32, step = W / Math.max(1, series.length - 1);
+  const pts = series.map((v, i) => [i * step, H - 3 - (H - 8) * v / mx]), line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  return `<svg class="cc-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${line} L${W} ${H} L0 ${H}Z" fill="${color}" opacity=".14"/><path d="${line}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+function delta(p, goodUp = true) {
+  if (p === null || p === undefined) return '';
+  const cls = p === 0 ? 'flat' : ((p > 0) === goodUp ? 'up' : 'down');
+  return `<span class="cc-d ${cls}"><i class="bi bi-${p === 0 ? 'dash' : p > 0 ? 'arrow-up-right' : 'arrow-down-right'}"></i>${Math.abs(p)}%</span>`;
+}
+const TONE = { '': '#1B4D3E', danger: '#c62828', warn: '#d98200', ok: '#1e7d32', info: '#0277bd', gold: '#C9A227' };
+const kpi = (id, label, val, icon, tone, sub, series, dl) => `<div class="cc-kpi ${tone}" id="${id}"><div class="cc-kh"><span>${label}</span><i class="bi ${icon}"></i></div><b data-n="${typeof val === 'number' ? val : ''}">${typeof val === 'number' ? N(val) : val}</b><div class="cc-ks">${dl || ''}<span>${sub}</span></div>${spark(series, TONE[tone])}</div>`;
+const sec = (t, s) => `<div class="cc-sec"><h5>${t}</h5><small>${s || ''}</small></div>`;
+
+function insights(m) {
+  const a = [], w = [...m.od].sort((x, y) => x.left - y.left)[0];
+  a.push(m.od.length ? `🔴 ${m.od.length} orders overdue (${N(ds(m.od, 'bal'))} pcs). Oldest: ${E(w.wo)} · ${E(w.cust)}, ${-w.left} days late.` : '🟢 No overdue orders. Everything is on schedule.');
+  if (m.crit.length) a.push(`🟠 ${m.crit.length} orders ship within 3 days with more than half still pending (${N(ds(m.crit, 'bal'))} pcs).`);
+  a.push(`📅 ${N(ds(m.w7, 'bal'))} pcs (${m.w7.length} orders) are due to ship in the next 7 days.`);
+  const hot = [...m.pipe].filter(p => p.total).sort((x, y) => (y.total - y.done) - (x.total - x.done))[0];
+  if (hot && hot.total - hot.done > 0) a.push(`⚙️ Biggest load right now: ${E(hot.name)} with ${N(hot.total - hot.done)} pcs waiting.`);
+  return a;
+}
+function heroHtml(m) {
+  const h = new Date().getHours(), c = m.score >= 75 ? '#3fa37f' : m.score >= 50 ? '#e6a23c' : '#ef5350', lab = m.score >= 75 ? 'Healthy' : m.score >= 50 ? 'Needs attention' : 'Critical';
+  const name = (State.currentUser?.name || '').split(' ')[0] || 'there';
+  const has = id => window.PAGES?.[id] && Perm.level(id);
+  const btn = (id, ic, t) => has(id) ? `<button onclick="UI.navigate('${id}')"><i class="bi ${ic}"></i> ${t}</button>` : '';
+  return `<div class="cc-hero"><div class="cc-ring" style="--p:${m.score}%;--c:${c}"><div><b>${m.score}</b><small>Health</small></div></div>
+    <div class="cc-hero-main"><div class="cc-hello"><span class="cc-live"></span> Live · ${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })} · <b style="color:${c}">${lab}</b></div>
+    <h2>${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, <em>${E(name)}</em></h2>
+    <div class="cc-ins">${insights(m).map(t => `<div>${t}</div>`).join('')}</div>
+    <div class="cc-acts"><button onclick="Present.open()"><i class="bi bi-easel"></i> Present</button>${btn('mission-control', 'bi-activity', 'Mission Control')}${btn('exec-view', 'bi-speedometer', 'Executive Cockpit')}${btn('ship-planner', 'bi-calendar-week', 'Shipment Planner')}${btn('running-order', 'bi-lightning-charge', 'Running Orders')}</div></div>
+    <div class="cc-mini"><div><b>${m.open.length}</b><span>Open orders</span></div><div><b>${N(ds(m.open, 'bal'))}</b><span>Balance pcs</span></div><div><b>${m.od.length}</b><span>Overdue</span></div><div><b>${m.w7.length}</b><span>Due in 7d</span></div></div></div>`;
+}
+function kpisHtml(m) {
+  const inhand = ds(m.running, 'total'), disp = ds(m.running, 'done'), thisN = m.mo[m.thisM] || 0, lastN = m.mo[m.lastM] || 0;
+  const due14 = Array.from({ length: 14 }, (_, i) => ds(m.open.filter(x => x.key === iso(addDays(m.today, i))), 'bal'));
+  return `<div class="cc-kpis">
+    ${kpi('ccK1', 'Running orders', m.running.length, 'bi-lightning-charge', '', `${N(inhand)} pcs in hand`, inhand ? Math.round(100 * (1 - ds(m.od, 'bal') / (ds(m.open, 'bal') || 1))) : 0)}
+    ${kpi('ccK2', 'Balance to dispatch', ds(m.open, 'bal'), 'bi-box-seam', 'info', `${inhand ? Math.round(disp * 100 / inhand) : 0}% already dispatched`, inhand ? Math.round(disp * 100 / inhand) : 0)}
+    ${kpi('ccK3', 'Overdue (pcs)', ds(m.od, 'bal'), 'bi-exclamation-triangle', 'danger', `${m.od.length} orders past ex-factory date`, Math.round(100 * ds(m.od, 'bal') / (ds(m.open, 'bal') || 1)))}
+    ${kpi('ccK4', 'Due in 7 days (pcs)', ds(m.w7, 'bal'), 'bi-calendar-event', 'warn', `${m.w7.length} orders · next 14 days load`, due14)}
+    ${kpi('ccK5', 'Orders received this month', thisN, 'bi-inbox', 'ok', 'vs last month (' + N(lastN) + ')', m.recSeries, delta(pctDelta(thisN, lastN)))}
+    ${kpi('ccK6', 'Dispatched · last 7 days', '…', 'bi-truck', 'gold', 'loading…')}
+    ${kpi('ccK7', 'Process pcs · last 7 days', '…', 'bi-gear-wide-connected', 'info', 'loading…')}
+    ${kpi('ccK8', 'Entries today', '…', 'bi-pencil-square', '', 'loading…')}
+  </div>`;
+}
+function pipeHtml(m) {
+  const wip = m.pipe.map(p => Math.max(0, p.total - p.done)), mx = Math.max(...wip, 0), hot = mx > 0 ? wip.indexOf(mx) : -1;
+  return m.pipe.length ? `<div class="cc-pipe">${m.pipe.map((p, i) => { const pc = p.total ? Math.round(p.done * 100 / p.total) : 0;
+    return `<div class="cc-node ${i === hot ? 'hot' : ''}" style="--h:${Math.round(pc * 1.3)}" onclick="UI.navigate('${p.id}')"><i class="bi ${p.icon}"></i><b>${E(p.name)}</b><div class="cc-pc">${pc}%</div><div class="cc-bar"><i style="width:${pc}%"></i></div><span>${N(wip[i])} pcs waiting · ${p.n} orders</span></div>`; }).join('')}</div>` : '<div class="cc-empty">No department access</div>';
+}
+function criticalHtml(m) {
+  const list = [...m.od].sort((a, b) => b.bal - a.bal).slice(0, 8), soon = [...m.crit].sort((a, b) => a.left - b.left).slice(0, Math.max(0, 8 - list.length));
+  const row = (x, late) => `<div class="cc-ord" data-wo="${E(x.wo)}" onclick="OrderDetails.openDetailModal(this.dataset.wo)"><b>${E(x.wo)} <small>· ${E(x.cust)}</small></b><span class="cc-late ${late ? '' : 'soon'}">${late ? -x.left + 'd late' : x.left + 'd left'}</span><small>${N(x.bal)} of ${N(x.total)} pcs pending · ${E(x.style)}</small></div>`;
+  return list.length || soon.length ? list.map(x => row(x, true)).join('') + soon.map(x => row(x, false)).join('') : '<div class="cc-empty">🎉 No critical orders</div>';
+}
+function weekHtml(m) {
+  const days = Array.from({ length: 7 }, (_, i) => { const d = addDays(m.today, i), k = iso(d), l = m.open.filter(x => x.key === k); return { d, n: l.length, p: ds(l, 'bal') }; }), mx = Math.max(1, ...days.map(x => x.p));
+  return days.map(x => `<div class="cc-row"><span>${x.d.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' })}</span><div class="cc-bar" style="--h:${x.p > mx * .7 ? 20 : 120}"><i style="width:${Math.round(100 * x.p / mx)}%"></i></div><em>${x.n ? `${x.n} · ${N(x.p)}` : '-'}</em></div>`).join('');
+}
+function custHtml(m) {
+  const c = {}; m.open.forEach(x => { const r = c[x.cust] = c[x.cust] || { p: 0, o: 0 }; r.p += x.bal; if (x.left !== null && x.left < 0) r.o += x.bal; });
+  const top = Object.entries(c).sort((a, b) => b[1].p - a[1].p).slice(0, 7), mx = Math.max(1, ...top.map(t => t[1].p));
+  return top.length ? top.map(([n, v]) => `<div class="cc-row"><span title="${E(n)}">${E(n)}</span><div class="cc-stack" style="width:${Math.round(100 * v.p / mx)}%"><i style="width:${Math.round(100 * (v.p - v.o) / v.p)}%;background:var(--primary)"></i><i style="width:${Math.round(100 * v.o / v.p)}%;background:#c62828"></i></div><em>${N(v.p)}</em></div>`).join('') + '<small class="text-muted">Green = on schedule · Red = overdue pcs</small>' : '<div class="cc-empty">No open orders</div>';
+}
+
+// ---------- production history (real: from the activity log) ----------
+async function loadProd() {
+  if (PROD && Date.now() - PROD.t < 60000) return PROD;
+  if (!SheetSync.on) return null;
+  try {
+    const to = new Date(); const r = await SheetSync.call('getProduction', { from: iso(addDays(to, -13)), to: iso(to) });
+    PROD = { t: Date.now(), rows: (r.rows || []).map(a => ({ t: String(a[0]), day: String(a[0]).slice(0, 10), dept: a[1], wo: String(a[2]), pcs: (+a[4] || 0) - (+a[3] || 0), user: a[5] || '' })) };
+  } catch (e) { PROD = null; }
+  return PROD;
+}
+let chart = null, donut = null;
+function drawCharts(m, p) {
+  Charts.destroy('ccTrend'); Charts.destroy('ccRisk');
+  const tc = getComputedStyle(document.documentElement).getPropertyValue('--grey-600').trim() || '#6E867D';
+  const labels = m.days14.map(d => new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }));
+  const day = (d, f) => p ? p.rows.filter(r => r.day === d && f(r)).reduce((t, r) => t + r.pcs, 0) : 0;
+  const el = $('#ccTrend');
+  if (el) Charts.instances.ccTrend = new Chart(el.getContext('2d'), { type: 'bar', data: { labels, datasets: [
+    { type: 'line', label: 'All process pcs', data: m.days14.map(d => Math.max(0, day(d, () => true))), borderColor: '#1B4D3E', backgroundColor: c => { const a = c.chart.chartArea; if (!a) return 'rgba(27,77,62,.12)'; const g = c.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, 'rgba(27,77,62,.28)'); g.addColorStop(1, 'rgba(27,77,62,0)'); return g; }, fill: true, tension: .4, pointRadius: 0, pointHoverRadius: 6, pointBackgroundColor: '#fff', pointBorderColor: '#1B4D3E', pointBorderWidth: 2, borderWidth: 3, order: 1, yAxisID: 'y' },
+    { type: 'bar', label: 'Dispatched pcs', data: m.days14.map(d => Math.max(0, day(d, r => r.dept === 'Dispatch'))), backgroundColor: 'rgba(201,162,39,.85)', hoverBackgroundColor: '#C9A227', borderRadius: 8, borderSkipped: false, maxBarThickness: 26, order: 2, yAxisID: 'y' }] },
+    options: { ...Charts.defaultOptions, interaction: { mode: 'index', intersect: false }, animation: { duration: 900 }, scales: { x: { grid: { display: false }, ticks: { color: tc, font: { size: 10 } } }, y: { beginAxisAtZero: true, grid: { color: 'rgba(128,128,128,.13)', drawBorder: false }, border: { display: false }, ticks: { color: tc, font: { size: 10 }, callback: v => v >= 1000 ? (v / 1000) + 'k' : v } } },
+      plugins: { ...Charts.defaultOptions.plugins, legend: { display: true, position: 'bottom', labels: { usePointStyle: true, color: tc, font: { size: 11 } } } } } });
+  const b = k => ds(m.open.filter(k), 'bal'), buckets = [['Overdue', b(x => x.left !== null && x.left < 0), '#c62828'], ['Due in 3 days', b(x => x.left !== null && x.left >= 0 && x.left <= 3), '#ef6c00'], ['Due in 4–7 days', b(x => x.left > 3 && x.left <= 7), '#d98200'], ['Later than 7 days', b(x => x.left > 7), '#1e7d32'], ['No date', b(x => x.left === null), '#96A8A0']];
+  const el2 = $('#ccRisk');
+  if (el2) Charts.instances.ccRisk = new Chart(el2.getContext('2d'), { type: 'doughnut', data: { labels: buckets.map(x => x[0]), datasets: [{ data: buckets.map(x => x[1]), backgroundColor: buckets.map(x => x[2]), borderWidth: 3, borderColor: getComputedStyle(document.documentElement).getPropertyValue('--white').trim() || '#fff', hoverOffset: 8, cutout: '72%' }] },
+    plugins: [{ id: 'ccCenter', afterDraw(ch) { const a = ch.chartArea, c = ch.ctx, tot = buckets.reduce((t, x) => t + x[1], 0), bad = buckets[0][1] + buckets[1][1]; c.save(); c.textAlign = 'center'; c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--grey-900').trim() || '#10241d'; c.font = '800 26px Inter,sans-serif'; const cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2; c.fillText(tot ? Math.round(100 * (tot - bad) / tot) + '%' : '–', cx, cy + 6); c.fillStyle = tc; c.font = '600 10px Inter,sans-serif'; c.fillText('SAFE BALANCE', cx, cy + 24); c.restore(); } }],
+    options: { responsive: true, cutout: '72%', maintainAspectRatio: false, plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, color: tc, font: { size: 11 } } }, tooltip: { callbacks: { label: c => ` ${c.label}: ${N(c.parsed)} pcs` } } } } });
+}
+function fillAsync(m, p) {
+  const set = (id, html) => { const el = document.getElementById(id); if (el) el.outerHTML = html; };
+  if (!p) {
+    ['ccK6', 'ccK7', 'ccK8'].forEach((id, i) => set(id, kpi(id, ['Dispatched · last 7 days', 'Process pcs · last 7 days', 'Entries today'][i], '–', ['bi-truck', 'bi-gear-wide-connected', 'bi-pencil-square'][i], ['gold', 'info', ''][i], 'history not available')));
+    $('#ccAct') && ($('#ccAct').innerHTML = '<div class="cc-empty">Activity history not available</div>'); $('#ccLb') && ($('#ccLb').innerHTML = '<div class="cc-empty">Not available</div>'); return;
+  }
+  const today = iso(m.today), seg = (a, b, f) => p.rows.filter(r => r.day >= iso(addDays(m.today, a)) && r.day <= iso(addDays(m.today, b)) && f(r)).reduce((t, r) => t + Math.max(0, r.pcs), 0);
+  const series = f => m.days14.map(d => p.rows.filter(r => r.day === d && f(r)).reduce((t, r) => t + Math.max(0, r.pcs), 0));
+  const dsp = r => r.dept === 'Dispatch', all = () => true;
+  const d1 = seg(-6, 0, dsp), d0 = seg(-13, -7, dsp), a1 = seg(-6, 0, all), a0 = seg(-13, -7, all);
+  const todayRows = p.rows.filter(r => r.day === today), users = new Set(todayRows.map(r => r.user).filter(Boolean));
+  set('ccK6', kpi('ccK6', 'Dispatched · last 7 days', d1, 'bi-truck', 'gold', 'vs previous 7 days (' + N(d0) + ')', series(dsp), delta(pctDelta(d1, d0))));
+  set('ccK7', kpi('ccK7', 'Process pcs · last 7 days', a1, 'bi-gear-wide-connected', 'info', 'vs previous 7 days (' + N(a0) + ')', series(all), delta(pctDelta(a1, a0))));
+  set('ccK8', kpi('ccK8', 'Entries today', todayRows.length, 'bi-pencil-square', '', `${users.size} active ${users.size === 1 ? 'user' : 'users'}`, m.days14.map(d => p.rows.filter(r => r.day === d).length)));
+  document.querySelectorAll('.cc-kpi b[data-n]').forEach(countUp);
+  // top performers (14 days)
+  const u = {}; p.rows.forEach(r => { if (r.user && r.pcs > 0) u[r.user] = (u[r.user] || 0) + r.pcs; });
+  const lb = Object.entries(u).sort((a, b) => b[1] - a[1]).slice(0, 5), med = ['🥇', '🥈', '🥉', '④', '⑤'];
+  const lbEl = $('#ccLb'); if (lbEl) lbEl.innerHTML = lb.length ? lb.map((x, i) => `<div class="cc-lb"><span>${med[i]}</span><b>${E(x[0])}</b><em>${N(x[1])} pcs</em></div>`).join('') : '<div class="cc-empty">No entries in the last 14 days</div>';
+  // latest activity
+  const om = new Map(APP_DATA.orders.map(o => [String(o['Work Order']).trim(), o])), last = [...p.rows].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 8);
+  const acEl = $('#ccAct'); if (acEl) acEl.innerHTML = last.length ? last.map(r => `<div class="cc-act"><span class="cc-dot" style="background:${r.pcs < 0 ? '#c62828' : 'var(--primary)'}"></span><div><b>${E(r.wo)}</b> · ${E(r.dept)} <span style="color:${r.pcs < 0 ? '#c62828' : '#1e7d32'};font-weight:700">${r.pcs > 0 ? '+' : ''}${N(r.pcs)} pcs</span><br><small>${E(om.get(r.wo)?.Customer || '')} · ${E(r.user)}</small></div><small>${E(Utils.formatDate(r.day))} ${E(r.t.slice(11, 16))}</small></div>`).join('') : '<div class="cc-empty">No recent activity</div>';
+  drawCharts(m, p);
+}
+function countUp(el) {
+  const n = Number(el.dataset.n); if (!(n >= 20) || document.body.classList.contains('fx-calm')) return; const t0 = performance.now();
+  (function f(now) { const k = Math.min(1, (now - t0) / 700); el.textContent = N(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); else el.textContent = N(n); })(t0);
+}
+
+// ---------- the page ----------
+PAGES.dashboard = {
+  title: 'Dashboard', subtitle: 'Command Center · live factory status, trends and risks',
+  render: () => {
+    const m = model();
+    if (!APP_DATA.orders.length) return '<div class="cc"><div class="cc-card"><div class="cc-empty"><i class="bi bi-cloud-download" style="font-size:42px"></i><h5 class="mt-2">Loading data…</h5>The dashboard fills in as soon as the Sheet data arrives.</div></div></div>';
+    return `<div class="cc">${heroHtml(m)}${kpisHtml(m)}
+      ${sec('Production pipeline', 'pcs completed per department for running orders · click to open')}${pipeHtml(m)}
+      <div class="row g-3"><div class="col-xl-8"><div class="cc-card"><h5><i class="bi bi-graph-up-arrow"></i> Last 14 days <small>real entries from the activity log</small></h5><div class="cc-chart"><canvas id="ccTrend"></canvas></div></div></div>
+        <div class="col-xl-4"><div class="cc-card"><h5><i class="bi bi-shield-exclamation"></i> Delivery risk <small>balance pcs by ex-factory date</small></h5><div class="cc-chart"><canvas id="ccRisk"></canvas></div></div></div></div>
+      <div class="row g-3"><div class="col-xl-5"><div class="cc-card"><h5><i class="bi bi-exclamation-octagon"></i> Critical orders <small>overdue first</small></h5>${criticalHtml(m)}</div></div>
+        <div class="col-xl-4"><div class="cc-card"><h5><i class="bi bi-calendar-week"></i> Shipping next 7 days <small>orders · pcs</small></h5>${weekHtml(m)}</div></div>
+        <div class="col-xl-3"><div class="cc-card"><h5><i class="bi bi-people"></i> Customers <small>balance pcs</small></h5>${custHtml(m)}</div></div></div>
+      <div class="row g-3"><div class="col-xl-7"><div class="cc-card"><h5><i class="bi bi-clock-history"></i> Latest activity <small>live</small></h5><div id="ccAct"><div class="fx-skel" style="height:160px"></div></div></div></div>
+        <div class="col-xl-5"><div class="cc-card"><h5><i class="bi bi-trophy"></i> Top performers <small>last 14 days · pcs entered</small></h5><div id="ccLb"><div class="fx-skel" style="height:160px"></div></div></div></div></div></div>`;
+  },
+  init: async () => {
+    if (!APP_DATA.orders.length) return;
+    const m = model(); drawCharts(m, null);
+    document.querySelectorAll('.cc-kpi b[data-n]').forEach(countUp);
+    const p = await loadProd();
+    if (State.currentPage === 'dashboard' && $('#ccTrend')) fillAsync(m, p);
+  }
+};
+const dn = $('.nav-item[data-page="dashboard"] span'); if (dn) dn.textContent = 'Command Center';
+document.head.insertAdjacentHTML('beforeend', '<style>/* dashboard KPI trend helper */</style>');
+} catch (err) { console.error('Command Center failed', err); } })();
+</script>
+<script>
+/* ===== Notification Center + Settings + My Account ===== */
+(() => { try {
+'use strict';
+const $ = s => document.querySelector(s), E = s => Utils.escapeHtml(String(s ?? ''));
+const DEF = { idleMin: 5, dueDays: 3, announcement: '', announceAt: 0 };
+let CFG = { ...DEF };
+const LS = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem('nc_' + k)); return v ?? d; } catch (x) { return d; } }, set: (k, v) => { try { localStorage.setItem('nc_' + k, JSON.stringify(v)); } catch (x) {} } };
+const me = () => State.currentUser?.username || '', isAdmin = () => State.currentUser?.role === 'admin';
+const PREFS = [['overdue', 'Overdue orders'], ['due', 'Orders due soon'], ['notFound', 'Running orders not found in Order Details'], ['excess', 'Data Check issues'], ['announce', 'Announcements from admin']];
+const pref = k => LS.get('prefs', {})[k] ?? (k !== 'desktop');
+const warn = m => UI.showToast(m, 'warning');
+const outdated = e => e.message === 'Unknown action' ? 'Code.gs is outdated. Paste the new Code.gs and use Deploy > New version' : e.message;
+
+// ---------- build the alert list from live data ----------
+function build() {
+  if (!State.currentUser || !APP_DATA?.orders) return [];
+  const out = [], t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const run = APP_DATA.orders.filter(o => !o._ph && Utils.isRunning(o));
+  const left = o => { const d = o['X Factory Date'] ? new Date(o['X Factory Date']) : null; return d && !isNaN(d) ? Math.ceil((d - t0) / 864e5) : null; };
+  const od = run.filter(o => left(o) !== null && left(o) < 0).length, due = run.filter(o => left(o) !== null && left(o) >= 0 && left(o) <= CFG.dueDays).length;
+  const nf = APP_DATA.orders.filter(o => o._ph).length;
+  let dc = 0; try { dc = DataCheck.all().list.length; } catch (x) {}
+  if (SheetSync.loadFailed) out.push({ id: 'loadfail', type: 'danger', title: 'Google Sheet could not be loaded', message: 'Data on screen may be old. Click the sync indicator to retry.', act: () => SheetSync.retry(), always: 1 });
+  if (SheetSync.queue?.length) out.push({ id: 'unsaved:' + SheetSync.queue.length, type: 'danger', title: 'Changes are not saved yet', message: 'Do not close the page until the indicator shows Saved.', always: 1 });
+  if (od && pref('overdue')) out.push({ id: 'od:' + od, type: 'danger', title: od + ' orders are overdue', message: 'Ex-Factory date has passed and the order is still running.', page: 'running-order' });
+  if (due && pref('due')) out.push({ id: 'due:' + due + ':' + CFG.dueDays, type: 'warning', title: due + ' orders due within ' + CFG.dueDays + ' days', message: 'Check balance and dispatch.', page: 'running-order' });
+  if (nf && pref('notFound') && Perm.level('running-order')) out.push({ id: 'nf:' + nf, type: 'warning', title: nf + ' running orders not found in Order Details', message: 'Add or upload them in Order Details.', page: 'running-order' });
+  if (dc && pref('excess')) out.push({ id: 'dc:' + dc, type: 'warning', title: dc + ' Data Check issues', message: 'Wrong, skipped or missing entries need review.', act: () => DataCheck.open() });
+  if (CFG.announcement && pref('announce')) out.push({ id: 'ann:' + CFG.announceAt, type: 'info', title: 'Announcement', message: CFG.announcement });
+  const u = me(), read = LS.get('read_' + u, {}), gone = LS.get('gone_' + u, {}), seen = LS.get('seen_' + u, {}); let dirty = false;
+  const list = out.filter(n => n.always || !gone[n.id]);
+  list.forEach(n => { if (!seen[n.id]) { seen[n.id] = Date.now(); dirty = true; } n.time = seen[n.id]; n.read = !n.always && !!read[n.id]; });
+  if (dirty) { const keep = {}; Object.keys(seen).sort((a, b) => seen[b] - seen[a]).slice(0, 200).forEach(k => keep[k] = seen[k]); LS.set('seen_' + u, keep); }
+  return list;
+}
+const ico = t => t === 'danger' ? 'bi-exclamation-octagon text-danger' : t === 'warning' ? 'bi-exclamation-triangle text-warning' : 'bi-info-circle text-info';
+const when = ts => new Date(ts).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+const shown = new Set(); let first = true;
+function desktop(list) {
+  list.filter(n => !n.read).forEach(n => { if (shown.has(n.id)) return; shown.add(n.id);
+    if (!first && pref('desktop') && 'Notification' in window && Notification.permission === 'granted') try { new Notification('Mahr PSR ERP - ' + n.title, { body: n.message }); } catch (x) {} });
+  first = false;
+}
+UI.updateNotificationBadge = () => {
+  const list = State.notifications = build(), un = list.filter(n => !n.read).length, box = $('#notificationList');
+  if (box) box.innerHTML = list.length ? list.slice(0, 6).map(n => `<div class="dropdown-item" style="cursor:pointer;${n.read ? '' : 'background:color-mix(in srgb,var(--primary) 8%,transparent)'}" onclick="Notif.go('${n.id}')"><i class="bi ${ico(n.type)}"></i><div><div class="fw-medium">${E(n.title)}</div><small class="text-muted">${E(n.message)}</small></div></div>`).join('') : '<div class="dropdown-item"><small class="text-muted">All clear. No alerts.</small></div>';
+  const c = $('#notificationCount'); if (c) { c.textContent = un; c.style.display = un ? 'flex' : 'none'; }
+  desktop(list);
+  if (State.currentPage === 'notifications') Notif.paint();
+};
+const Notif = window.Notif = {
+  mark(ids) { const r = LS.get('read_' + me(), {}); ids.forEach(i => r[i] = 1); LS.set('read_' + me(), r); },
+  go(id) { const n = State.notifications.find(x => x.id === id); if (!n) return; this.mark([id]); $('#notificationMenu')?.classList.remove('active'); UI.updateNotificationBadge(); n.act ? n.act() : n.page && UI.navigate(n.page); },
+  readAll() { this.mark(State.notifications.map(n => n.id)); UI.updateNotificationBadge(); },
+  dismiss(id) { const g = LS.get('gone_' + me(), {}); g[id] = 1; LS.set('gone_' + me(), g); UI.updateNotificationBadge(); },
+  restore() { LS.set('gone_' + me(), {}); UI.updateNotificationBadge(); },
+  openAll() { $('#notificationMenu')?.classList.remove('active'); UI.navigate('notifications'); },
+  setPref(k, v) { const p = LS.get('prefs', {}); p[k] = v; LS.set('prefs', p); if (k === 'desktop' && v && 'Notification' in window) Notification.requestPermission().then(r => { if (r !== 'granted') { warn('Desktop alerts are blocked in this browser'); } }); UI.updateNotificationBadge(); },
+  paint() {
+    const b = $('#ncList'); if (!b) return;
+    b.innerHTML = State.notifications.length ? State.notifications.map(n => `<div class="d-flex align-items-start gap-3 py-2" style="border-bottom:1px solid var(--gray-200,#e5e7eb);${n.read ? 'opacity:.7' : ''}"><i class="bi ${ico(n.type)} fs-5"></i><div class="flex-grow-1"><div class="fw-medium">${E(n.title)} ${n.read ? '' : '<span class="badge bg-primary">New</span>'}</div><small class="text-muted">${E(n.message)} · ${when(n.time)}</small></div>${n.page || n.act ? `<button class="btn btn-sm btn-secondary" onclick="Notif.go('${n.id}')">Open</button>` : ''}${n.always ? '' : `<button class="btn btn-sm btn-outline-danger" onclick="Notif.dismiss('${n.id}')">Dismiss</button>`}</div>`).join('') : '<div class="text-muted">All clear. No alerts right now.</div>';
+  }
+};
+PAGES.notifications = { title: 'Notifications', subtitle: 'Alerts that need attention', render: () => `<div class="card mb-3"><div class="card-body"><div class="d-flex flex-wrap gap-2 mb-3"><button class="btn btn-sm btn-secondary" onclick="Notif.readAll()"><i class="bi bi-check2-all"></i> Mark all read</button><button class="btn btn-sm btn-secondary" onclick="Notif.restore()"><i class="bi bi-arrow-counterclockwise"></i> Show dismissed</button></div><div id="ncList"></div></div></div>
+  <div class="card"><div class="card-body"><h6>My alert preferences (this device)</h6><div class="row g-2">${PREFS.map(([k, t]) => `<div class="col-md-6"><label><input type="checkbox" ${pref(k) ? 'checked' : ''} onchange="Notif.setPref('${k}',this.checked)"> ${t}</label></div>`).join('')}<div class="col-md-6"><label><input type="checkbox" ${pref('desktop') ? 'checked' : ''} onchange="Notif.setPref('desktop',this.checked)"> Desktop popup when a new alert arrives</label></div></div><small class="text-muted d-block mt-2">Save and connection problems are always shown.</small></div></div>`, init: () => Notif.paint() };
+
+// ---------- My Account (every user) ----------
+const Acct = window.Acct = {
+  async change() {
+    const v = id => $('#' + id).value, o = v('acOld'), n = v('acNew');
+    if (!o || !n) return warn('Enter your current and new password');
+    if (n.length < 8) return warn('New password must be at least 8 characters');
+    if (n !== v('acNew2')) return warn('New password and confirmation do not match');
+    if (n === o) return warn('New password must be different from the current one');
+    try {
+      const r = await SheetSync.call('changePassword', { oldHash: await Auth.hash(o), newHash: await Auth.hash(n) });
+      Auth.creds = { token: r.token }; sessionStorage.setItem(Auth.SESSION_KEY, JSON.stringify(Auth.creds));
+      ['acOld', 'acNew', 'acNew2'].forEach(i => $('#' + i).value = '');
+      UI.showToast('Password changed. You are logged out on other devices', 'success');
+    } catch (e) { UI.showToast(e.message === 'OLD_PASSWORD' ? 'Current password is wrong' : 'Password not changed: ' + outdated(e), 'danger'); }
+  }
+};
+PAGES['my-account'] = { title: 'My Account', subtitle: 'Your profile, access and password', render: () => {
+  const u = State.currentUser, lv = { e: 'View + Edit', v: 'View only', '': 'No access' };
+  const row = (a, b) => `<tr><td class="text-muted" style="width:160px">${a}</td><td>${b}</td></tr>`;
+  return `<div class="row g-3"><div class="col-lg-6"><div class="card"><div class="card-body"><h6>Profile</h6><table class="table mb-0"><tbody>${row('Name', E(u.name))}${row('Username', E(u.username))}${row('Role', u.role === 'admin' ? 'Administrator (full rights)' : 'User')}</tbody></table>
+    ${u.role === 'admin' ? '' : `<h6 class="mt-3">My access</h6><table class="table mb-0"><tbody>${Perm.pages().map(([id, n]) => row(n, lv[Perm.level(id)] || 'No access')).join('')}</tbody></table>`}</div></div></div>
+    <div class="col-lg-6"><div class="card"><div class="card-body"><h6>Change password</h6>
+    <label class="form-label">Current password</label><input type="password" class="form-control mb-2" id="acOld" autocomplete="current-password">
+    <label class="form-label">New password (min 8 characters)</label><input type="password" class="form-control mb-2" id="acNew" autocomplete="new-password">
+    <label class="form-label">Confirm new password</label><input type="password" class="form-control mb-3" id="acNew2" autocomplete="new-password">
+    <button class="btn btn-primary" onclick="Acct.change()"><i class="bi bi-key"></i> Change password</button></div></div></div></div>`; } };
+
+// ---------- Settings (admin only) ----------
+const Cfg = window.Cfg = {
+  apply(s) { CFG = { ...DEF, ...s }; Auth.IDLE_MS = CFG.idleMin * 60000; UI.updateNotificationBadge(); },
+  async load() { try { this.apply((await SheetSync.call('getSettings')).settings); } catch (e) {} },
+  async save() {
+    const idle = +$('#stIdle').value, due = +$('#stDue').value;
+    if (!(idle >= 1 && idle <= 120)) return warn('Auto-logout must be between 1 and 120 minutes');
+    if (!(due >= 1 && due <= 30)) return warn('Due-soon days must be between 1 and 30');
+    try { this.apply((await SheetSync.call('saveSettings', { idleMin: idle, dueDays: due, announcement: $('#stAnn').value })).settings); UI.showToast('Settings saved for all users', 'success'); }
+    catch (e) { UI.showToast('Save failed: ' + outdated(e), 'danger'); }
+  },
+  async backup() {
+    UI.showToast('Preparing backup...', 'info');
+    const wb = XLSX.utils.book_new(), clean = o => Object.fromEntries(Object.entries(o).filter(([k]) => !k.startsWith('_')));
+    const add = (n, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ Note: 'No data' }]), n);
+    add('Orders', APP_DATA.orders.filter(o => !o._ph).map(clean));
+    add('Department Entries', Object.values(APP_DATA.departmentData).flat().map(clean));
+    add('Not Found Orders', APP_DATA.orders.filter(o => o._ph).map(clean));
+    try { add('Users', (await SheetSync.call('getUsers')).users.map(u => ({ Name: u.name, Username: u.username, Role: u.role, Access: JSON.stringify(u.perms || {}) }))); } catch (e) {}
+    try { add('Activity Log', (await SheetSync.call('getLog', { from: '2000-01-01', to: '2100-01-01' })).rows); } catch (e) {}
+    XLSX.writeFile(wb, 'Mahr_ERP_Backup_' + new Date().toLocaleDateString('en-CA') + '.xlsx');
+    UI.showToast('Backup downloaded', 'success');
+  }
+};
+PAGES.settings = { title: 'Settings', subtitle: 'Security, alerts, backup and system information', render: () => {
+  const real = APP_DATA.orders.filter(o => !o._ph).length, ent = Object.values(APP_DATA.departmentData).reduce((t, a) => t + a.length, 0);
+  return `<div class="row g-3"><div class="col-lg-6"><div class="card"><div class="card-body"><h6>Security and alerts (for all users)</h6>
+    <label class="form-label">Auto-logout after inactivity (minutes)</label><input type="number" min="1" max="120" class="form-control mb-2" id="stIdle" value="${CFG.idleMin}">
+    <label class="form-label">"Due soon" alert: orders due within (days)</label><input type="number" min="1" max="30" class="form-control mb-2" id="stDue" value="${CFG.dueDays}">
+    <label class="form-label">Announcement shown to every user (blank = none)</label><textarea class="form-control mb-3" id="stAnn" rows="3" maxlength="300">${E(CFG.announcement)}</textarea>
+    <button class="btn btn-primary" onclick="Cfg.save()"><i class="bi bi-save"></i> Save settings</button></div></div></div>
+    <div class="col-lg-6"><div class="card mb-3"><div class="card-body"><h6>Backup</h6><p class="text-muted mb-2">One Excel file with Orders, Department Entries, Not Found orders, Users (no passwords) and the Activity Log. Take one regularly.</p><button class="btn btn-secondary" onclick="Cfg.backup()"><i class="bi bi-download"></i> Download full backup</button></div></div>
+    <div class="card"><div class="card-body"><h6>System information</h6><table class="table mb-2"><tbody><tr><td class="text-muted">Orders</td><td>${Utils.formatNumber(real)}</td></tr><tr><td class="text-muted">Department entries</td><td>${Utils.formatNumber(ent)}</td></tr><tr><td class="text-muted">Not Found orders</td><td>${APP_DATA.orders.filter(o => o._ph).length}</td></tr><tr><td class="text-muted">Logged in as</td><td>${E(State.currentUser.name)}</td></tr></tbody></table>
+    <button class="btn btn-sm btn-secondary" onclick="SheetSync.retry()"><i class="bi bi-arrow-repeat"></i> Reload data now</button> <button class="btn btn-sm btn-secondary" onclick="UI.navigate('my-account')"><i class="bi bi-key"></i> My password</button></div></div></div></div>`; } };
+
+// ---------- wiring ----------
+const lv = Perm.level; Perm.level = function (p, u) { return p === 'notifications' || p === 'my-account' ? ((u || State.currentUser) ? 'v' : '') : lv.call(Perm, p, u); };
+let booted = false;
+function boot() {
+  const m = $('#notificationMenu'); if (m) m.innerHTML = '<div class="d-flex justify-content-between px-3 py-2"><b>Notifications</b><a href="#" onclick="Notif.readAll();return false">Mark all read</a></div><div id="notificationList"></div><div class="dropdown-divider"></div><a href="#" class="dropdown-item text-center text-primary" onclick="Notif.openAll();return false">View all notifications</a>';
+  const um = $('#userMenu'); if (um) um.innerHTML = `<div class="dropdown-item" onclick="UI.toggleUserMenu();UI.navigate('my-account')"><i class="bi bi-person"></i><span>My Account</span></div>${isAdmin() ? `<div class="dropdown-item" onclick="UI.toggleUserMenu();UI.navigate('settings')"><i class="bi bi-gear"></i><span>Settings</span></div>` : ''}<div class="dropdown-divider"></div><div class="dropdown-item text-danger" onclick="Auth.logout()"><i class="bi bi-box-arrow-right"></i><span>Logout</span></div>`;
+  Cfg.load(); UI.updateNotificationBadge();
+  if (booted) return; booted = true;
+  setInterval(() => { if (State.currentUser && !document.hidden) UI.updateNotificationBadge(); }, 60000);
+  setInterval(() => { if (State.currentUser && !document.hidden) Cfg.load(); }, 300000);
+}
+const enter = Auth.enter; Auth.enter = function (user) { const r = enter.call(this, user); setTimeout(boot, 0); return r; };
+} catch (err) { console.error('Notification / Settings module failed', err); } })();
+</script>
+<script>
+/* ===== Dashboard: Analytics Studio (filters, forecast, heatmap, bottlenecks, customer risk) ===== */
+(() => { try {
+'use strict';
+const $ = s => document.querySelector(s), E = s => Utils.escapeHtml(String(s ?? '')), N = n => Utils.formatNumber(Math.round(n || 0));
+const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const LSg = (k, d) => { try { return JSON.parse(localStorage.getItem('ds_' + k)) ?? d; } catch (x) { return d; } }, LSs = (k, v) => { try { localStorage.setItem('ds_' + k, JSON.stringify(v)); } catch (x) {} };
+const W = [['intake', 'Intake vs shipments'], ['heat', 'Shipping load calendar'], ['fc', 'Dispatch forecast'], ['dept', 'Department clearing time'], ['mix', 'Order mix'], ['age', 'Order ageing'], ['cust', 'Customer risk']];
+const FLD = { c: 'Customer', s: 'Shipping Mode', b: 'Business Type' }, FT = { c: 'All customers', s: 'All shipping modes', b: 'All business types' };
+const F = { c: '', s: '', b: '' }; let PACE = null;
+document.head.insertAdjacentHTML('beforeend', `<style>
+.ds-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:26px 0 14px;padding:16px 20px;border-radius:18px;background:linear-gradient(120deg,var(--primary-dark),var(--primary));color:#fff}
+.ds-head h5{margin:0;font-weight:800}.ds-head small{opacity:.75}.ds-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ds-tools select,.ds-tools summary,.ds-tools button{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;list-style:none}
+.ds-tools select option{color:#222}.ds-menu{position:relative}.ds-menu>div{position:absolute;right:0;top:115%;z-index:60;background:var(--white,#fff);color:var(--grey-900,#222);border-radius:14px;padding:10px 14px;box-shadow:0 12px 30px rgba(0,0,0,.25);min-width:230px}.ds-menu label{display:block;padding:3px 0;font-size:13px}
+.ds-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}.ds-intake{grid-column:span 7}.ds-heat{grid-column:span 5}.ds-fc{grid-column:span 5}.ds-dept{grid-column:span 7}.ds-mix,.ds-age{grid-column:span 6}.ds-cust{grid-column:span 12}
+@media(max-width:1199px){.ds-grid>*{grid-column:span 12!important}}
+.ds-cols{display:flex;align-items:flex-end;gap:14px}.ds-col{flex:1;text-align:center;font-size:11px;color:var(--grey-600)}.ds-col .p{display:flex;align-items:flex-end;justify-content:center;gap:4px;height:150px}.ds-col .p i{display:block;width:40%;max-width:26px;border-radius:6px 6px 0 0;min-height:2px;transition:height .6s}
+.ds-hm{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.ds-hm b{font-size:10px;text-align:center;color:var(--grey-600)}.ds-hm div{min-height:44px;border-radius:8px;font-size:11px;padding:3px 5px;border:1px solid rgba(128,128,128,.15);display:flex;flex-direction:column;justify-content:space-between}.ds-hm div.t{outline:2px solid var(--primary)}.ds-hm small{font-size:9px;font-weight:700}
+.ds-stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.ds-stat div{padding:10px;border-radius:14px;background:color-mix(in srgb,var(--primary) 7%,transparent);text-align:center}.ds-stat b{display:block;font-size:1.35rem;font-weight:800}.ds-stat span{font-size:11px;color:var(--grey-600);text-transform:uppercase}
+.ds-chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:700;color:#fff}.ds-stk{display:flex;height:16px;border-radius:99px;overflow:hidden;margin:6px 0}.ds-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}.ds-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.ds-t{width:100%;font-size:13px}.ds-t th{font-size:11px;text-transform:uppercase;color:var(--grey-600);text-align:left;padding:6px}.ds-t td{padding:7px 6px;border-top:1px solid rgba(128,128,128,.15)}
+</style>`);
+
+function data() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const D = CONFIG.DEPARTMENTS, ent = {};
+  D.forEach(d => ent[d.id] = new Map((APP_DATA.departmentData[d.id] || []).map(e => [String(e['Work Order']).trim(), e])));
+  const all = APP_DATA.orders.filter(o => !o._ph && (Number(o.Pcs) || 0) > 0 && Object.keys(FLD).every(k => !F[k] || o[FLD[k]] === F[k]));
+  const open = all.filter(Utils.isRunning).map(o => {
+    const wo = String(o['Work Order']).trim(), total = Number(o.Pcs) || 0, done = Math.min(total, DepartmentModule.doneOf(o, ent.dispatch?.get(wo)));
+    const x = o['X Factory Date'] ? new Date(o['X Factory Date']) : null, ok = x && !isNaN(x), rc = o.Orderrcvdate ? new Date(o.Orderrcvdate) : null;
+    return { o, wo, total, bal: total - done, x: ok ? x : null, left: ok ? Math.ceil((x - today) / 864e5) : null, cust: o.Customer || 'Unknown', age: rc && !isNaN(rc) ? Math.floor((today - rc) / 864e5) : null };
+  }).filter(r => r.bal > 0);
+  return { today, D, ent, all, open };
+}
+async function pace() {
+  if (PACE && Date.now() - PACE.t < 6e4) return PACE;
+  if (!SheetSync.on) return null;
+  try { const to = new Date(), r = await SheetSync.call('getProduction', { from: iso(add(to, -6)), to: iso(to) }), by = {};
+    (r.rows || []).forEach(a => { const p = (+a[4] || 0) - (+a[3] || 0); if (p > 0) by[a[1]] = (by[a[1]] || 0) + p; }); PACE = { t: Date.now(), by }; } catch (e) { PACE = null; }
+  return PACE;
+}
+const R = {
+  intake(d) {
+    const mk = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'), ms = Array.from({ length: 6 }, (_, i) => new Date(d.today.getFullYear(), d.today.getMonth() - 5 + i, 1)), rc = {}, du = {};
+    d.all.forEach(o => { const p = Number(o.Pcs) || 0, a = o.Orderrcvdate && new Date(o.Orderrcvdate), b = o['X Factory Date'] && new Date(o['X Factory Date']); if (a && !isNaN(a)) rc[mk(a)] = (rc[mk(a)] || 0) + p; if (b && !isNaN(b)) du[mk(b)] = (du[mk(b)] || 0) + p; });
+    const mx = Math.max(1, ...ms.map(m => Math.max(rc[mk(m)] || 0, du[mk(m)] || 0)));
+    return `<div class="ds-cols">${ms.map(m => { const a = rc[mk(m)] || 0, b = du[mk(m)] || 0; return `<div class="ds-col"><div class="p"><i title="Received ${N(a)} pcs" style="height:${100 * a / mx}%;background:var(--primary)"></i><i title="Due to ship ${N(b)} pcs" style="height:${100 * b / mx}%;background:#C9A227"></i></div>${m.toLocaleDateString('en-GB', { month: 'short' })}<br><b>${N(a)}</b> / ${N(b)}</div>`; }).join('')}</div><div class="ds-leg mt-2"><span><i style="background:var(--primary)"></i>Received (pcs)</span><span><i style="background:#C9A227"></i>Due to ship (pcs)</span></div>`;
+  },
+  heat(d) {
+    const mon = add(d.today, -((d.today.getDay() + 6) % 7)), by = {}; let od = 0;
+    d.open.forEach(r => { if (r.left === null) return; if (r.left < 0) od += r.bal; else by[iso(r.x)] = (by[iso(r.x)] || 0) + r.bal; });
+    const cells = Array.from({ length: 56 }, (_, i) => add(mon, i)), mx = Math.max(1, ...cells.map(c => by[iso(c)] || 0));
+    return `<div class="mb-2">Overdue pile: <span class="ds-chip" style="background:${od ? '#c62828' : '#1e7d32'}">${N(od)} pcs</span></div><div class="ds-hm">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<b>${x}</b>`).join('')}${cells.map(c => { const v = by[iso(c)] || 0; return `<div class="${iso(c) === iso(d.today) ? 't' : ''}" title="${c.toLocaleDateString('en-GB')}: ${N(v)} pcs due" style="background:color-mix(in srgb,var(--primary) ${v ? 14 + 76 * v / mx : 0}%,transparent);${c < d.today ? 'opacity:.45' : ''}"><span>${c.getDate()}</span><small>${v ? N(v) : ''}</small></div>`; }).join('')}</div>`;
+  },
+  fc(d, pc) {
+    if (!pc) return '<div class="cc-empty">Dispatch history not available</div>';
+    const bal = d.open.reduce((t, r) => t + r.bal, 0), od = d.open.filter(r => r.left !== null && r.left < 0).reduce((t, r) => t + r.bal, 0), rate = (pc.by.Dispatch || 0) / 7;
+    const last = d.open.reduce((m, r) => r.x && r.x > m ? r.x : m, d.today), days = rate ? Math.ceil(bal / rate) : null, fin = days === null ? null : add(d.today, days), late = fin ? Math.ceil((fin - last) / 864e5) : null, f = x => x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    return `<div class="ds-stat"><div><b>${N(bal)}</b><span>Balance pcs</span></div><div><b>${N(rate)}</b><span>Dispatch / day</span></div><div><b>${days ?? '–'}</b><span>Days to clear</span></div></div>${fin ? `<div class="mb-3">At the last 7 days' pace everything is dispatched by <b>${f(fin)}</b>. Last ex-factory date is ${f(last)}. <span class="ds-chip" style="background:${late <= 0 ? '#1e7d32' : '#c62828'}">${late <= 0 ? 'On track' : 'Behind by ' + late + ' days'}</span></div>` : '<div class="text-muted mb-3">No dispatch in the last 7 days, so no forecast.</div>'}<div class="ds-stk"><i style="width:${bal ? 100 * od / bal : 0}%;background:#c62828"></i><i style="flex:1;background:var(--primary);opacity:.35"></i></div><small class="text-muted">${N(od)} of ${N(bal)} balance pcs are already overdue. Pace is for all orders.</small>`;
+  },
+  dept(d, pc) {
+    const rows = d.D.map(dp => { let wip = 0; d.all.forEach(o => { if (!Utils.isRunning(o)) return; const e = d.ent[dp.id].get(String(o['Work Order']).trim()), f = dp.filter, t = Number(o.Pcs) || 0; if (f && !(Number(o[f.field]) > f.value) && !e) return; wip += t - Math.min(t, DepartmentModule.doneOf(o, e)); });
+      const rate = pc ? (pc.by[dp.name] || 0) / 7 : 0; return { dp, wip, rate, eta: rate ? wip / rate : null }; }), worst = Math.max(0, ...rows.map(r => r.eta || 0));
+    return `<table class="ds-t"><thead><tr><th>Department</th><th>Waiting pcs</th><th>Pace / day</th><th>Clears in</th></tr></thead><tbody>${rows.map(r => `<tr style="cursor:pointer" onclick="UI.navigate('${r.dp.id}')"><td><i class="bi ${r.dp.icon}"></i> ${E(r.dp.name)} ${worst > 0 && r.eta === worst ? '<span class="ds-chip" style="background:#c62828">Bottleneck</span>' : ''}</td><td>${N(r.wip)}</td><td>${r.rate ? N(r.rate) : '–'}</td><td>${r.wip <= 0 ? '<span class="ds-chip" style="background:#1e7d32">Clear</span>' : r.eta === null ? '–' : `<span class="ds-chip" style="background:${r.eta <= 3 ? '#1e7d32' : r.eta <= 7 ? '#d98200' : '#c62828'}">${Math.ceil(r.eta)} days</span>`}</td></tr>`).join('')}</tbody></table>`;
+  },
+  mix(d) {
+    const pal = ['#1B4D3E', '#C9A227', '#0277bd', '#d98200', '#6a1b9a', '#c62828', '#00838f'];
+    const blk = (t, key) => { const g = {}; d.open.forEach(r => { const k = r.o[key] || 'Not set'; g[k] = (g[k] || 0) + r.bal; }); const e = Object.entries(g).sort((a, b) => b[1] - a[1]), tot = e.reduce((s, x) => s + x[1], 0) || 1;
+      return `<div class="mb-3"><b>${t}</b><div class="ds-stk">${e.map(([k, v], i) => `<i title="${E(k)}: ${N(v)} pcs" style="width:${100 * v / tot}%;background:${pal[i % 7]}"></i>`).join('')}</div><div class="ds-leg">${e.map(([k, v], i) => `<span><i style="background:${pal[i % 7]}"></i>${E(k)} ${Math.round(100 * v / tot)}%</span>`).join('')}</div></div>`; };
+    return blk('Shipping mode (balance pcs)', 'Shipping Mode') + blk('Business type (balance pcs)', 'Business Type');
+  },
+  age(d) {
+    const rows = [['0–30 days', 0, 30], ['31–60 days', 31, 60], ['61–90 days', 61, 90], ['Over 90 days', 91, 1e9]].map(([n, a, b]) => { const l = d.open.filter(r => r.age !== null && r.age >= a && r.age <= b); return [n, l.length, l.reduce((t, r) => t + r.bal, 0)]; }), mx = Math.max(1, ...rows.map(r => r[2]));
+    return rows.map((r, i) => `<div class="mb-3"><div class="d-flex justify-content-between"><span>${r[0]}</span><b>${N(r[2])} pcs · ${r[1]} orders</b></div><div class="ds-stk" style="height:10px"><i style="width:${100 * r[2] / mx}%;background:${['#1e7d32', '#C9A227', '#d98200', '#c62828'][i]}"></i></div></div>`).join('') + '<small class="text-muted">Days since the order was received, for orders still open.</small>';
+  },
+  cust(d) {
+    const g = {}; d.open.forEach(r => { const c = g[r.cust] = g[r.cust] || { n: 0, p: 0, o: 0, w: 0 }; c.n++; c.p += r.bal; if (r.left !== null && r.left < 0) { c.o += r.bal; c.w = Math.max(c.w, -r.left); } });
+    const rows = Object.entries(g).sort((a, b) => b[1].o - a[1].o || b[1].p - a[1].p).slice(0, 10);
+    return rows.length ? `<div class="table-responsive"><table class="ds-t"><thead><tr><th>Customer</th><th>Open orders</th><th>Balance pcs</th><th>Overdue pcs</th><th style="width:28%">Overdue share</th><th>Worst delay</th></tr></thead><tbody>${rows.map(([n, c]) => `<tr style="cursor:pointer" data-c="${E(n)}" onclick="DSX.f('c',this.dataset.c)"><td><b>${E(n)}</b></td><td>${c.n}</td><td>${N(c.p)}</td><td>${N(c.o)}</td><td><div class="ds-stk" style="height:10px"><i style="width:${100 * c.o / c.p}%;background:#c62828"></i><i style="flex:1;background:var(--primary);opacity:.35"></i></div></td><td>${c.w ? c.w + ' days' : '–'}</td></tr>`).join('')}</tbody></table></div><small class="text-muted">Click a customer to filter this whole section.</small>` : '<div class="cc-empty">No open orders for this filter</div>';
+  }
+};
+async function paint() {
+  const b = $('#dsBody'); if (!b) return; const d = data(), pc = await pace(); if (!$('#dsBody')) return;
+  const hide = LSg('hide', []);
+  $('#dsBody').innerHTML = '<div class="ds-grid">' + W.filter(([k]) => !hide.includes(k)).map(([k, t]) => `<div class="cc-card ds-${k}"><h5>${t}</h5>${R[k](d, pc)}</div>`).join('') + '</div>' + (hide.length === W.length ? '<div class="cc-empty">All widgets are hidden. Use Widgets to show them.</div>' : '');
+}
+function studio() {
+  const base = APP_DATA.orders.filter(o => !o._ph), hide = LSg('hide', []);
+  const sel = k => `<select id="ds_${k}" onchange="DSX.f('${k}',this.value)"><option value="">${FT[k]}</option>${[...new Set(base.map(o => o[FLD[k]]).filter(Boolean))].sort().map(x => `<option value="${E(x)}" ${F[k] === x ? 'selected' : ''}>${E(x)}</option>`).join('')}</select>`;
+  return `<div class="ds-head"><div><h5><i class="bi bi-stars"></i> Analytics Studio</h5><small>Filters apply to this section · refreshes every 2 minutes</small></div><div class="ds-tools">${sel('c')}${sel('s')}${sel('b')}<details class="ds-menu"><summary><i class="bi bi-ui-checks-grid"></i> Widgets</summary><div>${W.map(([k, t]) => `<label><input type="checkbox" ${hide.includes(k) ? '' : 'checked'} onchange="DSX.show('${k}',this.checked)"> ${t}</label>`).join('')}</div></details><button onclick="DSX.reset()"><i class="bi bi-x-circle"></i> Clear</button><button onclick="DSX.exp()"><i class="bi bi-file-earmark-excel"></i> Export</button></div></div><div id="dsBody"><div class="fx-skel" style="height:220px"></div></div>`;
+}
+window.DSX = {
+  f(k, v) { F[k] = v; const s = $('#ds_' + k); if (s) s.value = v; paint(); },
+  reset() { Object.keys(F).forEach(k => { F[k] = ''; const s = $('#ds_' + k); if (s) s.value = ''; }); paint(); },
+  show(k, on) { const h = LSg('hide', []).filter(x => x !== k); if (!on) h.push(k); LSs('hide', h); paint(); },
+  exp() { const d = data(), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(d.open.sort((a, b) => (a.left ?? 9e9) - (b.left ?? 9e9)).map(r => ({ 'Work Order': r.wo, Customer: r.cust, Style: r.o.Style || '', Pcs: r.total, Balance: r.bal, 'Ex-Factory': r.o['X Factory Date'] || '', 'Days left': r.left ?? '', 'Order age (days)': r.age ?? '' }))), 'Open orders'); XLSX.writeFile(wb, 'Dashboard_Open_Orders_' + new Date().toLocaleDateString('en-CA') + '.xlsx'); UI.showToast('Exported', 'success'); }
+};
+const P = PAGES.dashboard, r0 = P.render, i0 = P.init;
+P.render = () => { const h = r0(); return APP_DATA.orders.length && h.includes('class="cc"') ? h.slice(0, h.lastIndexOf('</div>')) + studio() + '</div>' : h; };
+P.init = async () => { await i0(); paint(); };
+setInterval(() => { if (State.currentPage === 'dashboard' && !document.hidden) paint(); }, 120000);
+} catch (err) { console.error('Analytics Studio failed', err); } })();
+</script>
 </body>
 </html>
