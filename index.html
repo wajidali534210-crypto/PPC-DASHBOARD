@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mahr Textiles | Sublimation PSR ERP</title>
+    <title>Mahr Textiles | Sublimation PSR ERP — Developed by Wajid</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%232D6B58%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2308201A%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23F3DD8A%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23C9A227%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2212%22%20fill%3D%22url%28%23a%29%22/%3E%3Cpath%20d%3D%22M12.5%2033.5V14.5L24%2026.5%2035.5%2014.5v19%22%20fill%3D%22none%22%20stroke%3D%22url%28%23b%29%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
     <meta name="theme-color" content="#0F2E24">
     
@@ -1972,6 +1972,18 @@
                         <i class="bi bi-lightning-charge"></i>
                         <span>Running Order</span>
                     </button>
+                    <button class="nav-item" data-page="dept-summary">
+                        <i class="bi bi-calendar3"></i>
+                        <span>Dept Summary</span>
+                    </button>
+                    <button class="nav-item" data-page="customer-summary">
+                        <i class="bi bi-building"></i>
+                        <span>Customer Summary</span>
+                    </button>
+                    <button class="nav-item" data-page="exfactory-summary">
+                        <i class="bi bi-truck"></i>
+                        <span>Ex-Factory Summary</span>
+                    </button>
                 </div>
 
                 <div class="nav-section">
@@ -2049,6 +2061,10 @@
                     <button class="nav-item" data-page="activity-ledger">
                         <i class="bi bi-journal-text"></i>
                         <span>Activity Ledger</span>
+                    </button>
+                    <button class="nav-item" data-page="user-summary">
+                        <i class="bi bi-person-lines-fill"></i>
+                        <span>User Activity Summary</span>
                     </button>
                     <button class="nav-item" data-page="settings">
                         <i class="bi bi-gear"></i>
@@ -2636,7 +2652,7 @@
         const UI = {
             // Navigation
             navigate: (page) => {
-                const adminOnly = ['user-management', 'settings', 'activity-ledger'].includes(page);
+                const adminOnly = ['user-management', 'settings', 'activity-ledger', 'user-summary'].includes(page);
                 if (adminOnly ? State.currentUser?.role !== 'admin' : !Perm.level(page)) {
                     if (page !== 'dashboard') UI.showToast('You do not have access to this page', 'danger');
                     page = Perm.pages().find(([id]) => Perm.level(id))?.[0] || 'no-access';
@@ -3502,7 +3518,7 @@
             },
 
             // Orders for this department (EMB and HTL only where required) with entry and quantity
-            rows: (deptId) => {
+            rows: (deptId, noSort) => {
                 const M = DepartmentModule, f = CONFIG.DEPARTMENTS.find(d => d.id === deptId)?.filter;
                 const entries = new Map((APP_DATA.departmentData[deptId] || []).map(e => [String(e['Work Order']).trim(), e]));
                 const seen = new Set(), out = [];
@@ -3516,11 +3532,12 @@
                     if (!Utils.isRunning(o)) return void seen.add(wo);
                     if (!f || Number(o[f.field]) > f.value || entries.has(wo)) add(o, wo);
                 });
+                if (noSort) return out;   // counts only: sorting thousands of rows is not needed
                 return out.sort((a, b) => String(a.order['X Factory Date'] || '9999').localeCompare(String(b.order['X Factory Date'] || '9999')) || a.wo.localeCompare(b.wo));
             },
 
             deptHead: (deptId) => {
-                const M = DepartmentModule, rows = M.rows(deptId), now = new Date();
+                const M = DepartmentModule, rows = M.rows(deptId, true), now = new Date();
                 const n = s => rows.filter(r => r.status === s).length;
                 const overdue = rows.filter(r => r.status !== 'completed' && r.status !== 'na' && r.order['X Factory Date'] && new Date(r.order['X Factory Date']) < now).length;
                 const tab = (k, label, c, cls) => `<button class="tab-btn ${M.currentStatusFilter === k ? 'active' : ''}" data-status="${k}" onclick="DepartmentModule.switchTab('${deptId}', '${k}')">${label} <span class="badge bg-${cls}">${c}</span></button>`;
@@ -3643,7 +3660,7 @@
             // Sidebar badge = remaining (pending / in progress) orders
             updateBadges: () => ['emb', 'htl'].forEach(id => {
                 const el = document.getElementById(id + 'Badge');
-                if (el) el.textContent = DepartmentModule.rows(id).filter(r => r.status !== 'completed' && r.status !== 'na').length;
+                if (el) el.textContent = DepartmentModule.rows(id, true).filter(r => r.status !== 'completed' && r.status !== 'na').length;
             }),
 
             renderTable: (deptId) => {
@@ -3793,6 +3810,25 @@
                 const ok = M.store(deptId, [M.makeEntry(deptId, r, base + add)]);
                 if (ok && r.total > 0 && base + add > r.total) UI.showToast(`${wo}: ${Utils.formatNumber(base + add)} pcs is ${Utils.formatNumber(base + add - r.total)} more than order qty (${Utils.formatNumber(r.total)}). Saved and flagged in Data Check`, 'warning');
                 return ok;
+            },
+
+            // Many typed quantities at once: one table build, one save, one redraw (before: all of that once per order)
+            addMany: (deptId, pairs) => {
+                const M = DepartmentModule, byWo = new Map(M.rows(deptId, true).map(r => [r.wo, r])), entries = [], failed = [], over = [];
+                let locked = 0;
+                pairs.forEach(([wo, v]) => {
+                    const r = byWo.get(wo), add = Number(v);
+                    if (!r || !Number.isInteger(add) || add <= 0) return void failed.push([wo, v]);
+                    if (M.locked(r)) { locked++; return void failed.push([wo, v]); }
+                    const base = r.entry?.Remarks === M.SYS_REMARK ? 0 : r.done;
+                    entries.push(M.makeEntry(deptId, r, base + add));
+                    if (r.total > 0 && base + add > r.total) over.push(wo);
+                });
+                if (entries.length && !M.store(deptId, entries)) return pairs;
+                if (locked) UI.showToast(`${locked} order(s) marked Finished - only admin can change entries`, 'danger');
+                else if (failed.length) UI.showToast('Enter a whole number greater than 0', 'warning');
+                if (over.length) UI.showToast(`${over.length} order(s) have more pcs than order qty (${over.slice(0, 5).join(', ')}${over.length > 5 ? ' ...' : ''}). Saved and flagged in Data Check`, 'warning');
+                return failed;
             },
 
             // Baqi saari pcs ek click me
@@ -5134,10 +5170,7 @@
             // Progress Chart
             const progressCtx = document.getElementById('progressChart')?.getContext('2d');
             if (progressCtx) {
-                const completed = APP_DATA.orders.filter(Utils.isRunning).filter(o => {
-                    const statuses = Object.values(APP_DATA.departmentData).flat().filter(d => d['Work Order'] === o['Work Order']);
-                    return statuses.length && statuses.every(s => s.Status === 'completed' || s.Status === 'na');
-                }).length;
+                const completed = APP_DATA.kpis.completedOrders;   // already worked out once in SheetSync.recalc
                 const inProgress = APP_DATA.kpis.inProgress;
                 const pending = APP_DATA.kpis.pendingOrders;
                 const overdue = APP_DATA.kpis.overdueOrders;
@@ -5241,14 +5274,17 @@
                 APP_DATA.orders = APP_DATA.orders.filter(o => !(o._ph && String(o['Work Order']).trim() === String(wo).trim()));
             },
             recalc() {
-                const o = APP_DATA.orders.filter(Utils.isRunning), k = APP_DATA.kpis, all = Object.values(APP_DATA.departmentData).flat();
-                const st = x => all.filter(d => d['Work Order'] === x['Work Order']);
+                // SPEED: entries are grouped by Work Order once (before: every order scanned every entry = very slow, hung the page)
+                const o = APP_DATA.orders.filter(Utils.isRunning), k = APP_DATA.kpis, by = new Map(), none = [];
+                Object.values(APP_DATA.departmentData).forEach(l => l.forEach(e => { const a = by.get(e['Work Order']); if (a) a.push(e); else by.set(e['Work Order'], [e]); }));
+                const st = x => by.get(x['Work Order']) || none, nowT = Date.now();
+                if (typeof PsrSearch !== 'undefined') PsrSearch._idx = null;   // data changed: PSR Search lookup is rebuilt when next needed
                 k.totalOrders = o.length;
                 k.totalPcs = o.reduce((t, x) => t + x.Pcs, 0);
                 k.pendingOrders = o.filter(x => x['Posted Status'] === 'Draft').length;
                 k.inProgress = o.filter(x => st(x).some(e => e.Status === 'inprogress')).length;
                 k.completedOrders = o.filter(x => { const a = st(x); return a.length && a.every(e => e.Status === 'completed' || e.Status === 'na'); }).length;
-                k.overdueOrders = o.filter(x => new Date(x['X Factory Date']) < new Date()).length;
+                k.overdueOrders = o.filter(x => new Date(x['X Factory Date']).getTime() < nowT).length;
                 k.embRequired = o.filter(x => !x._ph && x['No Of Embroidery'] > 0).length;
                 k.htlRequired = o.filter(x => !x._ph && x['No Of Stickers'] > 0).length;
                 const nt = `${k.overdueOrders} Orders Overdue`, was = State.notifications[0];
@@ -5274,8 +5310,11 @@
                 if (!localStorage.getItem('mahrKey')) localStorage.setItem('mahrKey', prompt('Sheet password:') || '');
                 try {
                     this.status('saving', '⟳ Loading…');
+                    const t0 = performance.now();
                     const r = await this.call('load');
+                    this.note(t0, r);
                     AutoSync.last = JSON.stringify([r.orders, r.entries, r.pending]);
+                    AutoSync.rev = r.rev;
                     this.v2 = (r.v || 1) >= 2;
                     APP_DATA.orders.push(...r.orders.map(this.fix));
                     APP_DATA.pending.push(...(r.pending || []).map(x => String(x['Work Order']).trim()).filter(Boolean));
@@ -5287,6 +5326,11 @@
                     this.recalc();
                     this.status('ok');
                 } catch (e) { this.loadFailed = true; this.status('error', '⚠ Load failed - Retry'); UI.showToast('Sheet load failed: ' + e.message, 'danger'); }
+            },
+            // Hover the "Synced" label to see how long the last full load took (server time, total time, data size)
+            note(t0, r) {
+                const el = document.getElementById('syncStatus');
+                if (el) el.title = `Last full load: ${((performance.now() - t0) / 1000).toFixed(1)}s (server ${((r.ms || 0) / 1000).toFixed(1)}s${r.cached ? ', from cache' : ''}) - ${r.orders.length} orders, ${r.entries.length} entries`;
             },
             queue: [], busy: false, failed: false, loadFailed: false,
             status(state, text) {
@@ -5312,7 +5356,8 @@
                 while (this.queue.length) {
                     this.status('saving');
                     try {
-                        await this.call(this.queue[0].action, this.queue[0].data);
+                        const out = await this.call(this.queue[0].action, this.queue[0].data);
+                        if (out.prev && out.prev === AutoSync.rev) AutoSync.rev = out.rev;   // nobody else saved meanwhile: our own save needs no reload
                         this.queue.shift();
                     } catch (e) {
                         this.failed = true;
@@ -5360,7 +5405,7 @@
             });
         }
         guard(OrderDetails, ['openAddModal', 'openEditModal', 'saveOrder', 'handleFileUpload', 'confirmImport', 'deleteOrder', 'deleteAll'], () => 'order-details');
-        guard(DepartmentModule, ['openEntryModal', 'saveEntry', 'triggerImport', 'confirmImport', 'quickSet', 'bulkSet', 'addPcs', 'fullSet', 'addFromInput'], id => id);
+        guard(DepartmentModule, ['openEntryModal', 'saveEntry', 'triggerImport', 'confirmImport', 'quickSet', 'bulkSet', 'addPcs', 'addMany', 'fullSet', 'addFromInput'], id => id);
 
         const Users = {
             list: [],
@@ -5732,7 +5777,12 @@
             depts: () => CONFIG.DEPARTMENTS.filter(d => Perm.level(d.id)),
             status(o, d) {
                 if ((d.id === 'emb' && !(o['No Of Embroidery'] > 0)) || (d.id === 'htl' && !(o['No Of Stickers'] > 0))) return 'Not Required';
-                const e = (APP_DATA.departmentData[d.id] || []).find(x => String(x['Work Order']) === String(o['Work Order']));
+                const idx = this._idx || (this._idx = Object.fromEntries(CONFIG.DEPARTMENTS.map(dp => {
+                    const m = new Map();
+                    (APP_DATA.departmentData[dp.id] || []).forEach(x => { const k = String(x['Work Order']); if (!m.has(k)) m.set(k, x); });
+                    return [dp.id, m];
+                })));
+                const e = idx[d.id].get(String(o['Work Order']));
                 if (!e) return 'Pending';
                 const label = { completed: 'Completed', inprogress: 'In progress', onhold: 'On hold', na: 'Not Required' }[e.Status] || 'Pending';
                 return Number(e['Done Pcs']) > 0 ? label + ' (' + e['Done Pcs'] + ')' : label;
@@ -6031,6 +6081,520 @@
             }
         };
 
+        // ===== DEPARTMENT SUMMARY: daily / weekly / monthly pcs for every department. Click any number to see the entries behind it. =====
+        // Pcs come from the activity log (every entry that added pcs), so each day shows what was really done that day.
+        document.head.insertAdjacentHTML('beforeend', '<style>.ds-table th,.ds-table td{white-space:nowrap}.ds-table td:first-child,.ds-table th:first-child{position:sticky;left:0;z-index:1;background:var(--white,#fff);font-weight:600}.ds-c,.ds-hc,.ds-dn{cursor:pointer}.ds-c:hover,.ds-hc:hover,.ds-dn:hover{background:rgba(27,77,62,.10)}.ds-on{outline:2px solid #d98200;outline-offset:-2px;background:rgba(217,130,0,.14)!important}.ds-n{display:block;font-size:10px;color:#6b7c93;font-weight:400;line-height:1.1}.ds-tot{font-weight:700;background:rgba(27,77,62,.06)}</style>');
+
+        const DeptSummary = {
+            period: 'day', from: '', to: '', rows: [], list: [], c: null, sel: null, search: '', limit: 200, truncated: false, cache: new Map(), orderMap: new Map(),
+            iso: d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+            parse: s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); },
+            today() { return this.iso(new Date()); },
+            // first day of the week (Monday) or month that holds this day
+            startOf(day) {
+                if (this.period === 'day') return day;
+                if (this.period === 'month') return day.slice(0, 7) + '-01';
+                const d = this.parse(day); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return this.iso(d);
+            },
+            key(day) { return this.period === 'month' ? day.slice(0, 7) : this.startOf(day); },
+            label(k) {
+                const f = (d, o) => d.toLocaleDateString('en-GB', o), md = { day: '2-digit', month: 'short' };
+                if (this.period === 'month') return f(this.parse(k + '-01'), { month: 'short', year: 'numeric' });
+                const d = this.parse(k);
+                if (this.period === 'day') return f(d, md) + ' ' + f(d, { weekday: 'short' });
+                const e = new Date(d); e.setDate(e.getDate() + 6);
+                return f(d, md) + ' - ' + f(e, md);
+            },
+            html() {
+                return `<div class="card mb-3"><div class="card-body"><div class="row g-2 align-items-end">
+                    <div class="col-12 col-lg-4"><label class="form-label">Show</label><div class="tabs ds-tabs">${[['day', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly']].map(([k, l]) =>
+                        `<button type="button" class="tab-btn ${this.period === k ? 'active' : ''}" data-p="${k}" onclick="DeptSummary.setPeriod('${k}')">${l}</button>`).join('')}</div></div>
+                    <div class="col-6 col-lg-2"><label class="form-label">From</label><input type="date" class="form-control" id="dsFrom" value="${this.from}" onchange="DeptSummary.load()"></div>
+                    <div class="col-6 col-lg-2"><label class="form-label">To</label><input type="date" class="form-control" id="dsTo" value="${this.to}" onchange="DeptSummary.load()"></div>
+                    <div class="col-12 col-lg-4 d-flex gap-2"><button class="btn btn-primary" onclick="DeptSummary.load(true)"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                        <button class="btn btn-secondary" onclick="DeptSummary.exportExcel()"><i class="bi bi-download"></i> Excel</button></div>
+                </div></div></div><div id="dsBody" onclick="DeptSummary.click(event)"></div>`;
+            },
+            init() { if (!this.from) this.setPeriod(this.period); else this.load(); },
+            setPeriod(p) {
+                this.period = p; this.sel = null; this.search = '';
+                const d = this.parse(this.today());
+                if (p === 'day') d.setDate(d.getDate() - 29);
+                else if (p === 'week') d.setDate(d.getDate() - 77);
+                else { d.setDate(1); d.setMonth(d.getMonth() - 11); }
+                this.from = this.startOf(this.iso(d)); this.to = this.today();
+                document.querySelectorAll('.ds-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.p === p));
+                const f = document.getElementById('dsFrom'), t = document.getElementById('dsTo');
+                if (f) f.value = this.from; if (t) t.value = this.to;
+                this.load();
+            },
+            async load(force) {
+                const f = document.getElementById('dsFrom'), t = document.getElementById('dsTo'), box = document.getElementById('dsBody');
+                if (f && f.value) this.from = f.value;
+                if (t && t.value) this.to = t.value;
+                if (this.from > this.to) [this.from, this.to] = [this.to, this.from];
+                this.from = this.startOf(this.from);   // weeks and months always start on their first day
+                if (f) f.value = this.from; if (t) t.value = this.to;
+                const key = this.from + '|' + this.to, hit = this.cache.get(key);
+                if (!force && hit && Date.now() - hit.at < 60000) { this.rows = hit.rows; this.truncated = hit.trunc; return this.draw(); }
+                if (box) box.innerHTML = '<p class="text-muted p-3">Loading...</p>';
+                try {
+                    const r = await SheetSync.call('getProduction', { from: this.from, to: this.to });
+                    const rows = r.rows.map(a => ({ t: String(a[0]), day: String(a[0]).slice(0, 10), dept: a[1], wo: String(a[2]), pcs: (Number(a[4]) || 0) - (Number(a[3]) || 0), total: Number(a[4]) || 0, user: a[5], kind: a[6] }));
+                    this.cache.set(key, { at: Date.now(), rows, trunc: !!r.truncated });
+                    this.rows = rows; this.truncated = !!r.truncated;
+                    this.draw();
+                } catch (e) {
+                    const b = document.getElementById('dsBody'); if (!b) return;
+                    b.innerHTML = /unknown action/i.test(e.message)
+                        ? Components.alert('The server is still the old Code.gs. Paste the new Code.gs in Apps Script, then Deploy > Manage deployments > Edit > New version.', 'warning')
+                        : Components.alert('Could not load the summary: ' + DepartmentModule.esc(e.message), 'danger');
+                }
+            },
+            compute() {
+                const depts = CONFIG.DEPARTMENTS.filter(d => Perm.level(d.id)), known = new Set(depts.map(d => d.name));
+                const cols = [];
+                for (let d = this.parse(this.from), end = this.parse(this.to); d <= end; d.setDate(d.getDate() + 1)) { const k = this.key(this.iso(d)); if (cols[cols.length - 1] !== k) cols.push(k); }
+                cols.reverse();   // newest first
+                const cells = new Map(), deptTot = new Map(), colTot = new Map(), grand = { pcs: 0, n: 0, wos: new Set() };
+                const add = (m, k, r) => { let a = m.get(k); if (!a) m.set(k, a = { pcs: 0, n: 0 }); a.pcs += r.pcs; a.n++; };
+                this.list = this.rows.filter(r => known.has(r.dept));
+                this.list.forEach(r => {
+                    r.k = this.key(r.day);
+                    add(cells, r.dept + '|' + r.k, r); add(deptTot, r.dept, r); add(colTot, r.k, r);
+                    grand.pcs += r.pcs; grand.n++; grand.wos.add(r.wo);
+                });
+                this.orderMap = new Map(APP_DATA.orders.map(o => [String(o['Work Order']).trim(), o]));
+                this.c = { depts, cols, cells, deptTot, colTot, grand };
+            },
+            draw() {
+                const box = document.getElementById('dsBody'); if (!box) return;
+                this.compute();
+                const { depts, cols, cells, deptTot, colTot, grand } = this.c, fmt = Utils.formatNumber, esc = DepartmentModule.esc;
+                const num = a => a && a.n ? `<b>${fmt(a.pcs)}</b><small class="ds-n">${a.n} ${a.n === 1 ? 'entry' : 'entries'}</small>` : '<span class="text-muted">-</span>';
+                const at = (d, k) => `data-d="${esc(d)}" data-k="${esc(k)}"`;
+                const head = `<tr><th>Department</th>${cols.map(k => `<th class="text-end ds-hc" ${at('', k)}>${esc(this.label(k))}</th>`).join('')}<th class="text-end ds-hc" ${at('', '')}>Total</th></tr>`;
+                const body = depts.map(d => `<tr><td class="ds-dn" ${at(d.name, '')}>${esc(d.name)}</td>${cols.map(k => `<td class="text-end ds-c" ${at(d.name, k)}>${num(cells.get(d.name + '|' + k))}</td>`).join('')}<td class="text-end ds-c ds-tot" ${at(d.name, '')}>${num(deptTot.get(d.name))}</td></tr>`).join('');
+                const foot = `<tr class="ds-tot"><td class="ds-dn" ${at('', '')}>All departments</td>${cols.map(k => `<td class="text-end ds-c" ${at('', k)}>${num(colTot.get(k))}</td>`).join('')}<td class="text-end ds-c" ${at('', '')}>${num(grand)}</td></tr>`;
+                const active = depts.filter(d => deptTot.get(d.name)?.n).length;
+                box.innerHTML = Viz.cards([['Pcs done', grand.pcs], ['Entries', grand.n], ['Work orders', grand.wos.size], ['Departments with work', active + ' of ' + depts.length]]) +
+                    (this.truncated ? Components.alert('This range has a very large log, so only the newest part was read. Choose a shorter range.', 'warning') : '') +
+                    `<div class="card mb-3"><div class="card-body"><div class="table-wrapper"><table class="table table-sm ds-table"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
+                    <small class="text-muted">Click any number, department name or date to see the entries behind it. Pcs = pcs added by each entry; a correction that lowers a total shows as a minus.</small></div></div>
+                    <div id="dsDetail"></div>`;
+                if (this.sel) { this.mark(); this.showDetail(); }
+            },
+            click(e) {
+                const t = e.target.closest('[data-d]'); if (!t) return;
+                this.sel = { d: t.dataset.d, k: t.dataset.k }; this.search = ''; this.limit = 200;
+                this.mark(); this.showDetail();
+                document.getElementById('dsDetail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            },
+            mark() {
+                document.querySelectorAll('#dsBody [data-d]').forEach(el => el.classList.toggle('ds-on', !!this.sel && el.dataset.d === this.sel.d && el.dataset.k === this.sel.k));
+            },
+            selected() {
+                const s = this.sel || { d: '', k: '' }, q = this.search.trim().toLowerCase();
+                let list = this.list.filter(r => (!s.d || r.dept === s.d) && (!s.k || r.k === s.k));
+                if (q) list = list.filter(r => { const o = this.orderMap.get(r.wo) || {}; return [r.wo, r.user, r.dept, o.Customer, o.Style, o.Color].some(v => String(v ?? '').toLowerCase().includes(q)); });
+                return list.sort((a, b) => b.t.localeCompare(a.t));
+            },
+            showDetail() {
+                const box = document.getElementById('dsDetail'); if (!box || !this.sel) return;
+                const { d, k } = this.sel, esc = DepartmentModule.esc;
+                box.innerHTML = `<div class="card mb-4"><div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <h5 class="mb-0">${esc(d || 'All departments')} &middot; ${esc(k ? this.label(k) : 'all periods')}</h5>
+                        <input type="text" class="form-control" style="max-width:320px" id="dsSearch" autocomplete="off" placeholder="Search Work Order, customer, style, user..." value="${esc(this.search)}" oninput="DeptSummary.setSearch(this.value)">
+                    </div><div id="dsRows"></div></div></div>`;
+                this.fillRows();
+            },
+            setSearch: Utils.debounce(v => { DeptSummary.search = v; DeptSummary.limit = 200; DeptSummary.fillRows(); }, 250),
+            fillRows() {
+                const box = document.getElementById('dsRows'); if (!box) return;
+                const list = this.selected(), esc = DepartmentModule.esc, fmt = Utils.formatNumber;
+                const pcs = list.reduce((t, r) => t + r.pcs, 0), shown = list.slice(0, this.limit);
+                const tr = shown.map(r => {
+                    const o = this.orderMap.get(r.wo) || {};
+                    return `<tr><td>${esc(Utils.formatDate(r.day))} ${esc(r.t.slice(11, 16))}</td><td>${esc(r.dept)}</td><td><strong>${esc(r.wo)}</strong></td><td>${esc(o.Customer || '-')}</td><td>${esc(o.Style || '-')}</td>
+                        <td class="text-end" style="${r.pcs < 0 ? 'color:#c62828;' : ''}font-weight:600">${r.pcs > 0 ? '+' : ''}${fmt(r.pcs)}</td><td class="text-end">${fmt(r.total)}</td><td>${esc(r.user || '')}</td></tr>`;
+                }).join('');
+                box.innerHTML = `<p class="mb-2"><strong>${fmt(list.length)}</strong> entries, <strong>${fmt(pcs)}</strong> pcs</p>` + (list.length
+                    ? `<div class="table-wrapper" style="max-height:60vh;overflow:auto"><table class="table table-sm" style="font-size:13px"><thead><tr><th>Date and time</th><th>Department</th><th>Work Order</th><th>Customer</th><th>Style</th><th class="text-end">Pcs added</th><th class="text-end">Total after</th><th>Entered by</th></tr></thead><tbody>${tr}</tbody></table></div>`
+                    + (list.length > shown.length ? `<button class="btn btn-secondary mt-2" onclick="DeptSummary.limit = 1e9; DeptSummary.fillRows()">Show all ${fmt(list.length)}</button>` : '')
+                    : '<p class="text-muted">No entries.</p>');
+            },
+            exportExcel() {
+                if (!this.c) return UI.showToast('Nothing to export yet', 'warning');
+                const { depts, cols, cells, deptTot, colTot, grand } = this.c, wb = XLSX.utils.book_new();
+                const sum = [['Department', ...cols.map(k => this.label(k)), 'Total'],
+                    ...depts.map(d => [d.name, ...cols.map(k => cells.get(d.name + '|' + k)?.pcs || 0), deptTot.get(d.name)?.pcs || 0]),
+                    ['All departments', ...cols.map(k => colTot.get(k)?.pcs || 0), grand.pcs]];
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), 'Summary');
+                const rows = this.selected().map(r => { const o = this.orderMap.get(r.wo) || {}; return [r.t, r.dept, r.wo, o.Customer || '', o.Style || '', r.pcs, r.total, r.user || '']; });
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Date and time', 'Department', 'Work Order', 'Customer', 'Style', 'Pcs added', 'Total after', 'Entered by'], ...rows]), this.sel ? 'Selected entries' : 'All entries');
+                XLSX.writeFile(wb, `Dept_Summary_${this.period}_${this.today()}.xlsx`);
+            }
+        };
+        window.DeptSummary = DeptSummary;
+        PAGES['dept-summary'] = { title: 'Department Summary', subtitle: 'Daily, weekly and monthly pcs by department', render: () => DeptSummary.html(), init: () => DeptSummary.init() };
+
+        // Everyone who can open at least one department can open the summary (the server only sends the departments they may see)
+        { const level = Perm.level;
+          Perm.level = function (page, u = State.currentUser) {
+              if (page !== 'dept-summary') return level.call(Perm, page, u);
+              return !u ? '' : u.role === 'admin' ? 'e' : CONFIG.DEPARTMENTS.some(d => level.call(Perm, d.id, u)) ? 'v' : '';
+          }; }
+        { const enter = Auth.enter;
+          Auth.enter = function (user) {
+              enter.call(Auth, user);
+              const item = document.querySelector('.nav-item[data-page="dept-summary"]');
+              if (item) item.style.display = Perm.level('dept-summary') ? '' : 'none';
+          }; }
+
+        // ===== CUSTOMER SUMMARY: pcs, dispatch and running status rolled up by customer =====
+        const CustomerSummary = {
+            rows: [], orders: [], search: '', sel: null,
+            esc: s => DepartmentModule.esc(s),
+            compute() {
+                const dispatchMap = new Map((APP_DATA.departmentData.dispatch || []).map(e => [String(e['Work Order']).trim(), e]));
+                const today = new Date(), byCust = new Map();
+                this.orders = APP_DATA.orders.map(o => {
+                    const wo = String(o['Work Order']).trim(), total = Number(o.Pcs) || 0;
+                    const done = DepartmentModule.doneOf(o, dispatchMap.get(wo));
+                    const balance = Math.max(0, total - done);
+                    const xf = o['X Factory Date'] ? new Date(o['X Factory Date']) : null;
+                    const overdue = balance > 0 && xf && !isNaN(xf) && xf < today;
+                    const cust = o.Customer || 'Unknown';
+                    let c = byCust.get(cust);
+                    if (!c) byCust.set(cust, c = { customer: cust, orders: 0, pcs: 0, dispatched: 0, balance: 0, running: 0, finished: 0, overdue: 0 });
+                    c.orders++; c.pcs += total; c.dispatched += done; c.balance += balance;
+                    if (Utils.isRunning(o)) c.running++; else c.finished++;
+                    if (overdue) c.overdue++;
+                    return { wo, order: o, total, done, balance, running: Utils.isRunning(o), overdue };
+                });
+                this.rows = [...byCust.values()];
+            },
+            html() {
+                return `<div class="card mb-3"><div class="card-body"><div class="row g-2 align-items-end">
+                    <div class="col-md-6"><label class="form-label">Search customer</label><input class="form-control" id="csSearch" autocomplete="off" placeholder="Customer name..." value="${this.esc(this.search)}" oninput="CustomerSummary.setSearch(this.value)"></div>
+                    <div class="col-md-6 d-flex gap-2 justify-content-md-end"><button class="btn btn-primary" onclick="CustomerSummary.load()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                    <button class="btn btn-secondary" onclick="CustomerSummary.exportExcel()"><i class="bi bi-download"></i> Excel</button></div>
+                </div></div></div><div id="csBody"></div>`;
+            },
+            init() { this.load(); },
+            load() { this.compute(); this.draw(); },
+            setSearch: Utils.debounce(v => { CustomerSummary.search = v; CustomerSummary.draw(); }, 200),
+            filtered() {
+                const q = this.search.trim().toLowerCase();
+                return this.rows.filter(r => !q || r.customer.toLowerCase().includes(q)).sort((a, b) => b.pcs - a.pcs);
+            },
+            draw() {
+                const box = document.getElementById('csBody'); if (!box) return;
+                const list = this.filtered(), esc = this.esc, fmt = Utils.formatNumber;
+                const sum = k => list.reduce((t, r) => t + r[k], 0);
+                const cards = Viz.cards([['Customers', list.length], ['Total orders', sum('orders')], ['Total pcs', sum('pcs')],
+                    ['Dispatched pcs', sum('dispatched')], ['Balance pcs', sum('balance')], ['Overdue orders', sum('overdue')]]);
+                const bars = Viz.bars(list.slice(0, 10).map(r => [r.customer, r.pcs]));
+                const rows = list.map(r => `<tr class="ds-dn" style="cursor:pointer" data-c="${esc(r.customer)}">
+                    <td>${esc(r.customer)}</td><td class="text-end">${fmt(r.orders)}</td><td class="text-end">${fmt(r.pcs)}</td>
+                    <td class="text-end">${fmt(r.dispatched)}</td><td class="text-end" style="${r.balance ? 'font-weight:700' : ''}">${fmt(r.balance)}</td>
+                    <td class="text-end">${fmt(r.running)}</td><td class="text-end">${fmt(r.finished)}</td>
+                    <td class="text-end" style="${r.overdue ? 'color:#c62828;font-weight:700' : ''}">${fmt(r.overdue)}</td></tr>`).join('');
+                box.innerHTML = cards +
+                    `<div class="card mb-3"><div class="card-body"><h5>Top 10 customers by pcs</h5>${bars}</div></div>
+                    <div class="card mb-3"><div class="card-body"><div class="table-wrapper"><table class="table table-sm ds-table" onclick="CustomerSummary.click(event)"><thead><tr>
+                    <th>Customer</th><th class="text-end">Orders</th><th class="text-end">Total pcs</th><th class="text-end">Dispatched</th><th class="text-end">Balance</th>
+                    <th class="text-end">Running</th><th class="text-end">Finished</th><th class="text-end">Overdue</th></tr></thead><tbody>${rows || `<tr><td colspan="8" class="text-muted">No customers found.</td></tr>`}</tbody></table></div>
+                    <small class="text-muted">Click a customer to see their orders.</small></div></div><div id="csDetail"></div>`;
+                if (this.sel) this.showDetail();
+            },
+            click(e) { const t = e.target.closest('[data-c]'); if (t) this.select(t.dataset.c); },
+            select(c) { this.sel = c; this.showDetail(); document.getElementById('csDetail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+            showDetail() {
+                const box = document.getElementById('csDetail'); if (!box || !this.sel) return;
+                const esc = this.esc, fmt = Utils.formatNumber;
+                const list = this.orders.filter(o => (o.order.Customer || 'Unknown') === this.sel)
+                    .sort((a, b) => String(a.order['X Factory Date'] || '9999').localeCompare(String(b.order['X Factory Date'] || '9999')));
+                const rows = list.map(o => `<tr><td><strong>${esc(o.wo)}</strong></td><td>${esc(o.order.Style || '-')}</td><td>${esc(o.order.Color || '-')}</td>
+                    <td class="text-end">${fmt(o.total)}</td><td class="text-end">${fmt(o.done)}</td><td class="text-end" style="${o.balance ? 'font-weight:700' : ''}">${fmt(o.balance)}</td>
+                    <td>${o.order['X Factory Date'] ? esc(Utils.formatDate(o.order['X Factory Date'])) : '-'}</td>
+                    <td>${o.running ? '<span class="status-badge status-inprogress">Running</span>' : '<span class="status-badge status-completed">Finished</span>'}</td>
+                    <td>${o.overdue ? '<span class="status-badge status-overdue">Overdue</span>' : '-'}</td></tr>`).join('');
+                box.innerHTML = `<div class="card mb-4"><div class="card-body"><h5>${esc(this.sel)} &middot; ${fmt(list.length)} orders</h5>
+                    <div class="table-wrapper" style="max-height:60vh;overflow:auto"><table class="table table-sm" style="font-size:13px"><thead><tr>
+                    <th>Work Order</th><th>Style</th><th>Color</th><th class="text-end">Total pcs</th><th class="text-end">Dispatched</th><th class="text-end">Balance</th>
+                    <th>X Factory</th><th>Status</th><th>Overdue</th></tr></thead><tbody>${rows || `<tr><td colspan="9" class="text-muted">No orders.</td></tr>`}</tbody></table></div></div></div>`;
+            },
+            exportExcel() {
+                if (!this.rows.length) this.compute();
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Customer', 'Orders', 'Total Pcs', 'Dispatched', 'Balance', 'Running', 'Finished', 'Overdue'],
+                    ...this.filtered().map(r => [r.customer, r.orders, r.pcs, r.dispatched, r.balance, r.running, r.finished, r.overdue])]), 'Customer Summary');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Customer', 'Work Order', 'Style', 'Color', 'Total Pcs', 'Dispatched', 'Balance', 'X Factory Date', 'Status'],
+                    ...this.orders.map(o => [o.order.Customer || 'Unknown', o.wo, o.order.Style || '', o.order.Color || '', o.total, o.done, o.balance, o.order['X Factory Date'] || '', o.running ? 'Running' : 'Finished'])]), 'All Orders');
+                XLSX.writeFile(wb, `Customer_Summary_${new Date().toLocaleDateString('en-CA')}.xlsx`);
+            }
+        };
+        window.CustomerSummary = CustomerSummary;
+        PAGES['customer-summary'] = { title: 'Customer Summary', subtitle: 'Orders, pcs, dispatch and overdue status by customer', render: () => CustomerSummary.html(), init: () => CustomerSummary.init() };
+
+        // Shared day / week / month bucketing, borrowed from Dept Summary's proven logic
+        const PeriodKit = { iso: DeptSummary.iso, parse: DeptSummary.parse, today: DeptSummary.today, startOf: DeptSummary.startOf, key: DeptSummary.key, label: DeptSummary.label };
+
+        // ===== EX-FACTORY SUMMARY: planned shipment qty by day / week / month, with overdue highlighted =====
+        const ExFactorySummary = Object.assign({
+            period: 'day', from: '', to: '', list: [], rows: [], sel: null, search: '', limit: 200,
+            esc: s => DepartmentModule.esc(s),
+            compute() {
+                const dispatchMap = new Map((APP_DATA.departmentData.dispatch || []).map(e => [String(e['Work Order']).trim(), e]));
+                const td = this.today();
+                this.list = APP_DATA.orders.map(o => {
+                    const wo = String(o['Work Order']).trim(), total = Number(o.Pcs) || 0;
+                    const done = DepartmentModule.doneOf(o, dispatchMap.get(wo));
+                    const xfRaw = o['X Factory Date'], xf = xfRaw ? new Date(xfRaw) : null;
+                    const day = xf && !isNaN(xf) ? this.iso(xf) : '';
+                    return { wo, order: o, total, done, balance: Math.max(0, total - done), day, running: Utils.isRunning(o) };
+                }).filter(r => r.day);
+                this.noDate = APP_DATA.orders.length - this.list.length;
+                const buckets = new Map();
+                this.list.forEach(r => {
+                    r.k = this.key(r.day);
+                    let b = buckets.get(r.k);
+                    if (!b) buckets.set(r.k, b = { k: r.k, orders: 0, pcs: 0, dispatched: 0, balance: 0 });
+                    b.orders++; b.pcs += r.total; b.dispatched += r.done; b.balance += r.balance;
+                });
+                this.rows = [...buckets.values()].sort((a, b) => a.k.localeCompare(b.k));
+                this.td = td;
+            },
+            html() {
+                return `<div class="card mb-3"><div class="card-body"><div class="row g-2 align-items-end">
+                    <div class="col-12 col-lg-4"><label class="form-label">Show</label><div class="tabs ds-tabs">${[['day', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly']].map(([k, l]) =>
+                        `<button type="button" class="tab-btn ${this.period === k ? 'active' : ''}" data-p="${k}" onclick="ExFactorySummary.setPeriod('${k}')">${l}</button>`).join('')}</div></div>
+                    <div class="col-md-8 d-flex gap-2 justify-content-md-end"><button class="btn btn-primary" onclick="ExFactorySummary.load()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                    <button class="btn btn-secondary" onclick="ExFactorySummary.exportExcel()"><i class="bi bi-download"></i> Excel</button></div>
+                </div></div></div><div id="efBody"></div>`;
+            },
+            init() { if (!this.period) this.period = 'day'; this.load(); },
+            setPeriod(p) { this.period = p; this.sel = null; this.search = ''; this.load(); },
+            load() { this.compute(); this.draw(); },
+            draw() {
+                const box = document.getElementById('efBody'); if (!box) return;
+                const { rows, td } = this, esc = this.esc, fmt = Utils.formatNumber;
+                const num = a => a ? `<b>${fmt(a.pcs)}</b><small class="ds-n">${fmt(a.orders)} ${a.orders === 1 ? 'order' : 'orders'}</small>` : '-';
+                const overdue = rows.filter(r => r.k < td), dueWeek = rows.filter(r => r.k >= td && r.k <= this.iso(new Date(Date.now() + 7 * 864e5)));
+                const sum = (a, f) => a.reduce((t, r) => t + f(r), 0);
+                const cards = Viz.cards([['Total planned pcs', sum(rows, r => r.pcs)], ['Dispatched pcs', sum(rows, r => r.dispatched)],
+                    ['Balance pcs', sum(rows, r => r.balance)], ['Overdue balance pcs', sum(overdue, r => r.balance)],
+                    ['Due in 7 days (pcs)', sum(dueWeek, r => r.pcs)], ['No X Factory date', this.noDate]]);
+                const body = rows.map(r => `<tr class="ds-dn ${r.k < td && r.balance ? 'ds-tot' : ''}" style="cursor:pointer" onclick="ExFactorySummary.select('${esc(r.k)}')">
+                    <td>${esc(this.label(r.k))} ${r.k < td && r.balance ? '<span class="status-badge status-overdue">Overdue</span>' : r.k === td ? '<span class="status-badge status-inprogress">Today</span>' : ''}</td>
+                    <td class="text-end">${num(r)}</td><td class="text-end">${fmt(r.dispatched)}</td><td class="text-end" style="${r.balance ? 'font-weight:700' : ''}">${fmt(r.balance)}</td></tr>`).join('');
+                box.innerHTML = cards +
+                    `<div class="card mb-3"><div class="card-body"><div class="table-wrapper"><table class="table table-sm ds-table"><thead><tr>
+                    <th>Ex-Factory period</th><th class="text-end">Planned pcs</th><th class="text-end">Dispatched</th><th class="text-end">Balance</th></tr></thead>
+                    <tbody>${body || `<tr><td colspan="4" class="text-muted">No orders with an X Factory date in range.</td></tr>`}</tbody></table></div>
+                    <small class="text-muted">Click a period to see its orders. ${this.noDate ? fmt(this.noDate) + ' order(s) have no X Factory date and are not shown above.' : ''}</small></div></div>
+                    <div id="efDetail"></div>`;
+                if (this.sel) this.showDetail();
+            },
+            select(k) { this.sel = k; this.limit = 200; this.showDetail(); document.getElementById('efDetail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+            selected() {
+                const q = this.search.trim().toLowerCase();
+                let list = this.list.filter(r => r.k === this.sel);
+                if (q) list = list.filter(r => [r.wo, r.order.Customer, r.order.Style, r.order.Color].some(v => String(v ?? '').toLowerCase().includes(q)));
+                return list.sort((a, b) => a.day.localeCompare(b.day) || a.wo.localeCompare(b.wo));
+            },
+            setSearch: Utils.debounce(v => { ExFactorySummary.search = v; ExFactorySummary.limit = 200; ExFactorySummary.fillRows(); }, 250),
+            showDetail() {
+                const box = document.getElementById('efDetail'); if (!box || !this.sel) return;
+                const esc = this.esc;
+                box.innerHTML = `<div class="card mb-4"><div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <h5 class="mb-0">${esc(this.label(this.sel))}</h5>
+                    <input type="text" class="form-control" style="max-width:320px" autocomplete="off" placeholder="Search Work Order, customer, style..." value="${esc(this.search)}" oninput="ExFactorySummary.setSearch(this.value)"></div>
+                    <div id="efRows"></div></div></div>`;
+                this.fillRows();
+            },
+            fillRows() {
+                const box = document.getElementById('efRows'); if (!box) return;
+                const list = this.selected(), esc = this.esc, fmt = Utils.formatNumber, shown = list.slice(0, this.limit);
+                const rows = shown.map(r => `<tr><td>${esc(Utils.formatDate(r.day))}</td><td><strong>${esc(r.wo)}</strong></td><td>${esc(r.order.Customer || '-')}</td><td>${esc(r.order.Style || '-')}</td>
+                    <td class="text-end">${fmt(r.total)}</td><td class="text-end">${fmt(r.done)}</td><td class="text-end" style="${r.balance ? 'font-weight:700' : ''}">${fmt(r.balance)}</td>
+                    <td>${r.running ? '<span class="status-badge status-inprogress">Running</span>' : '<span class="status-badge status-completed">Finished</span>'}</td></tr>`).join('');
+                box.innerHTML = `<p class="mb-2"><strong>${fmt(list.length)}</strong> orders, <strong>${fmt(list.reduce((t, r) => t + r.balance, 0))}</strong> balance pcs</p>` + (list.length
+                    ? `<div class="table-wrapper" style="max-height:60vh;overflow:auto"><table class="table table-sm" style="font-size:13px"><thead><tr><th>X Factory</th><th>Work Order</th><th>Customer</th><th>Style</th>
+                        <th class="text-end">Total pcs</th><th class="text-end">Dispatched</th><th class="text-end">Balance</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>`
+                    + (list.length > shown.length ? `<button class="btn btn-secondary mt-2" onclick="ExFactorySummary.limit = 1e9; ExFactorySummary.fillRows()">Show all ${fmt(list.length)}</button>` : '')
+                    : '<p class="text-muted">No orders.</p>');
+            },
+            exportExcel() {
+                if (!this.rows.length) this.compute();
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Period', 'Planned Pcs', 'Dispatched', 'Balance'],
+                    ...this.rows.map(r => [this.label(r.k), r.pcs, r.dispatched, r.balance])]), 'Ex-Factory Summary');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['X Factory Date', 'Work Order', 'Customer', 'Style', 'Color', 'Total Pcs', 'Dispatched', 'Balance', 'Status'],
+                    ...this.list.map(r => [r.day, r.wo, r.order.Customer || '', r.order.Style || '', r.order.Color || '', r.total, r.done, r.balance, r.running ? 'Running' : 'Finished'])]), 'All Orders');
+                XLSX.writeFile(wb, `ExFactory_Summary_${this.period}_${this.today()}.xlsx`);
+            }
+        }, PeriodKit);
+        window.ExFactorySummary = ExFactorySummary;
+        PAGES['exfactory-summary'] = { title: 'Ex-Factory Summary', subtitle: 'Planned shipment qty by day, week or month — overdue highlighted', render: () => ExFactorySummary.html(), init: () => ExFactorySummary.init() };
+
+        // ===== USER ACTIVITY SUMMARY (admin only): daily / weekly / monthly entry counts per user =====
+        const UserSummary = Object.assign({
+            period: 'day', from: '', to: '', rows: [], list: [], c: null, sel: null, search: '', limit: 200, truncated: false, cache: new Map(),
+            esc: s => DepartmentModule.esc(s),
+            html() {
+                return `<div class="card mb-3"><div class="card-body"><div class="row g-2 align-items-end">
+                    <div class="col-12 col-lg-4"><label class="form-label">Show</label><div class="tabs ds-tabs">${[['day', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly']].map(([k, l]) =>
+                        `<button type="button" class="tab-btn ${this.period === k ? 'active' : ''}" data-p="${k}" onclick="UserSummary.setPeriod('${k}')">${l}</button>`).join('')}</div></div>
+                    <div class="col-6 col-lg-2"><label class="form-label">From</label><input type="date" class="form-control" id="usFrom" value="${this.from}" onchange="UserSummary.load()"></div>
+                    <div class="col-6 col-lg-2"><label class="form-label">To</label><input type="date" class="form-control" id="usTo" value="${this.to}" onchange="UserSummary.load()"></div>
+                    <div class="col-12 col-lg-4 d-flex gap-2"><button class="btn btn-primary" onclick="UserSummary.load(true)"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                        <button class="btn btn-secondary" onclick="UserSummary.exportExcel()"><i class="bi bi-download"></i> Excel</button></div>
+                </div></div></div><div id="usBody" onclick="UserSummary.click(event)"></div>`;
+            },
+            init() { if (!this.from) this.setPeriod(this.period); else this.load(); },
+            setPeriod(p) {
+                this.period = p; this.sel = null; this.search = '';
+                const d = this.parse(this.today());
+                if (p === 'day') d.setDate(d.getDate() - 29);
+                else if (p === 'week') d.setDate(d.getDate() - 77);
+                else { d.setDate(1); d.setMonth(d.getMonth() - 11); }
+                this.from = this.startOf(this.iso(d)); this.to = this.today();
+                document.querySelectorAll('#usBody .ds-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.p === p));
+                const f = document.getElementById('usFrom'), t = document.getElementById('usTo');
+                if (f) f.value = this.from; if (t) t.value = this.to;
+                this.load();
+            },
+            async load(force) {
+                const f = document.getElementById('usFrom'), t = document.getElementById('usTo'), box = document.getElementById('usBody');
+                if (f && f.value) this.from = f.value;
+                if (t && t.value) this.to = t.value;
+                if (this.from > this.to) [this.from, this.to] = [this.to, this.from];
+                this.from = this.startOf(this.from);
+                if (f) f.value = this.from; if (t) t.value = this.to;
+                const key = this.from + '|' + this.to, hit = this.cache.get(key);
+                if (!force && hit && Date.now() - hit.at < 60000) { this.rows = hit.rows; this.truncated = hit.trunc; return this.draw(); }
+                if (box) box.innerHTML = '<p class="text-muted p-3">Loading...</p>';
+                try {
+                    const r = await SheetSync.call('getProduction', { from: this.from, to: this.to });
+                    const rows = r.rows.map(a => ({ t: String(a[0]), day: String(a[0]).slice(0, 10), dept: a[1], wo: String(a[2]), pcs: (Number(a[4]) || 0) - (Number(a[3]) || 0), total: Number(a[4]) || 0, user: a[5] || 'Unknown' }));
+                    this.cache.set(key, { at: Date.now(), rows, trunc: !!r.truncated });
+                    this.rows = rows; this.truncated = !!r.truncated;
+                    this.draw();
+                } catch (e) {
+                    const b = document.getElementById('usBody'); if (!b) return;
+                    b.innerHTML = /unknown action/i.test(e.message)
+                        ? Components.alert('The server is still the old Code.gs. Paste the new Code.gs in Apps Script, then Deploy > Manage deployments > Edit > New version.', 'warning')
+                        : Components.alert('Could not load the summary: ' + this.esc(e.message), 'danger');
+                }
+            },
+            compute() {
+                const users = [...new Set(this.rows.map(r => r.user))].sort();
+                const cols = [];
+                for (let d = this.parse(this.from), end = this.parse(this.to); d <= end; d.setDate(d.getDate() + 1)) { const k = this.key(this.iso(d)); if (cols[cols.length - 1] !== k) cols.push(k); }
+                cols.reverse();
+                const cells = new Map(), userTot = new Map(), colTot = new Map(), grand = { pcs: 0, n: 0, wos: new Set() };
+                const add = (m, k, r) => { let a = m.get(k); if (!a) m.set(k, a = { pcs: 0, n: 0 }); a.pcs += r.pcs; a.n++; };
+                this.list = this.rows.slice();
+                this.list.forEach(r => {
+                    r.k = this.key(r.day);
+                    add(cells, r.user + '|' + r.k, r); add(userTot, r.user, r); add(colTot, r.k, r);
+                    grand.pcs += r.pcs; grand.n++; grand.wos.add(r.wo);
+                });
+                this.orderMap = new Map(APP_DATA.orders.map(o => [String(o['Work Order']).trim(), o]));
+                this.c = { users, cols, cells, userTot, colTot, grand };
+            },
+            draw() {
+                const box = document.getElementById('usBody'); if (!box) return;
+                this.compute();
+                const { users, cols, cells, userTot, colTot, grand } = this.c, fmt = Utils.formatNumber, esc = this.esc;
+                const num = a => a && a.n ? `<b>${fmt(a.n)}</b><small class="ds-n">${fmt(a.pcs)} pcs</small>` : '<span class="text-muted">-</span>';
+                const at = (u, k) => `data-u="${esc(u)}" data-k="${esc(k)}"`;
+                const head = `<tr><th>User</th>${cols.map(k => `<th class="text-end ds-hc" ${at('', k)}>${esc(this.label(k))}</th>`).join('')}<th class="text-end ds-hc" ${at('', '')}>Total</th></tr>`;
+                const body = users.map(u => `<tr><td class="ds-dn" ${at(u, '')}>${esc(u)}</td>${cols.map(k => `<td class="text-end ds-c" ${at(u, k)}>${num(cells.get(u + '|' + k))}</td>`).join('')}<td class="text-end ds-c ds-tot" ${at(u, '')}>${num(userTot.get(u))}</td></tr>`).join('');
+                const foot = `<tr class="ds-tot"><td class="ds-dn" ${at('', '')}>All users</td>${cols.map(k => `<td class="text-end ds-c" ${at('', k)}>${num(colTot.get(k))}</td>`).join('')}<td class="text-end ds-c" ${at('', '')}>${num(grand)}</td></tr>`;
+                box.innerHTML = Viz.cards([['Entries', grand.n], ['Pcs added', grand.pcs], ['Work orders touched', grand.wos.size], ['Active users', users.length]]) +
+                    (this.truncated ? Components.alert('This range has a very large log, so only the newest part was read. Choose a shorter range.', 'warning') : '') +
+                    `<div class="card mb-3"><div class="card-body"><div class="table-wrapper"><table class="table table-sm ds-table"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
+                    <small class="text-muted">Click any number, user name or date to see the entries behind it. Entries = Work Orders saved; Pcs = pcs added (a correction that lowers a total shows as a minus).</small></div></div>
+                    <div id="usDetail"></div>`;
+                if (this.sel) { this.mark(); this.showDetail(); }
+            },
+            click(e) {
+                const t = e.target.closest('[data-u]'); if (!t) return;
+                this.sel = { u: t.dataset.u, k: t.dataset.k }; this.search = ''; this.limit = 200;
+                this.mark(); this.showDetail();
+                document.getElementById('usDetail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            },
+            mark() {
+                document.querySelectorAll('#usBody [data-u]').forEach(el => el.classList.toggle('ds-on', !!this.sel && el.dataset.u === this.sel.u && el.dataset.k === this.sel.k));
+            },
+            selected() {
+                const s = this.sel || { u: '', k: '' }, q = this.search.trim().toLowerCase();
+                let list = this.list.filter(r => (!s.u || r.user === s.u) && (!s.k || r.k === s.k));
+                if (q) list = list.filter(r => { const o = this.orderMap.get(r.wo) || {}; return [r.wo, r.user, r.dept, o.Customer, o.Style].some(v => String(v ?? '').toLowerCase().includes(q)); });
+                return list.sort((a, b) => b.t.localeCompare(a.t));
+            },
+            showDetail() {
+                const box = document.getElementById('usDetail'); if (!box || !this.sel) return;
+                const { u, k } = this.sel, esc = this.esc;
+                box.innerHTML = `<div class="card mb-4"><div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <h5 class="mb-0">${esc(u || 'All users')} &middot; ${esc(k ? this.label(k) : 'all periods')}</h5>
+                        <input type="text" class="form-control" style="max-width:320px" autocomplete="off" placeholder="Search Work Order, department, customer..." value="${esc(this.search)}" oninput="UserSummary.setSearch(this.value)">
+                    </div><div id="usRows"></div></div></div>`;
+                this.fillRows();
+            },
+            setSearch: Utils.debounce(v => { UserSummary.search = v; UserSummary.limit = 200; UserSummary.fillRows(); }, 250),
+            fillRows() {
+                const box = document.getElementById('usRows'); if (!box) return;
+                const list = this.selected(), esc = this.esc, fmt = Utils.formatNumber;
+                const pcs = list.reduce((t, r) => t + r.pcs, 0), shown = list.slice(0, this.limit);
+                const rows = shown.map(r => {
+                    const o = this.orderMap.get(r.wo) || {};
+                    return `<tr><td>${esc(Utils.formatDate(r.day))} ${esc(r.t.slice(11, 16))}</td><td>${esc(r.user)}</td><td>${esc(r.dept)}</td><td><strong>${esc(r.wo)}</strong></td><td>${esc(o.Customer || '-')}</td>
+                        <td class="text-end" style="${r.pcs < 0 ? 'color:#c62828;' : ''}font-weight:600">${r.pcs > 0 ? '+' : ''}${fmt(r.pcs)}</td><td class="text-end">${fmt(r.total)}</td></tr>`;
+                }).join('');
+                box.innerHTML = `<p class="mb-2"><strong>${fmt(list.length)}</strong> entries, <strong>${fmt(pcs)}</strong> pcs</p>` + (list.length
+                    ? `<div class="table-wrapper" style="max-height:60vh;overflow:auto"><table class="table table-sm" style="font-size:13px"><thead><tr><th>Date and time</th><th>User</th><th>Department</th><th>Work Order</th><th>Customer</th><th class="text-end">Pcs added</th><th class="text-end">Total after</th></tr></thead><tbody>${rows}</tbody></table></div>`
+                    + (list.length > shown.length ? `<button class="btn btn-secondary mt-2" onclick="UserSummary.limit = 1e9; UserSummary.fillRows()">Show all ${fmt(list.length)}</button>` : '')
+                    : '<p class="text-muted">No entries.</p>');
+            },
+            exportExcel() {
+                if (!this.c) return UI.showToast('Nothing to export yet', 'warning');
+                const { users, cols, cells, userTot, colTot, grand } = this.c, wb = XLSX.utils.book_new();
+                const sum = [['User', ...cols.map(k => this.label(k)), 'Total'],
+                    ...users.map(u => [u, ...cols.map(k => cells.get(u + '|' + k)?.n || 0), userTot.get(u)?.n || 0]),
+                    ['All users', ...cols.map(k => colTot.get(k)?.n || 0), grand.n]];
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), 'Entries by user');
+                const rows = this.selected().map(r => { const o = this.orderMap.get(r.wo) || {}; return [r.t, r.user, r.dept, r.wo, o.Customer || '', r.pcs, r.total]; });
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Date and time', 'User', 'Department', 'Work Order', 'Customer', 'Pcs added', 'Total after'], ...rows]), this.sel ? 'Selected entries' : 'All entries');
+                XLSX.writeFile(wb, `User_Activity_${this.period}_${this.today()}.xlsx`);
+            }
+        }, PeriodKit);
+        window.UserSummary = UserSummary;
+        PAGES['user-summary'] = { title: 'User Activity Summary', subtitle: 'Daily, weekly and monthly entries and pcs by user', render: () => UserSummary.html(), init: () => UserSummary.init() };
+
+        // ----- permission wiring for the three new pages -----
+        { const level = Perm.level;
+          Perm.level = function (page, u = State.currentUser) {
+              if (page === 'customer-summary' || page === 'exfactory-summary') return !u ? '' : u.role === 'admin' ? 'e' : (level.call(Perm, 'order-details', u) || level.call(Perm, 'running-order', u)) ? 'v' : '';
+              if (page === 'user-summary') return !u ? '' : u.role === 'admin' ? 'e' : '';
+              return level.call(Perm, page, u);
+          }; }
+        { const enter = Auth.enter;
+          Auth.enter = function (user) {
+              enter.call(Auth, user);
+              ['customer-summary', 'exfactory-summary', 'user-summary'].forEach(id => {
+                  const item = document.querySelector(`.nav-item[data-page="${id}"]`);
+                  if (item) item.style.display = Perm.level(id) ? '' : 'none';
+              });
+          }; }
+
+
         async function initApp() {
             initEventListeners();
             initDateTime();
@@ -6067,7 +6631,7 @@
                 const filled = [...document.querySelectorAll('.dq-qty')].filter(i => i.value).map(i => [i.dataset.wo, i.value]);
                 if (filled.length) {
                     document.querySelectorAll('.dq-qty').forEach(i => i.value = '');
-                    const failed = filled.filter(([wo, v]) => !DepartmentModule.addPcs(deptId, wo, v));
+                    const failed = DepartmentModule.addMany(deptId, filled) || filled;
                     failed.forEach(([wo, v]) => { const i = [...document.querySelectorAll('.dq-qty')].find(x => x.dataset.wo === wo); if (i) i.value = v; });
                     return;
                 }
@@ -6094,8 +6658,15 @@
                 if (AutoSync.running || !SheetSync.on || !Auth.creds.token || document.hidden || AutoSync.editing()) return;
                 AutoSync.running = true;
                 try {
+                    // SPEED: a tiny version check first. The big load (all orders and entries) runs only when someone really saved something.
+                    const p = await SheetSync.call('ping').catch(() => null);   // old Code.gs has no ping: then it loads like before
+                    if (AutoSync.editing() || !Auth.creds.token) return;
+                    if (p && p.rev && p.rev === AutoSync.rev) { SheetSync.status('ok'); return; }
+                    const t0 = performance.now();
                     const r = await SheetSync.call('load');
+                    SheetSync.note(t0, r);
                     if (AutoSync.editing() || !Auth.creds.token) return;   // the user started working meanwhile
+                    AutoSync.rev = r.rev;
                     const sig = JSON.stringify([r.orders, r.entries, r.pending]);   // taken before fix() changes the objects
                     if (sig === AutoSync.last) { SheetSync.status('ok'); return; }   // nothing changed: no rebuild, no redraw
                     AutoSync.last = sig;
@@ -6174,5 +6745,261 @@
         window.State = State;
         window.Auth = Auth;
     </script>
+<script>
+/* ===== FX: Mission Control, AI Palette (Ctrl+K), Voice, QR Scan, Risk Engine, Lab ===== */
+(() => {
+'use strict';
+const $ = s => document.querySelector(s), E = s => Utils.escapeHtml(String(s ?? '')), N = n => Utils.formatNumber(Math.round(n || 0));
+const LS = { get: (k, d) => { try { const v = localStorage.getItem('fx_' + k); return v === null ? d : JSON.parse(v); } catch (x) { return d; } }, set: (k, v) => { try { localStorage.setItem('fx_' + k, JSON.stringify(v)); } catch (x) {} } };
+const S = Object.assign({ theme: 'light', accent: 'Emerald', aurora: false, glass: false, compact: false, font: 15, calm: false, sound: false, lang: 'en-IN' }, LS.get('s', {}));
+const ACC = { Emerald: ['#1B4D3E', '#2D6B58', '#0F2E24'], Ocean: ['#0B4F8A', '#1E73BE', '#07325A'], Royal: ['#4B2E83', '#6F4BB5', '#2E1A57'], Ruby: ['#9B1C2E', '#C2384B', '#5E0F1B'], Graphite: ['#2F3A45', '#50616F', '#1B232B'] };
+const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+
+// ---------- look & feel ----------
+function apply() {
+  const h = new Date().getHours(), dark = S.theme === 'dark' || (S.theme === 'auto' && (h >= 19 || h < 6));
+  const r = document.documentElement; r.dataset.theme = dark ? 'dark' : 'light';
+  const a = ACC[S.accent] || ACC.Emerald; r.style.setProperty('--primary', a[0]); r.style.setProperty('--primary-light', a[1]); r.style.setProperty('--primary-dark', a[2]);
+  r.style.fontSize = S.font + 'px';
+  ['aurora', 'glass', 'compact', 'calm'].forEach(k => document.body.classList.toggle('fx-' + k, !!S[k]));
+}
+function set(k, v) { S[k] = v; LS.set('s', S); apply(); lab(true); }
+let actx; function beep(t) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = t === 'success' ? 880 : t === 'danger' ? 200 : 520; g.gain.value = .05; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + .09); } catch (x) {} }
+const _toast = UI.showToast; UI.showToast = (m, t, d) => { if (S.sound) beep(t); return _toast(m, t, d); };
+function speak(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-IN'; u.rate = 1.02; speechSynthesis.speak(u); } catch (x) {} }
+function confetti() {
+  if (S.calm) return; const c = document.createElement('canvas'); c.style.cssText = 'position:fixed;inset:0;z-index:9999;pointer-events:none'; c.width = innerWidth; c.height = innerHeight; document.body.appendChild(c);
+  const x = c.getContext('2d'), P = Array.from({ length: 140 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * .4, vx: Math.random() * 4 - 2, vy: 2 + Math.random() * 4, s: 4 + Math.random() * 6, c: `hsl(${Math.random() * 360},80%,55%)`, r: Math.random() * 6 }));
+  let f = 0; (function t() { x.clearRect(0, 0, c.width, c.height); P.forEach(p => { p.x += p.vx; p.y += p.vy; p.r += .15; x.fillStyle = p.c; x.fillRect(p.x, p.y, p.s, p.s * .6); }); if (++f < 140) requestAnimationFrame(t); else c.remove(); })();
+}
+
+// ---------- data model (risk engine) ----------
+let M = null, PACE = null;
+function model() {
+  if (M && Date.now() - M.t < 4000) return M;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const D = CONFIG.DEPARTMENTS, ent = {};
+  D.forEach(d => ent[d.id] = new Map((APP_DATA.departmentData[d.id] || []).map(e => [String(e['Work Order']).trim(), e])));
+  const dep = D.map(d => ({ id: d.id, name: d.name, icon: d.icon, wip: 0, done: 0, total: 0, n: 0 })), orders = [];
+  APP_DATA.orders.forEach(o => {
+    if (!Utils.isRunning(o)) return;
+    const wo = String(o['Work Order']).trim(), total = Number(o.Pcs) || 0; if (!total) return;
+    let sum = 0, cnt = 0;
+    D.forEach((d, i) => {
+      const e = ent[d.id].get(wo), f = d.filter;
+      if (f && !(Number(o[f.field]) > f.value) && !e) return;
+      const done = Math.min(total, DepartmentModule.doneOf(o, e));
+      sum += done / total; cnt++; dep[i].wip += total - done; dep[i].done += done; dep[i].total += total; dep[i].n++;
+    });
+    const prog = cnt ? sum / cnt : 0, bal = total - Math.min(total, DepartmentModule.doneOf(o, ent.dispatch.get(wo)));
+    const xf = o['X Factory Date'] ? new Date(o['X Factory Date']) : null, left = xf && !isNaN(xf) ? Math.ceil((xf - today) / 864e5) : null;
+    const risk = bal <= 0 ? 0 : left === null ? 10 : left < 0 ? 100 : Math.min(99, Math.round(100 * Math.max(0, 1 - prog) * Math.exp(-left / 10)));
+    orders.push({ wo, o, total, prog, bal, left, risk, xf, cust: o.Customer || 'Unknown' });
+  });
+  return M = { t: Date.now(), orders, dep, today };
+}
+async function pace() {
+  if (PACE && Date.now() - PACE.t < 3e5) return PACE;
+  const to = new Date(), from = new Date(Date.now() - 13 * 864e5), per = {}, usr = {};
+  try {
+    const r = await SheetSync.call('getProduction', { from: iso(from), to: iso(to) });
+    r.rows.forEach(a => { const p = (Number(a[4]) || 0) - (Number(a[3]) || 0), id = String(a[1]).toLowerCase().replace(/ /g, '-'); per[id] = (per[id] || 0) + p; usr[a[5]] = (usr[a[5]] || 0) + Math.max(0, p); });
+  } catch (x) {}
+  return PACE = { t: Date.now(), per, usr, days: 14 };
+}
+const rate = (id, boost = 0) => ((PACE?.per[id] || 0) / 14) * (1 + boost / 100);
+const bottleneck = m => { const c = m.dep.filter(d => d.wip > 0 && rate(d.id) > 0).sort((a, b) => b.wip / rate(b.id) - a.wip / rate(a.id)); return c[0] || [...m.dep].sort((a, b) => b.wip - a.wip)[0]; };
+const rcls = r => r >= 70 ? ['Critical', '#c62828'] : r >= 40 ? ['High', '#e65100'] : r >= 15 ? ['Watch', '#d98200'] : ['Safe', '#1e7d32'];
+const pill = r => { const [t, c] = rcls(r); return `<span class="fx-pill" style="background:${c}">${t} ${r}</span>`; };
+function briefText() {
+  const m = model(), open = m.orders.filter(x => x.bal > 0), od = open.filter(x => x.left !== null && x.left < 0), d3 = open.filter(x => x.left !== null && x.left >= 0 && x.left <= 3), cr = open.filter(x => x.risk >= 70), b = bottleneck(m), h = new Date().getHours();
+  return `${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'} ${State.currentUser?.name || ''}. ${open.length} running orders with ${N(open.reduce((t, x) => t + x.bal, 0))} pieces balance. ${od.length} overdue, ${d3.length} due within 3 days, ${cr.length} at critical risk.` + (b && b.wip ? ` Biggest load is in ${b.name} with ${N(b.wip)} pieces.` : '');
+}
+
+// ---------- Mission Control page ----------
+let boost = 0;
+const flowHTML = m => { const mx = Math.max(1, ...m.dep.map(d => d.wip)), bt = bottleneck(m); return m.dep.map((d, i) => {
+  const heat = d.wip / mx, hue = Math.round(120 - 120 * heat), r = rate(d.id, boost), eta = d.wip <= 0 ? '✓' : r > 0 ? (d.wip / r).toFixed(1) + 'd' : '–', pc = d.total ? Math.round(d.done * 100 / d.total) : 0;
+  return `<div class="fx-node ${bt && bt.id === d.id && d.wip ? 'hot' : ''}" style="--h:${hue}" onclick="UI.navigate('${d.id}')"><i class="bi ${d.icon}"></i><b>${E(d.name)}</b><span>${N(d.wip)} pcs WIP</span><div class="fx-bar"><i style="width:${pc}%"></i></div><small>${pc}% · ETA ${eta}</small></div>${i < m.dep.length - 1 ? '<em class="fx-arr"></em>' : ''}`; }).join(''); };
+function heatHTML(m) {
+  const by = {}, open = m.orders.filter(x => x.bal > 0 && x.xf && !isNaN(x.xf)); open.forEach(x => { const k = iso(x.xf); (by[k] = by[k] || { p: 0, n: 0 }).p += x.bal; by[k].n++; });
+  const start = new Date(m.today); start.setDate(start.getDate() - ((start.getDay() + 6) % 7)); const mx = Math.max(1, ...Object.values(by).map(v => v.p)); let h = '';
+  for (let i = 0; i < 56; i++) { const d = new Date(start); d.setDate(start.getDate() + i); const k = iso(d), v = by[k], past = d < m.today;
+    h += `<div class="fx-cell ${past ? 'past' : ''}" style="${v ? `background:color-mix(in srgb,${past ? '#c62828' : 'var(--primary)'} ${15 + 80 * v.p / mx}%,transparent)` : ''}" title="${k}: ${v ? v.n + ' orders, ' + N(v.p) + ' pcs' : 'nothing due'}" onclick="UI.showToast('${k}: ${v ? v.n + ' orders · ' + N(v.p) + ' pcs due' : 'nothing due'}')">${d.getDate()}</div>`; }
+  const od = open.filter(x => x.left < 0);
+  return `<div class="fx-heat">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<b>${x}</b>`).join('')}${h}</div><small class="text-muted">Next 8 weeks of ex-factory load (red = past due, ${N(od.reduce((t, x) => t + x.bal, 0))} pcs overdue)</small>`;
+}
+function mcDraw() {
+  const box = $('#mcBody'); if (!box) return; const m = model(), open = m.orders.filter(x => x.bal > 0), cnt = f => open.filter(f).length;
+  const top = [...open].filter(x => x.risk > 0).sort((a, b) => b.risk - a.risk || (a.left ?? 999) - (b.left ?? 999)).slice(0, 12);
+  const lb = Object.entries(PACE?.usr || {}).sort((a, b) => b[1] - a[1]).slice(0, 5), med = ['🥇', '🥈', '🥉', '④', '⑤'];
+  box.innerHTML = `<div class="fx-brief"><i class="bi bi-stars"></i><div>${E(briefText())}</div></div>
+  <div class="fx-kpis">${[['Running', open.length, ''], ['Balance pcs', N(open.reduce((t, x) => t + x.bal, 0)), ''], ['Overdue', cnt(x => x.left !== null && x.left < 0), 'bad'], ['Due ≤ 3 days', cnt(x => x.left !== null && x.left >= 0 && x.left <= 3), 'warn'], ['Critical risk', cnt(x => x.risk >= 70), 'bad'], ['Safe', cnt(x => x.risk < 15), 'ok']].map(([t, v, c]) => `<div class="fx-kpi ${c}"><b>${v}</b>${t}</div>`).join('')}</div>
+  <div class="card mb-3"><div class="card-body"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><h5 class="m-0">Live factory flow <small class="text-muted">· red = bottleneck</small></h5>
+  <label class="fx-whatif">What-if capacity <b id="fxBoost">+${boost}%</b><input type="range" min="0" max="100" step="5" value="${boost}" oninput="FX.boost(this.value)"></label></div><div class="fx-flow" id="mcFlow">${flowHTML(m)}</div></div></div>
+  <div class="row g-3 mb-3"><div class="col-lg-8"><div class="card h-100"><div class="card-body"><div class="d-flex justify-content-between"><h5>Risk radar <small class="text-muted">· on-time prediction</small></h5><button class="btn btn-sm btn-secondary" onclick="FX.exportRisk()"><i class="bi bi-download"></i> Excel</button></div>
+  <div class="table-wrapper"><table class="table table-sm" style="font-size:13px"><thead><tr><th>Work Order</th><th>Customer</th><th class="text-end">Balance</th><th class="text-end">Days left</th><th style="min-width:110px">Progress</th><th>Risk</th></tr></thead><tbody>${top.map(x => `<tr style="cursor:pointer" onclick="FX.xray('${E(x.wo)}')"><td><b>${E(x.wo)}</b></td><td>${E(x.cust)}</td><td class="text-end">${N(x.bal)}</td><td class="text-end" style="${x.left < 0 ? 'color:#c62828;font-weight:700' : ''}">${x.left ?? '-'}</td><td><div class="fx-bar"><i style="width:${Math.round(x.prog * 100)}%"></i></div></td><td>${pill(x.risk)}</td></tr>`).join('') || '<tr><td colspan="6" class="text-muted">No risky orders 🎉</td></tr>'}</tbody></table></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body"><h5>🏆 Top performers <small class="text-muted">· 14 days</small></h5>${lb.length ? lb.map((u, i) => `<div class="fx-lb"><span>${med[i]}</span><b>${E(u[0])}</b><em>${N(u[1])} pcs</em></div>`).join('') : '<small class="text-muted">Loading production data…</small>'}</div></div></div></div>
+  <div class="card mb-3"><div class="card-body"><h5>Capacity heat calendar</h5>${heatHTML(m)}</div></div>`;
+  document.querySelectorAll('#mcBody input[type=range]').forEach(el => el.style.setProperty('--fill', el.value + '%'));
+}
+async function mcInit() {
+  const tick = () => { const c = $('#mcClock'); if (c) c.textContent = new Date().toLocaleString('en-GB', { weekday: 'long', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }); };
+  tick(); mcDraw(); const t = setInterval(() => { if (!$('#mcClock')) return clearInterval(t); tick(); }, 1000);
+  await pace(); mcDraw();
+}
+PAGES['mission-control'] = { title: 'Mission Control', subtitle: 'Live factory digital twin · risk radar · AI briefing', init: mcInit,
+  render: () => `<div id="mcRoot" class="fx-mc"><div class="fx-head"><div class="fx-clock" id="mcClock"></div><div class="fx-btns"><button onclick="FX.brief()">🔊 Briefing</button><button onclick="FX.scan()">📷 Scan QR</button><button onclick="FX.wall()">⛶ Wall mode</button><button onclick="FX.palette()">⌘K Ask</button></div></div><div id="mcBody"></div></div>` };
+
+// ---------- Order X-Ray + QR + job card ----------
+const qr = text => new Promise(res => { setTimeout(() => res(''), 3500); const mk = () => { try { const q = qrcode(0, 'M'); q.addData(text); q.make(); res(q.createSvgTag({ cellSize: 3, margin: 0, scalable: true })); } catch (x) { res(''); } };
+  if (window.qrcode) return mk(); const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; s.onload = mk; s.onerror = () => res(''); document.head.appendChild(s); });
+function overlay(id, html) { let o = document.getElementById(id); if (!o) { o = document.createElement('div'); o.id = id; o.className = 'fx-ov'; o.onclick = e => { if (e.target === o) o.remove(); }; document.body.appendChild(o); } o.innerHTML = html; return o; }
+async function xray(wo) {
+  wo = String(wo).trim(); const m = model(), x = m.orders.find(v => v.wo === wo), o = x?.o || APP_DATA.orders.find(v => String(v['Work Order']).trim() === wo);
+  if (!o) return UI.showToast('Work Order ' + E(wo) + ' not found', 'warning');
+  const total = Number(o.Pcs) || 0, steps = CONFIG.DEPARTMENTS.map(d => { const e = (APP_DATA.departmentData[d.id] || []).find(v => String(v['Work Order']).trim() === wo), f = d.filter; if (f && !(Number(o[f.field]) > f.value) && !e) return ''; const dn = DepartmentModule.doneOf(o, e), p = total ? Math.min(100, Math.round(dn * 100 / total)) : 0;
+    return `<div class="fx-step ${p >= 100 ? 'ok' : p > 0 ? 'mid' : ''}"><i class="bi ${d.icon}"></i><b>${E(d.name)}</b><small>${N(dn)}/${N(total)}</small><div class="fx-bar"><i style="width:${p}%"></i></div></div>`; }).join('');
+  const code = await qr('WO:' + wo);
+  const ov = overlay('fxX', `<div class="fx-box"><button class="fx-x" onclick="this.closest('.fx-ov').remove()">✕</button><div class="d-flex flex-wrap gap-3 align-items-start"><div style="flex:1;min-width:220px"><h4 class="m-0">${E(wo)} ${x ? pill(x.risk) : ''}</h4><div class="text-muted">${E(o.Customer || '')} · ${E(o.Style || '')} · ${E(o.Color || '')}</div><div class="mt-2">Pcs <b>${N(total)}</b>${x ? ` · Balance <b>${N(x.bal)}</b> · Days left <b>${x.left ?? '-'}</b>` : ''}</div><div class="mt-2 d-flex gap-2 flex-wrap"><button class="btn btn-sm btn-primary" id="fxJob"><i class="bi bi-printer"></i> Job card</button><button class="btn btn-sm btn-secondary" id="fxSp">🔊 Speak</button></div></div><div class="fx-qr">${code || '<small>QR offline</small>'}</div></div><h6 class="mt-3">Journey</h6><div class="fx-steps">${steps}</div></div>`);
+  ov.querySelector('#fxSp').onclick = () => speak(`Work order ${wo}, ${o.Customer || ''}. ${x ? N(x.bal) + ' pieces balance, ' + (x.left ?? 'unknown') + ' days left, risk ' + x.risk : ''}`);
+  ov.querySelector('#fxJob').onclick = () => { const w = window.open('', '_blank'); if (!w) return UI.showToast('Allow pop-ups to print', 'warning'); w.document.write(`<title>Job Card ${E(wo)}</title><body style="font-family:Arial;padding:24px"><h2>Mahr Textiles — Job Card</h2><div style="float:right;width:130px">${code}</div><table cellpadding="6" border="1" style="border-collapse:collapse;min-width:420px">${[['Work Order', wo], ['Customer', o.Customer], ['Style', o.Style], ['Color', o.Color], ['Pcs', total], ['Ex-Factory', o['X Factory Date']]].map(r => `<tr><th align="left">${r[0]}</th><td>${E(r[1] || '-')}</td></tr>`).join('')}</table><br><table cellpadding="6" border="1" style="border-collapse:collapse;width:100%"><tr><th>Dept</th><th>Done</th><th>Sign</th><th>Date</th></tr>${CONFIG.DEPARTMENTS.map(d => `<tr><td>${d.name}</td><td></td><td></td><td></td></tr>`).join('')}</table><p style="margin-top:30px;text-align:center;color:#777;font-size:12px">Developed by Wajid · Mahr Textiles PSR ERP</p><script>onload=()=>print()<\/script>`); w.document.close(); };
+}
+function scan() {
+  const ov = overlay('fxS', `<div class="fx-box"><button class="fx-x" onclick="FX.stopScan()">✕</button><h5>📷 Scan Work Order QR</h5><video id="fxV" playsinline muted style="width:100%;border-radius:12px;background:#000;max-height:50vh"></video><div class="d-flex gap-2 mt-2"><input class="form-control" id="fxM" placeholder="…or type / use barcode gun, then Enter"><button class="btn btn-primary" id="fxG">Go</button></div></div>`);
+  const go = v => { v = String(v).replace(/^WO:/i, '').trim(); if (!v) return; stopScan(); xray(v); }; $('#fxG').onclick = () => go($('#fxM').value); $('#fxM').onkeydown = e => e.key === 'Enter' && go(e.target.value); $('#fxM').focus();
+  if (!('BarcodeDetector' in window) || !navigator.mediaDevices) return; const det = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'ean_13'] });
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(st => { scan.st = st; const v = $('#fxV'); v.srcObject = st; v.play(); scan.t = setInterval(async () => { try { const r = await det.detect(v); if (r[0]) go(r[0].rawValue); } catch (x) {} }, 250); }).catch(() => {});
+}
+function stopScan() { clearInterval(scan.t); scan.st && scan.st.getTracks().forEach(t => t.stop()); scan.st = null; $('#fxS')?.remove(); }
+
+// ---------- AI palette + voice ----------
+let hay = null, sel = 0, cur = [];
+function answer(q) {
+  q = q.toLowerCase(); const m = model(), open = m.orders.filter(x => x.bal > 0), P = n => N(n), cu = [...new Set(m.orders.map(x => x.cust))].find(c => c.length > 2 && q.includes(c.toLowerCase()));
+  if (cu) { const l = open.filter(x => x.cust === cu); return `${cu}: ${l.length} open orders, ${P(l.reduce((t, x) => t + x.bal, 0))} pcs balance, ${l.filter(x => x.left < 0).length} overdue.`; }
+  if (/overdue|delay|late|deri/.test(q)) { const l = open.filter(x => x.left !== null && x.left < 0); return `${l.length} orders are overdue with ${P(l.reduce((t, x) => t + x.bal, 0))} pcs balance.`; }
+  if (/critical|risk|khatr/.test(q)) return `${open.filter(x => x.risk >= 70).length} orders are at critical risk, ${open.filter(x => x.risk >= 40 && x.risk < 70).length} high.`;
+  if (/bottleneck|slow|rukawat|jam/.test(q)) { const b = bottleneck(m); return b ? `${b.name} is the biggest load: ${P(b.wip)} pcs WIP.` : null; }
+  if (/balance|pending|baqi|bacha|total/.test(q)) return `${open.length} running orders, ${P(open.reduce((t, x) => t + x.bal, 0))} pcs balance.`;
+  if (/running|chal/.test(q)) return `${m.orders.length} orders are running.`;
+  if (/brief|summary|report/.test(q)) return briefText(); return null;
+}
+function buildHay() { const k = APP_DATA.orders.length; if (hay && hay.k === k) return hay.l; hay = { k, l: APP_DATA.orders.map(o => ({ wo: String(o['Work Order']).trim(), s: [o['Work Order'], o.Customer, o.Style, o.Color, o['Cust Job Id'], o['Pattern Code']].join(' ').toLowerCase(), o })) }; return hay.l; }
+const ACTS = [['Mission Control', '🛰️', () => UI.navigate('mission-control'), 'mission control dashboard live'], ['Toggle dark / light mode', '🌓', () => set('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'), 'dark light night theme mode'], ['Wall mode (TV)', '⛶', () => { UI.navigate('mission-control'); setTimeout(wall, 300); }, 'wall tv fullscreen'], ['Daily briefing (speak)', '🔊', () => { const t = briefText(); UI.showToast(t, 'info', 9000); speak(t); }, 'brief summary speak'], ['Scan Work Order QR', '📷', scan, 'scan qr barcode camera'], ['Appearance Lab', '🎨', () => lab(), 'lab settings appearance accent theme font'], ['Export risk report', '📊', () => exportRisk(), 'export excel risk report'], ['Log out', '🚪', () => Auth.logout(), 'logout sign out']];
+function search(q) {
+  q = q.trim().toLowerCase(); const out = [], a = q && answer(q); if (a) out.push({ i: '🤖', t: a, s: 'AI answer · press Enter to speak', f: () => speak(a) });
+  const tk = q.split(/\s+/).filter(Boolean);
+  ACTS.forEach(([t, i, f, k]) => { if (!tk.length || tk.every(w => (t + ' ' + k).toLowerCase().includes(w))) out.push({ i, t, s: 'Action', f }); });
+  document.querySelectorAll('.nav-item[data-page]').forEach(b => { if (b.style.display === 'none' || b.offsetParent === null && !b.closest('.sidebar')) return; const t = b.textContent.trim(); if (t && (!tk.length || tk.every(w => t.toLowerCase().includes(w)))) out.push({ i: '📄', t, s: 'Go to page', f: () => UI.navigate(b.dataset.page) }); });
+  if (tk.length) { let n = 0; for (const h of buildHay()) { if (n >= 8) break; if (tk.every(w => h.s.includes(w))) { n++; out.push({ i: '📦', t: h.wo + ' · ' + (h.o.Customer || ''), s: (h.o.Style || '') + ' ' + (h.o.Color || '') + ' · open X-Ray', f: () => xray(h.wo) }); } } }
+  return out.slice(0, 14);
+}
+function palette() {
+  const ov = overlay('fxP', `<div class="fx-pal"><div class="d-flex gap-2"><input id="fxQ" class="form-control form-control-lg" placeholder="Ask anything: 'overdue', 'bottleneck', customer, work order, 'dark mode'…" autocomplete="off"><button class="btn btn-secondary" id="fxMic" title="Voice">🎤</button></div><div id="fxR"></div><small class="text-muted">↑↓ select · Enter run · Esc close · Ctrl+K anywhere · Developed by Wajid</small></div>`), q = $('#fxQ');
+  const run = () => { cur = search(q.value); sel = 0; draw(); }, draw = () => { $('#fxR').innerHTML = cur.map((r, i) => `<div class="fx-res ${i === sel ? 'on' : ''}" data-i="${i}"><span>${r.i}</span><div><b>${E(r.t)}</b><small>${E(r.s)}</small></div></div>`).join('') || '<div class="p-3 text-muted">No results</div>'; $('#fxR .on')?.scrollIntoView({ block: 'nearest' }); };
+  const go = i => { const r = cur[i]; if (r) { ov.remove(); r.f(); } };
+  q.oninput = run; q.onkeydown = e => { if (e.key === 'ArrowDown') { sel = Math.min(cur.length - 1, sel + 1); draw(); e.preventDefault(); } else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); draw(); e.preventDefault(); } else if (e.key === 'Enter') go(sel); else if (e.key === 'Escape') ov.remove(); };
+  $('#fxR').onclick = e => { const r = e.target.closest('[data-i]'); if (r) go(+r.dataset.i); };
+  $('#fxMic').onclick = () => { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return UI.showToast('Voice is not supported in this browser (use Chrome)', 'warning'); const r = new SR(); r.lang = S.lang; r.interimResults = true; $('#fxMic').classList.add('on');
+    r.onresult = e => { q.value = [...e.results].map(x => x[0].transcript).join(' '); run(); if (e.results[e.results.length - 1].isFinal) { const a = answer(q.value); if (a) speak(a); } }; r.onend = () => $('#fxMic')?.classList.remove('on'); try { r.start(); } catch (x) {} };
+  run(); q.focus();
+}
+
+// ---------- Lab (appearance studio) ----------
+function lab(refresh) {
+  const ex = $('#fxL'); if (refresh && !ex) return; const sw = (k, t) => `<label class="fx-sw"><input type="checkbox" ${S[k] ? 'checked' : ''} onchange="FX.set('${k}',this.checked)"><span>${t}</span></label>`;
+  overlay('fxL', `<div class="fx-lab"><button class="fx-x" onclick="this.closest('.fx-ov').remove()">✕</button><h5>🎨 Appearance Lab</h5><div class="fx-seg">${['light', 'dark', 'auto'].map(t => `<button class="${S.theme === t ? 'on' : ''}" onclick="FX.set('theme','${t}')">${t === 'auto' ? '🌗 Auto day/night' : t === 'dark' ? '🌙 Dark' : '☀️ Light'}</button>`).join('')}</div><div class="my-3 d-flex gap-2">${Object.keys(ACC).map(k => `<button class="fx-dot ${S.accent === k ? 'on' : ''}" title="${k}" style="background:${ACC[k][1]}" onclick="FX.set('accent','${k}')"></button>`).join('')}</div>${sw('aurora', '✨ Aurora background')}${sw('glass', '🪟 Glass cards')}${sw('compact', '📐 Compact density')}${sw('calm', '🧘 Calm mode (no animations)')}${sw('sound', '🔔 Sound feedback')}<div class="mt-2">Text size <b>${S.font}px</b><input type="range" class="form-range" min="13" max="19" value="${S.font}" onchange="FX.set('font',+this.value)"></div><div class="mt-2">Voice language <select class="form-select form-select-sm" onchange="FX.set('lang',this.value)">${[['en-IN', 'English / Hinglish'], ['ur-PK', 'اردو Urdu'], ['en-US', 'English US']].map(l => `<option value="${l[0]}" ${S.lang === l[0] ? 'selected' : ''}>${l[1]}</option>`).join('')}</select></div><div class="fx-credit">⚡ Developed by <b>Wajid</b></div></div>`);
+}
+function wall() { const r = $('#mcRoot'); if (!r) return; r.classList.add('wall'); (r.requestFullscreen || r.webkitRequestFullscreen || (() => {})).call(r); setTimeout(mcDraw, 400); }
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) $('#mcRoot')?.classList.remove('wall'); });
+function exportRisk() { const m = model(), rows = m.orders.filter(x => x.bal > 0).sort((a, b) => b.risk - a.risk).map(x => [x.wo, x.cust, x.o.Style || '', x.total, x.bal, x.o['X Factory Date'] || '', x.left ?? '', Math.round(x.prog * 100) + '%', x.risk, rcls(x.risk)[0]]), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Work Order', 'Customer', 'Style', 'Pcs', 'Balance', 'X Factory', 'Days Left', 'Progress', 'Risk', 'Level'], ...rows]), 'Risk Radar'); XLSX.writeFile(wb, `Risk_Radar_${iso(new Date())}.xlsx`); }
+
+// ---------- alerts, celebration, live refresh ----------
+let sig = '', DONE = null;
+function watch() {
+  if (!State.currentUser || !APP_DATA.orders.length) return; const m = model(), open = m.orders.filter(x => x.bal > 0), s = m.orders.length + '|' + open.reduce((t, x) => t + x.bal, 0) + '|' + open.filter(x => x.risk >= 70).length;
+  const fin = new Set(m.orders.filter(x => x.bal <= 0).map(x => x.wo)); if (DONE) fin.forEach(w => { if (!DONE.has(w)) { confetti(); UI.showToast('🎉 ' + E(w) + ' fully dispatched!', 'success', 5000); } }); DONE = fin;
+  if (s !== sig) { sig = s; const a = [], cr = open.filter(x => x.risk >= 70).length, d3 = open.filter(x => x.left !== null && x.left >= 0 && x.left <= 3).length, od = open.filter(x => x.left !== null && x.left < 0).length, b = bottleneck(m);
+    if (od) a.push(['warning', od + ' overdue orders', 'Open Mission Control to see the risk radar']); if (cr) a.push(['warning', cr + ' orders at critical risk', 'Likely to miss ex-factory date']); if (d3) a.push(['warning', d3 + ' orders due within 3 days', 'Check balance and dispatch']); if (b && b.wip) a.push(['info', 'Load peak: ' + b.name, N(b.wip) + ' pcs WIP']);
+    State.notifications = State.notifications.filter(n => !n.fx).concat(a.map(([type, title, message]) => ({ type, title, message, read: false, fx: 1 }))); UI.updateNotificationBadge(); }
+  if (State.currentPage === 'mission-control' && $('#mcBody')) mcDraw();
+}
+
+// ---------- boot ----------
+const css = `.fx-ov{position:fixed;inset:0;z-index:4000;background:rgba(5,15,12,.55);backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;padding:8vh 12px;overflow:auto}
+.fx-box,.fx-pal,.fx-lab{background:var(--white,#fff);color:var(--grey-800,#222);border-radius:16px;padding:18px;width:min(760px,100%);box-shadow:0 30px 80px rgba(0,0,0,.4);position:relative;animation:fxIn .22s}.fx-lab{width:min(380px,100%)}
+.fx-x{position:absolute;right:10px;top:8px;border:0;background:none;font-size:20px;color:inherit}.fx-res{display:flex;gap:12px;align-items:center;padding:9px 12px;border-radius:10px;cursor:pointer}.fx-res.on,.fx-res:hover{background:var(--primary-50,#e8f4f0);color:#10241d}.fx-res span{font-size:20px}.fx-res small{display:block;opacity:.65}#fxR{max-height:52vh;overflow:auto;margin:8px 0}#fxMic.on{background:#c62828;color:#fff;animation:fxP 1s infinite}
+.fx-pill{color:#fff;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap}.fx-bar{height:6px;border-radius:6px;background:rgba(128,128,128,.25);overflow:hidden}.fx-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--primary-light),var(--gold,#C9A227));border-radius:6px;transition:width .6s}
+.fx-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}.fx-clock{font:600 20px/1 'JetBrains Mono',monospace}.fx-btns{display:flex;gap:8px;flex-wrap:wrap}.fx-btns button{border:1px solid var(--primary);background:transparent;color:var(--primary);border-radius:999px;padding:6px 14px;font-weight:600}.fx-btns button:hover{background:var(--primary);color:#fff}
+.fx-brief{display:flex;gap:12px;align-items:center;padding:14px 18px;border-radius:14px;color:#fff;background:linear-gradient(120deg,var(--primary-dark),var(--primary-light));margin-bottom:14px;font-weight:500}.fx-brief i{font-size:26px;color:var(--gold,#C9A227)}
+.fx-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.fx-kpi{padding:12px;border-radius:12px;background:var(--white);border:1px solid var(--grey-200);border-left:5px solid var(--primary);font-size:12px;color:var(--grey-600)}.fx-kpi b{display:block;font-size:24px;color:var(--grey-800)}.fx-kpi.bad{border-left-color:#c62828}.fx-kpi.warn{border-left-color:#d98200}.fx-kpi.ok{border-left-color:#1e7d32}
+.fx-flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}.fx-node{flex:1 1 118px;max-width:170px;padding:10px;border-radius:12px;cursor:pointer;border:2px solid hsl(var(--h),65%,42%);background:hsla(var(--h),70%,45%,.14);transition:transform .2s;display:flex;flex-direction:column;gap:3px}.fx-node:hover{transform:translateY(-3px)}.fx-node i.bi{font-size:18px}.fx-node span{font-size:12px}.fx-node small{font-size:11px;opacity:.75}.fx-node.hot{animation:fxP 1.4s infinite;box-shadow:0 0 0 3px rgba(198,40,40,.35)}
+.fx-arr{align-self:center;width:18px;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--primary),transparent);background-size:200% 100%;animation:fxF 1.2s linear infinite}.fx-whatif{font-size:13px;display:flex;gap:8px;align-items:center}.fx-whatif input{width:150px}
+.fx-heat{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}.fx-heat b{text-align:center;font-size:11px;opacity:.6}.fx-cell{aspect-ratio:1.5;border-radius:6px;font-size:11px;display:flex;align-items:center;justify-content:center;background:var(--grey-100);cursor:pointer}.fx-cell.past{opacity:.7}
+.fx-lb{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--grey-200)}.fx-lb b{flex:1}.fx-lb em{font-style:normal;color:var(--primary);font-weight:700}
+.fx-steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px}.fx-step{padding:8px;border-radius:10px;background:var(--grey-100);font-size:12px;display:flex;flex-direction:column;gap:2px;border-top:3px solid var(--grey-300)}.fx-step.mid{border-top-color:#d98200}.fx-step.ok{border-top-color:#1e7d32;background:rgba(30,125,50,.12)}.fx-qr{width:120px;height:120px;background:#fff;padding:6px;border-radius:10px}
+.fx-fab{position:fixed;right:16px;bottom:16px;z-index:3500;display:flex;flex-direction:column;gap:8px}.fx-fab button{width:46px;height:46px;border-radius:50%;border:0;background:var(--primary);color:#fff;font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:transform .2s}.fx-fab button:hover{transform:scale(1.12) rotate(8deg)}
+.fx-sw{display:flex;gap:8px;align-items:center;padding:5px 0}.fx-seg{display:flex;gap:6px}.fx-seg button{flex:1;border:1px solid var(--primary);background:none;color:inherit;border-radius:10px;padding:6px;font-size:12px}.fx-seg .on{background:var(--primary);color:#fff}.fx-dot{width:30px;height:30px;border-radius:50%;border:3px solid transparent}.fx-dot.on{border-color:var(--gold,#C9A227)}
+.fx-mc.wall{background:var(--grey-50,#f8faf9);overflow:auto;padding:24px}.fx-mc.wall .fx-clock{font-size:34px}
+@keyframes fxIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes fxP{50%{transform:scale(1.03)}}@keyframes fxF{to{background-position:-200% 0}}@keyframes fxA{50%{background-position:100% 50%}}
+.page-content>*{animation:fxIn .25s}body.fx-aurora .page-content{background:linear-gradient(120deg,color-mix(in srgb,var(--primary) 14%,transparent),transparent 40%,color-mix(in srgb,var(--gold,#C9A227) 16%,transparent),color-mix(in srgb,var(--primary-light) 12%,transparent));background-size:300% 300%;animation:fxA 20s ease infinite}
+body.fx-glass .card{backdrop-filter:blur(10px);background:color-mix(in srgb,var(--white) 76%,transparent)!important;border:1px solid color-mix(in srgb,var(--primary) 20%,transparent)}body.fx-compact .table td,body.fx-compact .table th{padding:.2rem .45rem!important}body.fx-compact .card-body{padding:.7rem!important}body:has(#app[style*="none"]) .fx-fab{display:none}body.fx-calm *{animation:none!important;transition:none!important}`;
+document.head.insertAdjacentHTML('beforeend', '<style>' + css + '</style>');
+const skin = `
+body{background:radial-gradient(1100px 520px at 88% -8%,color-mix(in srgb,var(--primary) 12%,transparent),transparent 62%),radial-gradient(800px 500px at -5% 105%,color-mix(in srgb,var(--gold,#C9A227) 10%,transparent),transparent 60%),#F2F6F4}
+[data-theme=dark] body{background:radial-gradient(900px 500px at 85% -10%,color-mix(in srgb,var(--primary-light) 22%,transparent),transparent 60%),#0f1714}
+.sidebar{background:linear-gradient(185deg,var(--primary-dark),color-mix(in srgb,var(--primary-dark) 62%,#000))!important;position:relative}
+.sidebar::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(280px 200px at 0 0,color-mix(in srgb,var(--gold,#C9A227) 20%,transparent),transparent 70%),radial-gradient(240px 260px at 100% 100%,color-mix(in srgb,var(--primary-light) 45%,transparent),transparent 70%)}
+.sidebar .nav-item.active{background:linear-gradient(90deg,color-mix(in srgb,var(--gold,#C9A227) 30%,transparent),rgba(255,255,255,.04))!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 6px 18px rgba(0,0,0,.25)}
+.top-nav{border-bottom:0!important;box-shadow:0 8px 30px rgba(16,36,29,.07)}
+.top-nav::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--primary-dark),var(--primary-light),var(--gold,#C9A227),var(--primary-light),var(--primary-dark));background-size:300% 100%;animation:fxL 9s linear infinite}
+@keyframes fxL{to{background-position:-300% 0}}
+.page-title{background:linear-gradient(90deg,var(--primary-dark),var(--primary-light) 60%,var(--gold,#C9A227));-webkit-background-clip:text;background-clip:text;color:transparent!important;font-size:1.35rem!important}
+[data-theme=dark] .page-title{background:linear-gradient(90deg,#fff,var(--gold,#C9A227));-webkit-background-clip:text;background-clip:text}
+.page-subtitle{opacity:.7;letter-spacing:.2px}
+.page-icon{background:linear-gradient(135deg,var(--primary-light),var(--primary-dark))!important;color:#fff!important;border-radius:14px!important;box-shadow:0 8px 20px color-mix(in srgb,var(--primary) 45%,transparent);animation:fxB 4s ease-in-out infinite}.page-icon i{color:#fff!important}
+@keyframes fxB{50%{transform:translateY(-2px) rotate(-4deg)}}
+.btn-primary{background:linear-gradient(135deg,var(--primary-light),var(--primary))!important;box-shadow:0 4px 14px color-mix(in srgb,var(--primary) 40%,transparent)!important}
+.btn{position:relative;overflow:hidden}.fx-rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:fxR .6s ease-out;pointer-events:none}@keyframes fxR{to{transform:scale(4);opacity:0}}
+.card{transition:transform .25s,box-shadow .25s}.card:hover{box-shadow:0 14px 40px color-mix(in srgb,var(--primary) 16%,transparent)!important}
+.kpi-card{position:relative;overflow:hidden}.kpi-card::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--primary),var(--gold,#C9A227))}.kpi-card:hover{transform:translateY(-4px) scale(1.01)}
+.kpi-value{background:linear-gradient(135deg,var(--primary-dark),var(--primary-light));-webkit-background-clip:text;background-clip:text;color:transparent}[data-theme=dark] .kpi-value{background:linear-gradient(135deg,#fff,var(--gold,#C9A227));-webkit-background-clip:text;background-clip:text}
+.vz-card{background-image:linear-gradient(160deg,rgba(255,255,255,.22),transparent 55%)!important;transition:transform .2s}.vz-card:hover{transform:translateY(-3px)}
+.table thead th{border-bottom:2px solid var(--primary)!important}.table tbody tr:hover{box-shadow:inset 3px 0 0 var(--primary)}
+.form-control:focus,.form-select:focus{box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 18%,transparent)!important}
+.modal-header{background:linear-gradient(135deg,var(--primary-dark),var(--primary))!important}
+.alert.position-fixed{border:0!important;border-radius:14px!important;backdrop-filter:blur(14px);box-shadow:0 16px 40px rgba(0,0,0,.25)!important}
+::selection{background:var(--gold,#C9A227);color:#10241d}*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--primary) 50%,transparent) transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--primary) 45%,transparent);border-radius:10px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background:var(--primary);background-clip:padding-box}
+input[type=range]{-webkit-appearance:none!important;appearance:none!important;height:8px!important;border-radius:99px;cursor:pointer;outline:none;padding:0;background:linear-gradient(90deg,var(--primary-light),var(--gold,#C9A227)) 0/var(--fill,50%) 100% no-repeat,rgba(128,128,128,.28)!important}
+input[type=range]::-webkit-slider-runnable-track{background:transparent!important;height:8px;box-shadow:none}input[type=range]::-moz-range-track{background:transparent!important;height:8px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;margin-top:-7px;width:22px;height:22px;border-radius:50%;background:#fff;border:5px solid var(--primary);box-shadow:0 3px 10px rgba(0,0,0,.3),0 0 0 6px color-mix(in srgb,var(--primary) 14%,transparent);transition:transform .15s}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:5px solid var(--primary);box-shadow:0 3px 10px rgba(0,0,0,.3)}input[type=range]:hover::-webkit-slider-thumb,input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25)}
+.login-screen{background:radial-gradient(900px 520px at 12% 8%,color-mix(in srgb,var(--primary-light) 60%,transparent),transparent 62%),radial-gradient(700px 500px at 92% 92%,color-mix(in srgb,var(--gold,#C9A227) 34%,transparent),transparent 60%),var(--primary-dark)!important}
+.login-card{border-radius:26px!important;box-shadow:0 40px 110px rgba(0,0,0,.5)!important;backdrop-filter:blur(18px);animation:fxIn .6s both}.login-welcome{background:linear-gradient(90deg,var(--primary-dark),var(--gold,#C9A227));-webkit-background-clip:text;background-clip:text;color:transparent}
+.fx-skel{background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent) 0 0/200% 100%,rgba(128,128,128,.15);animation:fxF 1.3s linear infinite;border-radius:10px;min-height:14px}`;
+document.head.insertAdjacentHTML('beforeend', '<style id="fx-skin">' + skin + '</style>');
+const fill = el => el.style.setProperty('--fill', ((el.value - (el.min || 0)) * 100 / ((el.max || 100) - (el.min || 0))) + '%'), fillAll = () => document.querySelectorAll('input[type=range]').forEach(fill);
+document.addEventListener('input', e => e.target.type === 'range' && fill(e.target));
+document.addEventListener('click', e => { const b = e.target.closest('.btn'); if (!b || S.calm) return; const r = b.getBoundingClientRect(), s = document.createElement('span'), d = Math.max(r.width, r.height); s.className = 'fx-rip'; s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`; b.appendChild(s); setTimeout(() => s.remove(), 600); });
+const countUp = el => { const t = el.textContent.trim(); if (!/^[\d,]+$/.test(t)) return; const n = +t.replace(/,/g, ''); if (n < 20) return; const t0 = performance.now(); (function f(now) { const k = Math.min(1, (now - t0) / 700); el.textContent = k < 1 ? Math.round(n * (1 - Math.pow(1 - k, 3))).toLocaleString() : t; if (k < 1) requestAnimationFrame(f); })(t0); };
+const _rp = UI.renderPage; UI.renderPage = p => { _rp(p); $('#pageContent')?.insertAdjacentHTML('beforeend', crHTML); fillAll(); if (!S.calm) requestAnimationFrame(() => document.querySelectorAll('.kpi-value,.vz-card b').forEach(countUp)); };
+new MutationObserver(m => { if (m.some(x => [...x.addedNodes].some(n => n.id === 'fxL' || n.id === 'fxX'))) fillAll(); }).observe(document.body, { childList: true });
+
+const CR = 'Developed by <b>Wajid</b>', crHTML = `<div class="fx-credit"><span>⚡</span> ${CR} <em>· Mahr Textiles PSR ERP</em></div>`;
+document.head.insertAdjacentHTML('beforeend', '<meta name="author" content="Wajid"><style>.fx-credit{text-align:center;font-size:12px;letter-spacing:.6px;padding:18px 0 8px;opacity:.75}.fx-credit b{background:linear-gradient(90deg,var(--primary-light),var(--gold,#C9A227),var(--primary-light));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:fxL 5s linear infinite;font-weight:800}.fx-credit em{font-style:normal;opacity:.6}.sidebar .fx-credit{color:rgba(255,255,255,.75);padding:10px 0 2px;border-top:1px solid rgba(255,255,255,.08)}.login-card .fx-credit{padding:6px 0 0}.fx-badge{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:3400;font-size:11px;padding:3px 12px;border-radius:99px;background:color-mix(in srgb,var(--primary-dark) 82%,transparent);color:#fff;backdrop-filter:blur(8px);pointer-events:none;opacity:.85}.fx-badge b{color:var(--gold,#C9A227)}body:has(#app[style*="none"]) .fx-badge{display:none}@media(max-width:700px){.fx-badge{display:none}}</style>');
+document.body.insertAdjacentHTML('beforeend', `<div class="fx-badge">⚡ ${CR}</div>`);
+$('.login-foot')?.insertAdjacentHTML('afterend', crHTML); $('.sidebar-footer')?.insertAdjacentHTML('beforebegin', crHTML);
+console.log('%c⚡ Mahr Textiles PSR ERP — Developed by Wajid', 'font:700 14px Inter;color:#C9A227;background:#0F2E24;padding:8px 14px;border-radius:8px');
+const lv = Perm.level; Perm.level = function (p, u) { return p === 'mission-control' ? ((u || State.currentUser) ? 'v' : '') : lv.call(Perm, p, u); };
+const dn = $('.nav-item[data-page="dashboard"]'); if (dn) { const b = document.createElement('button'); b.className = 'nav-item'; b.dataset.page = 'mission-control'; b.innerHTML = '<i class="bi bi-activity"></i><span>Mission Control</span>'; dn.after(b); b.onclick = () => UI.navigate('mission-control'); }
+document.body.insertAdjacentHTML('beforeend', '<div class="fx-fab"><button title="Ask / Search (Ctrl+K)" onclick="FX.palette()">⌘</button><button title="Appearance Lab" onclick="FX.lab()">🎨</button></div>');
+document.addEventListener('keydown', e => { const t = e.target.tagName; if ((e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(t))) { e.preventDefault(); palette(); } else if (e.key === 'Escape') ['fxP', 'fxX', 'fxL'].forEach(i => document.getElementById(i)?.remove()); });
+window.FX = { palette, lab, set, scan, stopScan, xray, wall, speak, exportRisk, brief: () => { const t = briefText(); UI.showToast(t, 'info', 9000); speak(t); }, boost: v => { boost = +v; const f = $('#mcFlow'); if (f) { f.innerHTML = flowHTML(model()); $('#fxBoost').textContent = '+' + boost + '%'; } } };
+apply(); setInterval(() => { if (S.theme === 'auto') apply(); }, 6e5); setInterval(watch, 15000); setTimeout(watch, 4000);
+})();
+
+</script>
 </body>
 </html>
