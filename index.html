@@ -2192,7 +2192,8 @@
                 'Division', 'Order Type', 'Customer', 'Work Order', 'Cust Job Id', 
                 'Pattern Code', 'Style', 'Sub Categoryname', 'Color', 'Fabric', 
                 'Trim Fabric', 'Main Weight', 'Trim Weight', 'Pcs', 'No Of Embroidery', 
-                'No Of Stickers', 'Knitted Parts', 'X Factory Date'
+                'No Of Stickers', 'Knitted Parts', 'X Factory Date',
+                'Shipping Mode', 'Business Type'
             ],
             STATUS_OPTIONS: [
                 { value: 'pending', label: 'Pending', class: 'status-pending' },
@@ -2429,7 +2430,7 @@
 
             // Form Field
             formField: (field) => {
-                const { name, label, type = 'text', required = false, options = [], value = '', placeholder = '', disabled = false, cols = 12 } = field;
+                const { name, label, type = 'text', required = false, options = [], value = '', placeholder = '', disabled = false, cols = 12, list = '' } = field;
                 const req = required ? 'required' : '';
                 const dis = disabled ? 'disabled' : '';
                 
@@ -2443,7 +2444,7 @@
                 } else if (type === 'number') {
                     input = `<input type="number" class="form-control" name="${name}" value="${value}" ${req} ${dis} placeholder="${placeholder}" step="any">`;
                 } else {
-                    input = `<input type="${type}" class="form-control" name="${name}" value="${Utils.escapeHtml(value)}" ${req} ${dis} placeholder="${placeholder}">`;
+                    input = `<input type="${type}" class="form-control" name="${name}" value="${Utils.escapeHtml(value)}" ${req} ${dis} placeholder="${placeholder}" ${list ? `list="${list}" autocomplete="off"` : ''}>`;
                 }
 
                 return `
@@ -2955,6 +2956,14 @@
                                     <select class="form-select" id="filterDivision" onchange="OrderDetails.applyFilters()"><option value="">All Divisions</option></select>
                                 </div>
                                 <div class="col-md-2">
+                                    <label class="form-label">Shipping Mode</label>
+                                    <select class="form-select" id="filterShipping" onchange="OrderDetails.applyFilters()"><option value="">All Shipping Modes</option></select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Business Type</label>
+                                    <select class="form-select" id="filterBusiness" onchange="OrderDetails.applyFilters()"><option value="">All Business Types</option></select>
+                                </div>
+                                <div class="col-md-2">
                                     <label class="form-label">Date From</label>
                                     <input type="date" class="form-control" id="filterDateFrom" onchange="OrderDetails.applyFilters()">
                                 </div>
@@ -2994,6 +3003,8 @@
                                 <div class="col-md-3"><input type="text" class="form-control" id="psrSearch" placeholder="Search Work Order..." oninput="PSRReport.handleSearch(this.value)"></div>
                                 <div class="col-md-2"><select class="form-select" id="psrFilterCustomer" onchange="PSRReport.applyFilters()"><option value="">All Customers</option></select></div>
                                 <div class="col-md-2"><select class="form-select" id="psrFilterStyle" onchange="PSRReport.applyFilters()"><option value="">All Styles</option></select></div>
+                                <div class="col-md-2"><select class="form-select" id="psrFilterShipping" onchange="PSRReport.applyFilters()"><option value="">All Shipping Modes</option></select></div>
+                                <div class="col-md-2"><select class="form-select" id="psrFilterBusiness" onchange="PSRReport.applyFilters()"><option value="">All Business Types</option></select></div>
                                 <div class="col-md-2"><input type="date" class="form-control" id="psrFilterDateFrom" onchange="PSRReport.applyFilters()"></div>
                                 <div class="col-md-2"><input type="date" class="form-control" id="psrFilterDateTo" onchange="PSRReport.applyFilters()"></div>
                                 <div class="col-md-1"><button class="btn btn-secondary w-100" onclick="PSRReport.clearFilters()"><i class="bi bi-x-circle"></i></button></div>
@@ -3017,7 +3028,7 @@
                             <div class="d-flex gap-2 flex-wrap">
                                 <button class="btn btn-secondary dc-btn" style="display:none" onclick="DataCheck.open()" title="Wrong, skipped or missing data entries"><i class="bi bi-shield-exclamation"></i> Data Check <span class="dc-count"></span></button>
                                 <button class="btn btn-primary" onclick="RunningOrders.openSummary()" title="Process-wise WIP and in-hand business"><i class="bi bi-bar-chart-line"></i> Summary</button>
-                                <button class="btn btn-primary" onclick="RunningOrders.openBulk()" title="Change X Factory Date of many orders at once"><i class="bi bi-calendar-check"></i> Change Dates</button>
+                                <button class="btn btn-primary" onclick="RunningOrders.openBulk()" title="Change X Factory Date, Shipping Mode and Business Type of many orders at once"><i class="bi bi-calendar-check"></i> Bulk Update</button>
                                 <button class="btn btn-primary" onclick="RunningOrders.exportExcel()"><i class="bi bi-download"></i> Export Excel</button>
                                 <button class="btn btn-secondary" onclick="RunningOrders.printReport()"><i class="bi bi-printer"></i> Print</button>
                             </div>
@@ -3030,6 +3041,8 @@
                                 <input type="search" class="form-control ro-wide" id="roSearch" aria-label="Search" placeholder="Search, or paste several Work Orders" onpaste="RunningOrders.pasteSearch(event)" oninput="RunningOrders.handleSearch(this.value)">
                                 <select class="form-select" id="roFilterCustomer" aria-label="Customer" onchange="RunningOrders.applyFilters()"></select>
                                 <select class="form-select" id="roFilterStyle" aria-label="Style" onchange="RunningOrders.applyFilters()"></select>
+                                <select class="form-select" id="roFilterShipping" aria-label="Shipping Mode" onchange="RunningOrders.applyFilters()"></select>
+                                <select class="form-select" id="roFilterBusiness" aria-label="Business Type" onchange="RunningOrders.applyFilters()"></select>
                                 <select class="form-select" id="roStage" aria-label="Pending department" onchange="RunningOrders.applyFilters()"></select>
                                 <label>X Factory from<input type="date" class="form-control" id="roFilterDateFrom" onchange="RunningOrders.applyFilters()"></label>
                                 <label>X Factory to<input type="date" class="form-control" id="roFilterDateTo" onchange="RunningOrders.applyFilters()"></label>
@@ -3089,6 +3102,8 @@
                     customers.map(c => `<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('');
                 document.getElementById('filterDivision').innerHTML = '<option value="">All Divisions</option>' + 
                     divisions.map(d => `<option value="${Utils.escapeHtml(d)}">${Utils.escapeHtml(d)}</option>`).join('');
+                Opt.fill('filterShipping', 'Shipping Mode', 'All Shipping Modes');
+                Opt.fill('filterBusiness', 'Business Type', 'All Business Types');
             },
 
             setupUploadZone: () => {
@@ -3202,6 +3217,7 @@
                         newOrder[field] = row[mapping[field]] || '';
                     });
                     newOrder['Work Order'] = String(workOrder).trim();
+                    Opt.FIELDS.forEach(f => { newOrder[f] = Opt.canon(f, newOrder[f]); });
                     APP_DATA.orders.push(SheetSync.fix(newOrder));
                     imported++;
                 });
@@ -3221,6 +3237,8 @@
                 const customer = document.getElementById('filterCustomer').value;
                 const status = document.getElementById('filterStatus').value;
                 const division = document.getElementById('filterDivision').value;
+                const shipping = document.getElementById('filterShipping').value;
+                const business = document.getElementById('filterBusiness').value;
                 const dateFrom = document.getElementById('filterDateFrom').value;
                 
                 let data = APP_DATA.orders.filter(o => !o._ph);
@@ -3236,6 +3254,8 @@
                 if (customer) data = data.filter(o => o.Customer === customer);
                 if (status) data = data.filter(o => o['Posted Status'] === status);
                 if (division) data = data.filter(o => o.Division === division);
+                if (shipping) data = data.filter(o => o['Shipping Mode'] === shipping);
+                if (business) data = data.filter(o => o['Business Type'] === business);
                 if (dateFrom) data = data.filter(o => o['Orderrcvdate'] >= dateFrom);
                 
                 // Apply sorting
@@ -3253,6 +3273,8 @@
                 document.getElementById('filterCustomer').value = '';
                 document.getElementById('filterStatus').value = '';
                 document.getElementById('filterDivision').value = '';
+                document.getElementById('filterShipping').value = '';
+                document.getElementById('filterBusiness').value = '';
                 document.getElementById('filterDateFrom').value = '';
                 OrderDetails.searchQuery = '';
                 OrderDetails.applyFilters();
@@ -3266,6 +3288,8 @@
                     { field: 'Color', label: 'Color' },
                     { field: 'Pcs', label: 'Pcs', render: v => Utils.formatNumber(v) },
                     { field: 'X Factory Date', label: 'X Factory Date', render: v => Utils.formatDate(v) },
+                    { field: 'Shipping Mode', label: 'Shipping Mode', render: v => Utils.escapeHtml(String(v || '-')) },
+                    { field: 'Business Type', label: 'Business Type', render: v => Utils.escapeHtml(String(v || '-')) },
                     { field: 'Posted Status', label: 'Status', render: v => Utils.getStatusBadge(v === 'Posted' ? 'completed' : 'pending') },
                     { field: 'Running Status', label: 'Running', render: (v, row) => Utils.getStatusBadge(Utils.isRunning(row) ? 'running' : 'finished') },
                     { field: 'Orderrcvdate', label: 'Order Date', render: v => Utils.formatDate(v) }
@@ -3329,11 +3353,12 @@
                         name: field, label: field, type, value: order[field] || '',
                         required: ['Work Order', 'Customer', 'Style'].includes(field),
                         disabled: !isNew && field === 'Work Order',
+                        list: Opt.DL[field] || '',
                         cols
                     });
                 });
 
-                const html = `<form id="orderForm" class="row g-2">${fieldsHtml}</form>`;
+                const html = `<form id="orderForm" class="row g-2">${fieldsHtml}</form>` + Opt.datalists();
                 const footer = `
                     <button class="btn btn-secondary" onclick="UI.closeModal('orderModal')">Cancel</button>
                     <button class="btn btn-primary" onclick="OrderDetails.saveOrder('${isNew ? 'new' : workOrder}')">${isNew ? 'Create' : 'Update'}</button>
@@ -3586,7 +3611,7 @@
                             <h3 class="card-title"><i class="bi ${dept.icon}"></i> ${dept.name}</h3>
                             <div class="d-flex gap-2 flex-wrap align-items-center">
                                 ${edit ? `<button class="btn btn-secondary" onclick="DepartmentModule.triggerImport('${deptId}')"><i class="bi bi-upload"></i> Import Excel</button>` : ''}
-                                ${Perm.level('running-order') === 'e' || Perm.level('order-details') === 'e' ? `<button class="btn btn-secondary" onclick="RunningOrders.openBulk('${deptId}')" title="Change X Factory Date of the orders shown in this table"><i class="bi bi-calendar-check"></i> Change Dates</button>` : ''}
+                                ${Perm.level('running-order') === 'e' || Perm.level('order-details') === 'e' ? `<button class="btn btn-secondary" onclick="RunningOrders.openBulk('${deptId}')" title="Change X Factory Date, Shipping Mode and Business Type of the orders shown in this table"><i class="bi bi-calendar-check"></i> Bulk Update</button>` : ''}
                                 <button class="btn btn-primary" onclick="ProcessPivot.open('${deptId}')"><i class="bi bi-table"></i> Summary &amp; Pivot</button>
                                 <button class="btn btn-secondary" onclick="DepartmentModule.exportExcel('${deptId}')"><i class="bi bi-download"></i> Export Excel</button>
                                 <input type="file" id="deptExcelInput_${deptId}" accept=".xlsx,.xls" style="display:none;" onchange="DepartmentModule.handleFileUpload('${deptId}', this.files[0]); this.value='';">
@@ -3603,6 +3628,8 @@
                             <div class="row g-3 mb-3">
                                 <div class="col-md-4"><input type="text" class="form-control" id="deptSearch" autocomplete="off" placeholder="${edit ? 'Type, scan or paste several Work Orders, then press Enter' : 'Search, or paste several Work Orders...'}" oninput="DepartmentModule.handleSearch('${deptId}', this.value)" onpaste="DepartmentModule.pasteSearch('${deptId}', event)" onkeydown="if(event.key==='Enter')DepartmentModule.enterKey('${deptId}')"></div>
                                 <div class="col-md-3"><select class="form-select" id="deptFilterCustomer" onchange="DepartmentModule.applyFilters('${deptId}')"><option value="">All Customers</option></select></div>
+                                <div class="col-md-3"><select class="form-select" id="deptFilterShipping" onchange="DepartmentModule.applyFilters('${deptId}')"><option value="">All Shipping Modes</option></select></div>
+                                <div class="col-md-3"><select class="form-select" id="deptFilterBusiness" onchange="DepartmentModule.applyFilters('${deptId}')"><option value="">All Business Types</option></select></div>
                                 <div class="col-md-2"><input type="date" class="form-control" id="deptFilterDateFrom" title="Entry date from" onchange="DepartmentModule.applyFilters('${deptId}')"></div>
                                 <div class="col-md-2"><input type="date" class="form-control" id="deptFilterDateTo" title="Entry date to" onchange="DepartmentModule.applyFilters('${deptId}')"></div>
                                 <div class="col-md-1"><button class="btn btn-secondary w-100" onclick="DepartmentModule.clearFilters('${deptId}')"><i class="bi bi-x-circle"></i></button></div>
@@ -3627,6 +3654,12 @@
                 const customers = [...new Set(DepartmentModule.rows(deptId).map(r => r.order.Customer).filter(Boolean))].sort();
                 const sel = document.getElementById('deptFilterCustomer');
                 if (sel) sel.innerHTML = '<option value="">All Customers</option>' + customers.map(c => `<option value="${DepartmentModule.esc(c)}">${DepartmentModule.esc(c)}</option>`).join('');
+                [['deptFilterShipping', 'Shipping Mode', 'All Shipping Modes'], ['deptFilterBusiness', 'Business Type', 'All Business Types']].forEach(([id, f, label]) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    const vals = [...new Set(DepartmentModule.rows(deptId).map(r => String(r.order[f] ?? '').trim()).filter(Boolean))].sort();
+                    el.innerHTML = `<option value="">${label}</option>` + vals.map(v => `<option value="${DepartmentModule.esc(v)}">${DepartmentModule.esc(v)}</option>`).join('');
+                });
             },
 
             handleSearch: (deptId, query) => {
@@ -3656,12 +3689,14 @@
 
             applyFilters: (deptId, keepPage) => {
                 const M = DepartmentModule, g = id => document.getElementById(id)?.value || '';
-                const customer = g('deptFilterCustomer'), from = g('deptFilterDateFrom'), to = g('deptFilterDateTo');
+                const customer = g('deptFilterCustomer'), from = g('deptFilterDateFrom'), to = g('deptFilterDateTo'), shipping = g('deptFilterShipping'), business = g('deptFilterBusiness');
                 const q = M.searchQuery.trim(), st = M.currentStatusFilter;
                 const multi = M.terms(), wanted = multi.length > 1 ? new Set(multi.map(t => t.toLowerCase())) : null;
                 M.filteredData = M.rows(deptId).filter(r => {
                     const o = r.order, d = String(r.entry?.['Entry Date'] || '');
                     if (customer && o.Customer !== customer) return false;
+                    if (shipping && o['Shipping Mode'] !== shipping) return false;
+                    if (business && o['Business Type'] !== business) return false;
                     if (st !== 'all' && r.status !== st) return false;
                     if ((from || to) && (!d || (from && d < from) || (to && d > to))) return false;
                     if (wanted) return wanted.has(r.wo.toLowerCase());
@@ -3675,7 +3710,7 @@
             clearFilters: (deptId) => {
                 DepartmentModule.searchQuery = '';
                 DepartmentModule.currentStatusFilter = 'all';
-                ['deptSearch', 'deptFilterCustomer', 'deptFilterDateFrom', 'deptFilterDateTo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+                ['deptSearch', 'deptFilterCustomer', 'deptFilterShipping', 'deptFilterBusiness', 'deptFilterDateFrom', 'deptFilterDateTo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
                 document.querySelectorAll('#deptTabs .tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.status === 'all'));
                 DepartmentModule.applyFilters(deptId);
             },
@@ -3711,7 +3746,7 @@
                         : (locked ? '<span class="text-muted" title="Order marked Finished - only admin can change entries"><i class="bi bi-lock-fill"></i> Finished</span>' : '-');
                     return `<tr>
                         ${edit ? `<td><input type="checkbox" data-wo="${wo}" ${M.selected.has(r.wo) ? 'checked' : ''} ${locked ? 'disabled' : ''} onchange="DepartmentModule.toggle(this.dataset.wo, this.checked)"></td>` : ''}
-                        <td><strong>${wo}</strong></td><td>${M.esc(o.Customer || '-')}</td><td>${M.esc(o.Style || '-')}</td><td>${M.esc(o.Color || '-')}</td>
+                        <td><strong>${wo}</strong></td><td>${M.esc(o.Customer || '-')}</td><td>${M.esc(o.Style || '-')}</td><td>${M.esc(o.Color || '-')}</td><td>${M.esc(o['Shipping Mode'] || '-')}</td><td>${M.esc(o['Business Type'] || '-')}</td>
                         <td style="white-space:nowrap${xfLate(r) ? ';color:#c62828;font-weight:600' : ''}" title="${xfLate(r) ? 'Past ex-factory date' : 'Ex-factory (shipment) date from Running Order'}">${fmt(o['X Factory Date'])}</td>
                         <td class="dq-pcs" title="Order qty is locked"><i class="bi bi-lock-fill"></i>${r.total ? num(r.total) : '-'}</td>
                         <td>${r.total > 0 && r.done > r.total ? `<strong style="color:#c62828" title="More than order qty (${num(r.total)}) by ${num(r.done - r.total)} pcs">${num(r.done)} <i class="bi bi-exclamation-triangle-fill"></i></strong>` : num(r.done)}</td><td>${num(r.balance)}</td>
@@ -3730,7 +3765,7 @@
                         <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'onhold')">On Hold (selected)</button>
                         <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'na')">Not Required (selected)</button>
                         <span class="text-muted">Search leaves matching orders listed below so several can be ticked and updated together. Order qty is locked. Enter only today's pcs in "+ pcs"; they are added to the total.</span></div>` : '');
-                const head = `<tr>${edit ? '<th><input type="checkbox" title="Select all ' + rows.length + ' orders in this list (all pages)" ' + (rows.length && rows.every(r => M.locked(r) || M.selected.has(r.wo)) ? 'checked ' : '') + 'onchange="DepartmentModule.toggleAll(\'' + deptId + '\', this.checked)"></th>' : ''}<th>Work Order</th><th>Customer</th><th>Style</th><th>Color</th><th>X Factory</th><th>Order Qty</th><th>Done</th><th>Balance</th>${edit ? '<th>Add pcs (aaj ki)</th>' : ''}<th>Status</th><th>Last entry</th><th></th></tr>`;
+                const head = `<tr>${edit ? '<th><input type="checkbox" title="Select all ' + rows.length + ' orders in this list (all pages)" ' + (rows.length && rows.every(r => M.locked(r) || M.selected.has(r.wo)) ? 'checked ' : '') + 'onchange="DepartmentModule.toggleAll(\'' + deptId + '\', this.checked)"></th>' : ''}<th>Work Order</th><th>Customer</th><th>Style</th><th>Color</th><th>Shipping</th><th>Business</th><th>X Factory</th><th>Order Qty</th><th>Done</th><th>Balance</th>${edit ? '<th>Add pcs (aaj ki)</th>' : ''}<th>Status</th><th>Last entry</th><th></th></tr>`;
                 document.getElementById('deptTableContainer').innerHTML = tools + (rows.length
                     ? `<div class="table-wrapper"><table class="table"><thead>${head}</thead><tbody>${body}</tbody></table></div>`
                     : `<div class="empty-state"><div class="empty-state-title">No orders found</div><div class="empty-state-text">${dept.filter ? 'Only orders with ' + dept.filter.field + ' greater than 0 appear here.' : 'Change the filter or search.'}</div></div>`);
@@ -4124,6 +4159,8 @@
                     'Customer': r.order.Customer || '',
                     'Style': r.order.Style || '',
                     'Color': r.order.Color || '',
+                    'Shipping Mode': r.order['Shipping Mode'] || '',
+                    'Business Type': r.order['Business Type'] || '',
                     'X Factory Date': String(r.order['X Factory Date'] || '').slice(0, 10),
                     'Order Qty': r.total,
                     'Done Pcs': r.done,
@@ -4157,6 +4194,8 @@
                 
                 document.getElementById('psrFilterCustomer').innerHTML = '<option value="">All Customers</option>' + customers.map(c => `<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('');
                 document.getElementById('psrFilterStyle').innerHTML = '<option value="">All Styles</option>' + styles.map(s => `<option value="${Utils.escapeHtml(s)}">${Utils.escapeHtml(s)}</option>`).join('');
+                Opt.fill('psrFilterShipping', 'Shipping Mode', 'All Shipping Modes');
+                Opt.fill('psrFilterBusiness', 'Business Type', 'All Business Types');
             },
 
             handleSearch: (query) => {
@@ -4168,6 +4207,8 @@
             applyFilters: () => {
                 const customer = document.getElementById('psrFilterCustomer').value;
                 const style = document.getElementById('psrFilterStyle').value;
+                const shipping = document.getElementById('psrFilterShipping').value;
+                const business = document.getElementById('psrFilterBusiness').value;
                 const dateFrom = document.getElementById('psrFilterDateFrom').value;
                 const dateTo = document.getElementById('psrFilterDateTo').value;
                 const search = PSRReport.searchQuery || '';
@@ -4183,6 +4224,8 @@
                 }
                 if (customer) data = data.filter(o => o.Customer === customer);
                 if (style) data = data.filter(o => o.Style === style);
+                if (shipping) data = data.filter(o => o['Shipping Mode'] === shipping);
+                if (business) data = data.filter(o => o['Business Type'] === business);
                 if (dateFrom) data = data.filter(o => o['X Factory Date'] >= dateFrom);
                 if (dateTo) data = data.filter(o => o['X Factory Date'] <= dateTo);
                 
@@ -4266,6 +4309,8 @@
                     'Color': order.Color,
                     'Pcs': order.Pcs,
                     'X Factory Date': order['X Factory Date'],
+                    'Shipping Mode': order['Shipping Mode'] || '',
+                    'Business Type': order['Business Type'] || '',
                     'Running Status': Utils.isRunning(order) ? 'Running' : 'Finished',
                     ...Object.fromEntries(CONFIG.DEPARTMENTS.map(d => [d.name, Utils.getStatusBadge(timeline[d.id])])),
                     'Current Stage': currentStage,
@@ -4283,6 +4328,8 @@
                 document.getElementById('psrSearch').value = '';
                 document.getElementById('psrFilterCustomer').value = '';
                 document.getElementById('psrFilterStyle').value = '';
+                document.getElementById('psrFilterShipping').value = '';
+                document.getElementById('psrFilterBusiness').value = '';
                 document.getElementById('psrFilterDateFrom').value = '';
                 document.getElementById('psrFilterDateTo').value = '';
                 PSRReport.applyFilters();
@@ -4303,6 +4350,8 @@
                     { field: 'Color', label: 'Color' },
                     { field: 'Pcs', label: 'Pcs', render: v => Utils.formatNumber(v) },
                     { field: 'X Factory Date', label: 'X Factory Date', render: v => Utils.formatDate(v) },
+                    { field: 'Shipping Mode', label: 'Shipping Mode', render: v => Utils.escapeHtml(String(v || '-')) },
+                    { field: 'Business Type', label: 'Business Type', render: v => Utils.escapeHtml(String(v || '-')) },
                     { field: 'Running Status', label: 'Running', render: v => Utils.getStatusBadge(v === 'Finished' ? 'finished' : 'running') },
                     ...deptColumns,
                     { field: 'Current Stage', label: 'Current Stage' },
@@ -4575,7 +4624,7 @@
                     return `<span class="ro-chip ro-s-${status.toLowerCase().replace(/[^a-z]/g, '')}" title="${esc(d.name)}: ${esc(pcs)} pcs (${esc(status)})">${esc(code(d.name))} ${esc(pcs)}</span>`;
                 }).join('')}</div>`;
                 return [
-                    { field: 'Work Order', label: 'Work Order', render: (v, r) => two(DataCheck.flag(v) + esc(v), esc(r.Customer)) },
+                    { field: 'Work Order', label: 'Work Order', render: (v, r) => two(DataCheck.flag(v) + esc(v), [r.Customer, r['Shipping Mode'], r['Business Type']].filter(Boolean).map(esc).join(' · ')) },
                     { field: 'Style', label: 'Style / Color', render: (v, r) => two(esc(v), esc(r.Color)) },
                     { field: 'Pcs', label: 'Pcs / X Factory', render: (v, r) => two(esc(v), Utils.formatDate(r['X Factory Date'])) },
                     { field: 'Current Stage', label: 'Departments', render: (v, r) => chips(r) },
@@ -4637,13 +4686,13 @@
                 RunningOrders.applyFilters();
             },
 
-            editFields: [['Customer', 'text'], ['Style', 'text'], ['Color', 'text'], ['Pcs', 'number'], ['X Factory Date', 'date']],
+            editFields: [['Customer', 'text'], ['Style', 'text'], ['Color', 'text'], ['Pcs', 'number'], ['X Factory Date', 'date'], ['Shipping Mode', 'text'], ['Business Type', 'text']],
 
             openEdit: (workOrder) => {
                 if (Perm.level('running-order') !== 'e') return UI.showToast('You do not have edit permission', 'danger');
                 const o = APP_DATA.orders.find(x => String(x['Work Order']) === workOrder);
                 if (!o) return;
-                const body = `<div class="row g-3">${RunningOrders.editFields.map(([f, type], i) => `<div class="col-md-6"><label class="form-label">${f}</label><input class="form-control" id="roEdit${i}" type="${type}" ${type === 'number' ? 'min="0" step="1"' : ''} value="${Utils.escapeHtml(String(o[f] ?? ''))}"></div>`).join('')}</div>`;
+                const body = `<div class="row g-3">${RunningOrders.editFields.map(([f, type], i) => `<div class="col-md-6"><label class="form-label">${f}</label><input class="form-control" id="roEdit${i}" type="${type}" ${Opt.DL[f] ? `list="${Opt.DL[f]}" autocomplete="off"` : ''} ${type === 'number' ? 'min="0" step="1"' : ''} value="${Utils.escapeHtml(String(o[f] ?? ''))}"></div>`).join('')}</div>` + Opt.datalists();
                 document.getElementById('modalsContainer').innerHTML = Components.modal('roEditModal', `Edit ${workOrder}`, body,
                     `<button class="btn btn-secondary" onclick="UI.closeModal('roEditModal')">Cancel</button>
                      <button class="btn btn-primary" data-wo="${Utils.escapeHtml(workOrder)}" onclick="RunningOrders.saveEdit(this.dataset.wo)">Save</button>`);
@@ -4656,7 +4705,7 @@
                 const changed = { 'Work Order': workOrder };
                 for (const [i, [f, type]] of RunningOrders.editFields.entries()) {
                     const input = document.getElementById('roEdit' + i).value.trim();
-                    const value = type === 'number' ? Number(input) : input;
+                    const value = type === 'number' ? Number(input) : (Opt.DL[f] ? Opt.canon(f, input) : input);
                     if (type === 'number' && (!Number.isInteger(value) || value < 0)) return UI.showToast('Pcs must be a whole number', 'warning');
                     if (String(value) !== String(o[f] ?? '')) changed[f] = value;
                 }
@@ -4709,29 +4758,44 @@
             },
 
             openBulk: (deptId) => {
-                if (Perm.level('running-order') !== 'e' && Perm.level('order-details') !== 'e') return UI.showToast('You do not have permission to change X Factory dates (needs edit access on Running Order)', 'danger');
+                if (Perm.level('running-order') !== 'e' && Perm.level('order-details') !== 'e') return UI.showToast('You do not have permission to bulk update orders (needs edit access on Running Order)', 'danger');
                 if (!deptId && RunningOrders.showMissing) return UI.showToast('Close the "Not Found" view first', 'warning');
                 RunningOrders.bulkDept = deptId || null;   // opened from a department page: its table is the source
                 const n = RunningOrders.bulkTargets().length;
                 const body = `
-                    <div class="d-flex gap-2 mb-3">
+                    <div class="d-flex gap-2 mb-3 flex-wrap">
                         <button type="button" class="btn btn-primary" id="bkTabList" onclick="RunningOrders.setBulkMode('list')">Orders shown in table (<span id="bkCount">${n}</span>)</button>
-                        <button type="button" class="btn btn-secondary" id="bkTabFile" onclick="RunningOrders.setBulkMode('file')">Excel / paste (Work Order + Date)</button>
+                        <button type="button" class="btn btn-secondary" id="bkTabFile" onclick="RunningOrders.setBulkMode('file')">Excel / paste (Work Order + Date + Shipping Mode + Business Type)</button>
                     </div>
                     <div id="bkList">
-                        <p class="mb-2">Close this box, then in the table either <strong>paste any number of Work Orders in Search</strong> or select <strong>Customer + X Factory from/to</strong>. Every order shown in the table gets the same new date.</p>
+                        <p class="mb-2">Close this box, then in the table either <strong>paste any number of Work Orders in Search</strong> or use the filters (<strong>Customer, Shipping Mode, Business Type, X Factory from/to</strong>). Every order shown in the table gets the new values you fill in below. <strong>Leave a box empty = no change.</strong></p>
                         <p class="text-muted" id="bkNames"></p>
-                        <label class="form-label">New X Factory Date</label>
-                        <input type="date" class="form-control" id="bkDate" style="max-width:220px">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">New X Factory Date</label>
+                                <input type="date" class="form-control" id="bkDate">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Shipping Mode</label>
+                                <input type="text" class="form-control" id="bkShip" list="${Opt.DL['Shipping Mode']}" autocomplete="off" placeholder="Pick or type (empty = no change)">
+                                ${Opt.chips('Shipping Mode', 'bkShip')}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Business Type</label>
+                                <input type="text" class="form-control" id="bkBiz" list="${Opt.DL['Business Type']}" autocomplete="off" placeholder="Pick or type (empty = no change)">
+                                ${Opt.chips('Business Type', 'bkBiz')}
+                            </div>
+                        </div>
+                        ${Opt.datalists()}
                     </div>
                     <div id="bkFile" style="display:none">
-                        <p class="mb-2">Upload Excel / CSV with <strong>2 columns</strong>: Work Order and Date (header row is optional). Or paste the 2 columns copied from Excel below.</p>
+                        <p class="mb-2">Upload Excel / CSV with up to <strong>4 columns</strong> in this order: <strong>Work Order, Date, Shipping Mode, Business Type</strong> (header row is optional). Date, Shipping Mode and Business Type can be left empty = no change for that order. Or paste the columns copied from Excel below.</p>
                         <input type="file" class="form-control mb-2" id="bkFileInput" accept=".xlsx,.xls,.csv" onchange="RunningOrders.bulkFile(this.files[0])">
-                        <textarea class="form-control mb-2" id="bkPaste" rows="4" placeholder="WO-1001&#9;25-Dec-2026&#10;WO-1002&#9;2026-12-30"></textarea>
+                        <textarea class="form-control mb-2" id="bkPaste" rows="4" placeholder="WO-1001&#9;25-Dec-2026&#9;Sea&#9;Retail&#10;WO-1002&#9;&#9;Air&#9;"></textarea>
                         <button type="button" class="btn btn-secondary mb-3" onclick="RunningOrders.bulkPaste()">Check pasted data</button>
                         <div id="bkPreview"></div>
                     </div>`;
-                document.getElementById('modalsContainer').innerHTML = Components.modal('roBulkModal', 'Change X Factory Dates', body,
+                document.getElementById('modalsContainer').innerHTML = Components.modal('roBulkModal', 'Bulk Update: X Factory Date, Shipping Mode, Business Type', body,
                     `<button class="btn btn-secondary" onclick="UI.closeModal('roBulkModal')">Cancel</button>
                      <button class="btn btn-primary" onclick="RunningOrders.bulkApply()"><i class="bi bi-check2-circle"></i> Apply</button>`);
                 UI.openModal('roBulkModal');
@@ -4782,27 +4846,45 @@
                 const key = v => String(v ?? '').trim().toLowerCase();
                 const esc = v => Utils.escapeHtml(String(v ?? ''));
                 const map = new Map(APP_DATA.orders.filter(o => !o._ph && Utils.isRunning(o)).map(o => [key(o['Work Order']), o]));
+                // columns: fixed order Work Order, Date, Shipping Mode, Business Type - or found by the header names when a header row is present
+                let cm = { wo: 0, date: 1, ship: 2, biz: 3 }, hasHeader = false;
+                const h = (rows[0] || []).map(c => String(c ?? '').trim().toLowerCase());
+                const find = re => h.findIndex(c => re.test(c));
+                if (find(/^(work\s*order|wo|w\/o)$/) >= 0 || (find(/ship/) >= 0 || find(/business/) >= 0) && find(/work|^wo$/) >= 0) {
+                    hasHeader = true;
+                    cm = { wo: Math.max(find(/work|^wo$|w\/o/), 0), date: find(/date/), ship: find(/ship/), biz: find(/business/) };
+                }
+                const get = (r, i) => i >= 0 ? r[i] : '';
                 const last = new Map();
                 let dups = 0;
                 rows.forEach((r, i) => {
-                    const raw = String(r[0] ?? '').trim();
+                    const raw = String(get(r, cm.wo) ?? '').trim();
                     if (!raw) return;
-                    const date = RunningOrders.parseDate(r[1]);
-                    if (i === 0 && !date && !map.has(key(raw))) return;   // header row
+                    const rawDate = get(r, cm.date), dateGiven = String(rawDate ?? '').trim() !== '';
+                    const date = RunningOrders.parseDate(rawDate);
+                    const ship = Opt.canon('Shipping Mode', get(r, cm.ship)), biz = Opt.canon('Business Type', get(r, cm.biz));
+                    if (i === 0 && (hasHeader || (!date && !ship && !biz && !map.has(key(raw))))) return;   // header row
                     if (last.has(key(raw))) dups++;
-                    last.set(key(raw), { raw, date, rawDate: r[1], o: map.get(key(raw)) });
+                    last.set(key(raw), { raw, date, dateGiven, rawDate, ship, biz, o: map.get(key(raw)) });
                 });
-                const list = [...last.values()].map(x => ({
-                    ...x,
-                    status: !x.o ? 'Not found / not running' : !x.date ? 'Wrong date' : String(x.o['X Factory Date'] || '').slice(0, 10) === x.date ? 'Already same' : 'Change'
-                }));
-                RunningOrders.bulk.changes = list.filter(x => x.status === 'Change').map(x => ({ o: x.o, date: x.date }));
+                const list = [...last.values()].map(x => {
+                    const ch = {};
+                    if (x.o) {
+                        if (x.date && String(x.o['X Factory Date'] || '').slice(0, 10) !== x.date) ch['X Factory Date'] = x.date;
+                        if (x.ship && String(x.o['Shipping Mode'] || '') !== x.ship) ch['Shipping Mode'] = x.ship;
+                        if (x.biz && String(x.o['Business Type'] || '') !== x.biz) ch['Business Type'] = x.biz;
+                    }
+                    const status = !x.o ? 'Not found / not running' : (x.dateGiven && !x.date) ? 'Wrong date' : (!x.date && !x.ship && !x.biz) ? 'No new data' : Object.keys(ch).length ? 'Change' : 'Already same';
+                    return { ...x, ch, status };
+                });
+                RunningOrders.bulk.changes = list.filter(x => x.status === 'Change').map(x => ({ o: x.o, ch: x.ch }));
                 const cnt = s => list.filter(x => x.status === s).length;
-                const cls = { 'Change': 'text-success', 'Already same': 'text-muted', 'Wrong date': 'text-danger', 'Not found / not running': 'text-danger' };
+                const cls = { 'Change': 'text-success', 'Already same': 'text-muted', 'Wrong date': 'text-danger', 'No new data': 'text-danger', 'Not found / not running': 'text-danger' };
+                const cell = (old, nw) => nw ? (String(old || '') === nw ? esc(nw) : `<span class="text-muted">${esc(old || '-')}</span> &rarr; <strong>${esc(nw)}</strong>`) : `<span class="text-muted">${esc(old || '-')}</span>`;
                 document.getElementById('bkPreview').innerHTML = list.length ? `
-                    <div class="mb-2"><strong>${cnt('Change')}</strong> will change · ${cnt('Already same')} already same · <span class="text-danger">${cnt('Wrong date')} wrong date · ${cnt('Not found / not running')} not found</span>${dups ? ` · ${dups} repeated (last one used)` : ''}</div>
-                    <div style="max-height:280px;overflow:auto"><table class="table table-sm"><thead><tr><th>Work Order</th><th>Old date</th><th>New date</th><th>Result</th></tr></thead><tbody>
-                    ${list.slice(0, 300).map(x => `<tr><td>${esc(x.raw)}</td><td>${x.o ? Utils.formatDate(x.o['X Factory Date']) : '-'}</td><td>${x.date ? Utils.formatDate(x.date) : esc(x.rawDate) || '-'}</td><td class="${cls[x.status]}">${x.status}</td></tr>`).join('')}
+                    <div class="mb-2"><strong>${cnt('Change')}</strong> will change · ${cnt('Already same')} already same · <span class="text-danger">${cnt('Wrong date')} wrong date · ${cnt('No new data')} no new data · ${cnt('Not found / not running')} not found</span>${dups ? ` · ${dups} repeated (last one used)` : ''}</div>
+                    <div style="max-height:280px;overflow:auto"><table class="table table-sm"><thead><tr><th>Work Order</th><th>X Factory Date</th><th>Shipping Mode</th><th>Business Type</th><th>Result</th></tr></thead><tbody>
+                    ${list.slice(0, 300).map(x => `<tr><td>${esc(x.raw)}</td><td>${x.o ? cell(x.o['X Factory Date'] ? Utils.formatDate(x.o['X Factory Date']) : '', x.date ? Utils.formatDate(x.date) : '') : '-'}${x.dateGiven && !x.date ? ' <span class="text-danger">' + esc(x.rawDate) + '</span>' : ''}</td><td>${x.o ? cell(x.o['Shipping Mode'], x.ship) : '-'}</td><td>${x.o ? cell(x.o['Business Type'], x.biz) : '-'}</td><td class="${cls[x.status]}">${x.status}</td></tr>`).join('')}
                     </tbody></table></div>${list.length > 300 ? `<small class="text-muted">Showing first 300 of ${list.length}</small>` : ''}`
                     : '<div class="text-danger">No Work Orders found in the data.</div>';
             },
@@ -4812,17 +4894,26 @@
                 let changes;
                 if (RunningOrders.bulk.mode === 'list') {
                     const date = document.getElementById('bkDate').value;
-                    if (!date) return UI.showToast('Select the new date first', 'warning');
-                    changes = RunningOrders.bulkTargets().filter(o => String(o['X Factory Date'] || '').slice(0, 10) !== date).map(o => ({ o, date }));
-                    if (!changes.length) return UI.showToast('Nothing to change - no orders shown, or all already have this date', 'warning');
+                    const ship = Opt.canon('Shipping Mode', document.getElementById('bkShip').value);
+                    const biz = Opt.canon('Business Type', document.getElementById('bkBiz').value);
+                    if (!date && !ship && !biz) return UI.showToast('Select a new date, Shipping Mode or Business Type first', 'warning');
+                    changes = RunningOrders.bulkTargets().map(o => {
+                        const ch = {};
+                        if (date && String(o['X Factory Date'] || '').slice(0, 10) !== date) ch['X Factory Date'] = date;
+                        if (ship && String(o['Shipping Mode'] || '') !== ship) ch['Shipping Mode'] = ship;
+                        if (biz && String(o['Business Type'] || '') !== biz) ch['Business Type'] = biz;
+                        return { o, ch };
+                    }).filter(x => Object.keys(x.ch).length);
+                    if (!changes.length) return UI.showToast('Nothing to change - no orders shown, or all already have these values', 'warning');
                 } else changes = RunningOrders.bulk.changes;
                 if (!changes.length) return UI.showToast('Nothing to change - upload or paste the data first', 'warning');
-                if (!confirm(`Change X Factory Date of ${changes.length} orders?`)) return;
-                changes.forEach(({ o, date }) => { o['X Factory Date'] = date; });
-                SheetSync.save('saveOrders', changes.map(({ o, date }) => ({ 'Work Order': o['Work Order'], 'X Factory Date': date })));
+                const fields = [...new Set(changes.flatMap(x => Object.keys(x.ch)))];
+                if (!confirm(`Update ${fields.join(', ')} of ${changes.length} orders?`)) return;
+                changes.forEach(({ o, ch }) => Object.assign(o, ch));
+                SheetSync.save('saveOrders', changes.map(({ o, ch }) => ({ 'Work Order': o['Work Order'], ...ch })));
                 UI.closeModal('roBulkModal');
-                UI.showToast(`${changes.length} orders: X Factory Date changed, saving`, 'success');
-                if (RunningOrders.bulkDept) DepartmentModule.refresh(RunningOrders.bulkDept);
+                UI.showToast(`${changes.length} orders: ${fields.join(', ')} updated, saving`, 'success');
+                if (RunningOrders.bulkDept) { DepartmentModule.populateFilters(RunningOrders.bulkDept); DepartmentModule.refresh(RunningOrders.bulkDept); }
                 else { RunningOrders.populateFilters(); RunningOrders.applyFilters(); }
             },
 
@@ -5072,6 +5163,8 @@
                 const styles = [...new Set(running.map(o => o.Style))].sort();
                 document.getElementById('roFilterCustomer').innerHTML = '<option value="">All Customers</option>' + customers.map(c => `<option value="${Utils.escapeHtml(c)}">${Utils.escapeHtml(c)}</option>`).join('');
                 document.getElementById('roFilterStyle').innerHTML = '<option value="">All Styles</option>' + styles.map(s => `<option value="${Utils.escapeHtml(s)}">${Utils.escapeHtml(s)}</option>`).join('');
+                Opt.fill('roFilterShipping', 'Shipping Mode', 'All Shipping Modes');
+                Opt.fill('roFilterBusiness', 'Business Type', 'All Business Types');
             },
 
             handleSearch: (query) => {
@@ -5083,6 +5176,8 @@
             applyFilters: () => {
                 const customer = document.getElementById('roFilterCustomer').value;
                 const style = document.getElementById('roFilterStyle').value;
+                const shipping = document.getElementById('roFilterShipping').value;
+                const business = document.getElementById('roFilterBusiness').value;
                 const dateFrom = document.getElementById('roFilterDateFrom').value;
                 const dateTo = document.getElementById('roFilterDateTo').value;
                 const search = RunningOrders.searchQuery || '';
@@ -5124,6 +5219,8 @@
                 }
                 if (customer) data = data.filter(o => o.Customer === customer);
                 if (style) data = data.filter(o => o.Style === style);
+                if (shipping) data = data.filter(o => o['Shipping Mode'] === shipping);
+                if (business) data = data.filter(o => o['Business Type'] === business);
                 if (dateFrom) data = data.filter(o => o['X Factory Date'] >= dateFrom);
                 if (dateTo) data = data.filter(o => o['X Factory Date'] <= dateTo);
 
@@ -5148,6 +5245,8 @@
                 document.getElementById('roSearch').value = '';
                 document.getElementById('roFilterCustomer').value = '';
                 document.getElementById('roFilterStyle').value = '';
+                document.getElementById('roFilterShipping').value = '';
+                document.getElementById('roFilterBusiness').value = '';
                 document.getElementById('roFilterDateFrom').value = '';
                 document.getElementById('roFilterDateTo').value = '';
                 RunningOrders.applyFilters();
@@ -5423,6 +5522,35 @@
                 Object.values(Charts.instances).forEach(chart => chart?.resize());
             });
         }
+
+        // ===== SHIPPING MODE / BUSINESS TYPE helpers (pick lists, filters, quick buttons) =====
+        const Opt = {
+            FIELDS: ['Shipping Mode', 'Business Type'],
+            DEFAULTS: { 'Shipping Mode': ['Sea', 'Air', 'Courier', 'Road'], 'Business Type': [] },   // starting choices; every value already used in orders is added automatically
+            DL: { 'Shipping Mode': 'dlShippingMode', 'Business Type': 'dlBusinessType' },
+            list(field, dataOnly) {
+                const seen = new Map();
+                [...(dataOnly ? [] : (this.DEFAULTS[field] || [])), ...APP_DATA.orders.filter(o => !o._ph).map(o => String(o[field] ?? '').trim())]
+                    .forEach(v => { if (v && !seen.has(v.toLowerCase())) seen.set(v.toLowerCase(), v); });
+                return [...seen.values()].sort((a, b) => a.localeCompare(b));
+            },
+            canon(field, v) {   // same spelling as the value already saved (Sea / sea / SEA -> Sea)
+                v = String(v ?? '').trim();
+                if (!v) return '';
+                return this.list(field).find(x => x.toLowerCase() === v.toLowerCase()) || v;
+            },
+            fill(id, field, label) {   // fills a filter dropdown with values found in the data
+                const el = document.getElementById(id);
+                if (!el) return;
+                const keep = el.value;
+                el.innerHTML = `<option value="">${label}</option>` + this.list(field, true).map(v => `<option value="${Utils.escapeHtml(v)}">${Utils.escapeHtml(v)}</option>`).join('');
+                el.value = keep;
+            },
+            datalists() { return this.FIELDS.map(f => `<datalist id="${this.DL[f]}">${this.list(f).map(v => `<option value="${Utils.escapeHtml(v)}"></option>`).join('')}</datalist>`).join(''); },
+            chips(field, inputId) {   // one-tap buttons that fill an input
+                return `<div class="d-flex gap-1 flex-wrap mt-1">${this.list(field).map(v => `<button type="button" class="btn btn-sm btn-secondary" data-v="${Utils.escapeHtml(v)}" onclick="document.getElementById('${inputId}').value = this.dataset.v">${Utils.escapeHtml(v)}</button>`).join('')}<button type="button" class="btn btn-sm btn-ghost" title="No change" onclick="document.getElementById('${inputId}').value = ''"><i class="bi bi-x-circle"></i></button></div>`;
+            }
+        };
 
         // ===== GOOGLE SHEET SYNC =====
         const SheetSync = {
