@@ -7650,5 +7650,51 @@ if (DepartmentModule.currentDepartment) DepartmentModule.renderTable(DepartmentM
 } catch (err) { console.error('FX7 failed', err); } })();
 </script>
 
+<script>
+/* ===== FX8: Missing-entry box on every department page + sidebar counters ===== */
+(() => { try {
+const E = s => Utils.escapeHtml(String(s ?? '')), N = n => Utils.formatNumber(Math.round(n || 0));
+let cache = null, only = {}, listOpen = true;
+function gaps() {
+  if (cache && Date.now() - cache.t < 2500) return cache.r;
+  const D = CONFIG.DEPARTMENTS, ent = {}, r = {}; D.forEach(d => { ent[d.id] = new Map((APP_DATA.departmentData[d.id] || []).map(e => [String(e['Work Order']).trim(), e])); r[d.id] = []; });
+  APP_DATA.orders.forEach(o => {
+    if (!Utils.isRunning(o)) return; const total = Number(o.Pcs) || 0; if (total <= 0) return; const wo = String(o['Work Order']).trim();
+    const info = D.map(d => { const e = ent[d.id].get(wo), need = !d.filter || Number(o[d.filter.field]) > d.filter.value || !!e; return need && e?.Status !== 'na' ? DepartmentModule.doneOf(o, e) : null; });
+    let mx = 0, by = '';
+    for (let i = D.length - 1; i >= 0; i--) { const v = info[i]; if (v === null) continue; const m = Math.min(mx, total); if (v < m) r[D[i].id].push({ wo, cust: o.Customer || '', miss: m - v, by, m, v }); if (v > mx) { mx = v; by = D[i].name; } }
+  });
+  cache = { t: Date.now(), r }; return r;
+}
+function panel(id, g) {
+  document.getElementById('fx8Panel')?.remove(); const c = document.getElementById('deptTableContainer'); if (!c || !g.length) return;
+  const rows = [...g].sort((a, b) => b.miss - a.miss).slice(0, 80);
+  c.insertAdjacentHTML('beforebegin', `<div id="fx8Panel" class="fx8"><div class="fx8-h"><b>⚠ ${g.length} order${g.length > 1 ? 's' : ''} missing entries in this department</b><span>A later department has already entered pcs for these orders, but this department has not. Please enter them.</span><button onclick="FX8.only('${id}')">${only[id] ? 'Show all orders' : 'Show only these'}</button><button onclick="FX8.list()">${listOpen ? '▴ Hide list' : '▾ Show list'}</button></div>
+  <div class="fx8-l" style="display:${listOpen ? 'block' : 'none'}"><table class="table table-sm"><thead><tr><th>Work Order</th><th>Customer</th><th class="text-end">Entered here</th><th>Later department</th><th class="text-end">Missing</th></tr></thead><tbody>${rows.map(x => `<tr data-wo="${E(x.wo)}" onclick="FX8.find(this.dataset.wo)"><td><b>${E(x.wo)}</b></td><td>${E(x.cust)}</td><td class="text-end">${N(x.v)}</td><td>${E(x.by)} · ${N(x.m)} pcs</td><td class="text-end"><span class="clr clr-bad">${N(x.miss)}</span></td></tr>`).join('')}</tbody></table></div></div>`);
+}
+const _d = DepartmentModule.renderTable;
+DepartmentModule.renderTable = deptId => {
+  const M = DepartmentModule, g = gaps()[deptId] || [], set = new Set(g.map(x => x.wo)), orig = M.filteredData;
+  if (only[deptId] && g.length && orig) M.filteredData = orig.filter(r => set.has(r.wo));
+  try { _d(deptId); } finally { M.filteredData = orig; }
+  panel(deptId, g);
+};
+window.FX8 = {
+  only: id => { only[id] = !only[id]; State.pagination.page = 1; DepartmentModule.renderTable(id); },
+  list: () => { listOpen = !listOpen; DepartmentModule.renderTable(DepartmentModule.currentDepartment); },
+  find: wo => { const el = document.getElementById('deptSearch'); if (!el) return; el.value = wo; ['input', 'keyup'].forEach(t => el.dispatchEvent(new Event(t, { bubbles: true }))); el.focus(); }
+};
+function badges() {
+  const g = gaps(); CONFIG.DEPARTMENTS.forEach(d => {
+    const b = document.querySelector(`.nav-item[data-page="${d.id}"]`); if (!b) return; let s = b.querySelector('.gap-badge'), n = (g[d.id] || []).length;
+    if (!n) { s?.remove(); return; } if (!s) { s = document.createElement('span'); s.className = 'gap-badge'; b.appendChild(s); } s.textContent = n; s.title = n + ' orders missing entries here';
+  });
+}
+setInterval(() => { if (State.currentUser && APP_DATA.orders.length) badges(); }, 6000); setTimeout(badges, 3000);
+document.head.insertAdjacentHTML('beforeend', '<style>.fx8{margin:0 0 12px;border:2px solid #c62828;border-radius:14px;background:rgba(198,40,40,.06);overflow:hidden}.fx8-h{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px}.fx8-h b{color:#c62828}.fx8-h span{flex:1 1 260px;font-size:12.5px;opacity:.8}.fx8-h button{border:1px solid #c62828;background:none;color:#c62828;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700}.fx8-h button:hover{background:#c62828;color:#fff}.fx8-l{max-height:240px;overflow:auto;padding:0 10px 10px}.fx8-l tr{cursor:pointer}.fx8-l tr:hover{background:rgba(198,40,40,.1)}[data-theme=dark] .fx8-h b,[data-theme=dark] .fx8-h button{color:#ff8a80;border-color:#ff8a80}.gap-badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#c62828;color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;animation:fxP 2s infinite}</style>');
+if (DepartmentModule.currentDepartment && document.getElementById('deptTableContainer')) DepartmentModule.renderTable(DepartmentModule.currentDepartment);
+} catch (err) { console.error('FX8 failed', err); } })();
+</script>
+
 </body>
 </html>
