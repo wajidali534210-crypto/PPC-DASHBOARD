@@ -7371,10 +7371,10 @@ function facts() {
 }
 function insights(f) {
   const a = [];
-  if (f.od.length) { const w = [...f.od].sort((x, y) => x.left - y.left)[0]; a.push(`🔴 ${f.od.length} orders overdue (${N(sum(f.od))} pcs). Sab se purana: ${w.wo} (${w.cust}), ${-w.left} din late.`); } else a.push('🟢 Koi order overdue nahi.');
-  if (f.cr.length) a.push(`🟠 ${f.cr.length} orders 3 din ke andar due hain aur 50% se zyada baqi hain (${N(sum(f.cr))} pcs).`);
-  if (f.topCust[0]) a.push(`👤 Sab se zyada risk: ${f.topCust[0][0]} (${N(f.topCust[0][1])} pcs).`);
-  a.push(`📅 Agle 7 din mein ${N(sum(f.w7))} pcs ship honay hain (${f.w7.length} orders).`);
+  if (f.od.length) { const w = [...f.od].sort((x, y) => x.left - y.left)[0]; a.push(`🔴 ${f.od.length} orders overdue (${N(sum(f.od))} pcs). Oldest: ${w.wo} (${w.cust}), ${-w.left} days late.`); } else a.push('🟢 No overdue orders.');
+  if (f.cr.length) a.push(`🟠 ${f.cr.length} orders are due within 3 days with more than 50% still pending (${N(sum(f.cr))} pcs).`);
+  if (f.topCust[0]) a.push(`👤 Highest exposure: ${f.topCust[0][0]} (${N(f.topCust[0][1])} pcs).`);
+  a.push(`📅 ${N(sum(f.w7))} pcs (${f.w7.length} orders) are due to ship in the next 7 days.`);
   return a;
 }
 function report(f) {
@@ -7414,7 +7414,7 @@ function wire() {
   b.ondragover = e => { const c = e.target.closest('.fx2-col'); if (c) { e.preventDefault(); c.classList.add('hot'); } };
   b.ondragleave = e => e.target.closest?.('.fx2-col')?.classList.remove('hot');
   b.ondrop = e => { e.preventDefault(); const c = e.target.closest('.fx2-col'); if (c && dragWo) move(dragWo, c.dataset.k); dragWo = null; };
-  b.onclick = e => { const cd = e.target.closest('.fx2-card'), c = e.target.closest('.fx2-col'); if (cd) { tapWo = tapWo === cd.dataset.wo ? null : cd.dataset.wo; b.querySelectorAll('.fx2-card').forEach(x => x.classList.toggle('sel', x.dataset.wo === tapWo)); if (tapWo) UI.showToast('Ab kisi din ke column par tap karein', 'info', 2500); } else if (c && tapWo) { const w = tapWo; tapWo = null; move(w, c.dataset.k); } };
+  b.onclick = e => { const cd = e.target.closest('.fx2-card'), c = e.target.closest('.fx2-col'); if (cd) { tapWo = tapWo === cd.dataset.wo ? null : cd.dataset.wo; b.querySelectorAll('.fx2-card').forEach(x => x.classList.toggle('sel', x.dataset.wo === tapWo)); if (tapWo) UI.showToast('Now tap a day column', 'info', 2500); } else if (c && tapWo) { const w = tapWo; tapWo = null; move(w, c.dataset.k); } };
 }
 function move(wo, k) {
   if (Perm.level('order-details') !== 'e') return UI.showToast('You do not have edit permission', 'danger');
@@ -7480,12 +7480,12 @@ function calc() {
   plan = []; let day = 0;
   od.forEach(x => { while (day < 90) { const d = at(day), k = iso(d); if (d.getDay() === 0) { day++; continue; } const l = load[k] || 0; if (l === 0 || l + x.bal <= cap) { load[k] = l + x.bal; plan.push({ wo: x.wo, cust: x.cust, bal: x.bal, old: x.o['X Factory Date'], k }); return; } day++; } });
 }
-const prev = () => plan.length ? `<div class="table-wrapper" style="max-height:320px"><table class="table table-sm"><thead><tr><th>Work Order</th><th>Customer</th><th class="text-end">Balance</th><th>Old date</th><th>New date</th></tr></thead><tbody>${plan.map(p => `<tr><td><b>${E(p.wo)}</b></td><td>${E(p.cust)}</td><td class="text-end">${N(p.bal)}</td><td>${Utils.formatDate(p.old)}</td><td style="color:#1e7d32;font-weight:700">${Utils.formatDate(p.k)}</td></tr>`).join('')}</tbody></table></div><button class="btn btn-primary mt-2" onclick="FX3.apply()"><i class="bi bi-magic"></i> Apply ${plan.length} new dates</button>` : '<div class="text-muted">Koi overdue order nahi — sab kuch time par hai 🎉</div>';
+const prev = () => plan.length ? `<div class="table-wrapper" style="max-height:320px"><table class="table table-sm"><thead><tr><th>Work Order</th><th>Customer</th><th class="text-end">Balance</th><th>Old date</th><th>New date</th></tr></thead><tbody>${plan.map(p => `<tr><td><b>${E(p.wo)}</b></td><td>${E(p.cust)}</td><td class="text-end">${N(p.bal)}</td><td>${Utils.formatDate(p.old)}</td><td style="color:#1e7d32;font-weight:700">${Utils.formatDate(p.k)}</td></tr>`).join('')}</tbody></table></div><button class="btn btn-primary mt-2" onclick="FX3.apply()"><i class="bi bi-magic"></i> Apply ${plan.length} new dates</button>` : '<div class="text-muted">No overdue orders — everything is on schedule 🎉</div>';
 function holo() {
   const { wip } = data(), mx = Math.max(1, ...wip.map(d => d.w));
   return `<div class="fx3-stage"><div class="fx3-row">${wip.map((d, i) => `<div class="fx3-bar" style="--h:${20 + 190 * d.w / mx}px;--hue:${Math.round(150 - 150 * d.w / mx)}"><b>${N(d.w)}</b><i></i><span>${E(d.n)}</span></div>`).join('')}</div></div>`;
 }
-PAGES['future-lab'] = { title: 'Future Lab', subtitle: 'AI Auto-Balance · 3D Hologram Factory', render: () => { calc(); return `<div class="card mb-3"><div class="card-body"><h5>🧠 AI Auto-Balance <small class="text-muted">· overdue orders ko realistic naye dates</small></h5><label class="fx3-cap">Daily ship capacity (pcs) <input type="number" id="fx3Cap" class="form-control form-control-sm" value="${cap}" min="100" step="100" onchange="FX3.cap(this.value)"></label><div id="fx3Plan">${prev()}</div></div></div><div class="card"><div class="card-body"><h5>🌐 Hologram Factory <small class="text-muted">· bar ki unchai = department ka WIP</small></h5>${holo()}</div></div>`; } };
+PAGES['future-lab'] = { title: 'Future Lab', subtitle: 'AI Auto-Balance · 3D Hologram Factory', render: () => { calc(); return `<div class="card mb-3"><div class="card-body"><h5>🧠 AI Auto-Balance <small class="text-muted">· realistic new dates for overdue orders</small></h5><label class="fx3-cap">Daily ship capacity (pcs) <input type="number" id="fx3Cap" class="form-control form-control-sm" value="${cap}" min="100" step="100" onchange="FX3.cap(this.value)"></label><div id="fx3Plan">${prev()}</div></div></div><div class="card"><div class="card-body"><h5>🌐 Hologram Factory <small class="text-muted">· bar height = department WIP</small></h5>${holo()}</div></div>`; } };
 window.FX3 = {
   cap: v => { cap = Math.max(100, +v || 1500); calc(); $('#fx3Plan').innerHTML = prev(); },
   apply: () => {
@@ -7530,7 +7530,7 @@ function html() {
   return `<div class="card"><div class="card-body"><div class="fx4-bar"><select class="form-select form-select-sm" onchange="FX4.dep(this.value)">${CONFIG.DEPARTMENTS.map(d => `<option value="${d.id}" ${d.id === dep ? 'selected' : ''}>${E(d.name)}</option>`).join('')}</select>
   <label>Today's capacity (pcs) <input type="number" class="form-control form-control-sm" value="${cap}" min="0" step="100" onchange="FX4.cap(this.value)"></label><button class="btn btn-primary btn-sm" onclick="FX4.print()"><i class="bi bi-printer"></i> Print sheet</button></div>
   <div class="fx4-sum"><div><b>${r.length}</b>orders waiting</div><div><b>${N(bl)}</b>pcs balance</div><div><b>${N(tg)}</b>pcs target today</div><div><b>${tg ? Math.ceil(bl / Math.max(1, cap)) : 0}</b>days to clear</div></div>
-  <div class="table-wrapper" style="max-height:62vh"><table class="table table-sm" id="fx4T"><thead><tr><th>#</th><th>Work Order</th><th>Customer</th><th>Style</th><th class="text-end">Total</th><th class="text-end">Done</th><th class="text-end">Balance</th><th class="text-end">Days</th><th class="text-end">Today target</th><th>Done ✔</th></tr></thead><tbody>${r.map((x, i) => `<tr style="${x.tg ? '' : 'opacity:.45'}"><td>${i + 1}</td><td><b>${E(x.wo)}</b></td><td>${E(x.cust)}</td><td>${E(x.style)}</td><td class="text-end">${N(x.total)}</td><td class="text-end">${N(x.done)}</td><td class="text-end">${N(x.bal)}</td><td class="text-end" style="color:${x.left < 0 ? '#c62828' : 'inherit'};font-weight:${x.left < 3 ? 700 : 400}">${x.left === 999 ? '-' : x.left}</td><td class="text-end"><b style="color:var(--primary)">${N(x.tg)}</b></td><td>☐</td></tr>`).join('') || '<tr><td colspan="10">Is department mein kuch baqi nahi 🎉</td></tr>'}</tbody></table></div></div></div>`;
+  <div class="table-wrapper" style="max-height:62vh"><table class="table table-sm" id="fx4T"><thead><tr><th>#</th><th>Work Order</th><th>Customer</th><th>Style</th><th class="text-end">Total</th><th class="text-end">Done</th><th class="text-end">Balance</th><th class="text-end">Days</th><th class="text-end">Today target</th><th>Done ✔</th></tr></thead><tbody>${r.map((x, i) => `<tr style="${x.tg ? '' : 'opacity:.45'}"><td>${i + 1}</td><td><b>${E(x.wo)}</b></td><td>${E(x.cust)}</td><td>${E(x.style)}</td><td class="text-end">${N(x.total)}</td><td class="text-end">${N(x.done)}</td><td class="text-end">${N(x.bal)}</td><td class="text-end" style="color:${x.left < 0 ? '#c62828' : 'inherit'};font-weight:${x.left < 3 ? 700 : 400}">${x.left === 999 ? '-' : x.left}</td><td class="text-end"><b style="color:var(--primary)">${N(x.tg)}</b></td><td>☐</td></tr>`).join('') || '<tr><td colspan="10">Nothing pending in this department 🎉</td></tr>'}</tbody></table></div></div></div>`;
 }
 const redraw = () => { $('#fx4Box').innerHTML = html(); };
 PAGES['target-sheet'] = { title: 'Smart Target Sheets', subtitle: 'Auto-prioritised daily target per department · print for the floor', render: () => `<div id="fx4Box">${html()}</div>` };
