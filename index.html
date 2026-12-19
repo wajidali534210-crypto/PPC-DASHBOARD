@@ -3017,6 +3017,7 @@
                             <div class="d-flex gap-2 flex-wrap">
                                 <button class="btn btn-secondary dc-btn" style="display:none" onclick="DataCheck.open()" title="Wrong, skipped or missing data entries"><i class="bi bi-shield-exclamation"></i> Data Check <span class="dc-count"></span></button>
                                 <button class="btn btn-primary" onclick="RunningOrders.openSummary()" title="Process-wise WIP and in-hand business"><i class="bi bi-bar-chart-line"></i> Summary</button>
+                                <button class="btn btn-primary" onclick="RunningOrders.openBulk()" title="Change X Factory Date of many orders at once"><i class="bi bi-calendar-check"></i> Change Dates</button>
                                 <button class="btn btn-primary" onclick="RunningOrders.exportExcel()"><i class="bi bi-download"></i> Export Excel</button>
                                 <button class="btn btn-secondary" onclick="RunningOrders.printReport()"><i class="bi bi-printer"></i> Print</button>
                             </div>
@@ -3192,13 +3193,15 @@
                 OrderDetails.importData.forEach(row => {
                     const workOrder = row[mapping['Work Order']];
                     if (!workOrder) { errors++; return; }
-                    if (APP_DATA.orders.some(o => !o._ph && o['Work Order'] === workOrder)) { duplicates++; return; }
+                    const wkx = v => String(v ?? '').trim().toLowerCase();
+                    if (APP_DATA.orders.some(o => !o._ph && wkx(o['Work Order']) === wkx(workOrder))) { duplicates++; return; }
                     SheetSync.dropPH(workOrder);
                     
                     const newOrder = {};
                     CONFIG.ORDER_FIELDS.forEach(field => {
                         newOrder[field] = row[mapping[field]] || '';
                     });
+                    newOrder['Work Order'] = String(workOrder).trim();
                     APP_DATA.orders.push(SheetSync.fix(newOrder));
                     imported++;
                 });
@@ -3353,7 +3356,8 @@
                 }
 
                 if (workOrder === 'new') {
-                    if (APP_DATA.orders.some(o => !o._ph && o['Work Order'] === data['Work Order'])) {
+                    data['Work Order'] = String(data['Work Order']).trim();
+                    if (APP_DATA.orders.some(o => !o._ph && String(o['Work Order']).trim().toLowerCase() === data['Work Order'].toLowerCase())) {
                         UI.showToast('Work Order already exists', 'danger');
                         return;
                     }
@@ -3499,6 +3503,25 @@
 
             today: () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
 
+            // Date used for every new entry: the calendar at the top of the page (today unless the user picks another day)
+            entryDate: () => {
+                const v = document.getElementById('deptEntryDate')?.value || '';
+                return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : DepartmentModule.today();
+            },
+            entryDateChanged: () => {
+                const M = DepartmentModule, bar = document.getElementById('deptEntryBar'), note = document.getElementById('deptEntryNote');
+                if (!bar) return;
+                const d = M.entryDate(), other = d !== M.today();
+                bar.style.background = other ? '#fff3cd' : '';
+                note.textContent = other ? `Entries (+ pcs, Add, Full, Start, selected orders) will be saved with ${Utils.formatDate(d)}, not today.`
+                    : 'Entries (+ pcs, Add, Full, Start, selected orders) are saved with this date. Pick another day to enter old or many orders on that date.';
+            },
+            entryDateToday: () => {
+                const el = document.getElementById('deptEntryDate');
+                if (el) el.value = DepartmentModule.today();
+                DepartmentModule.entryDateChanged();
+            },
+
             // Finished orders (Running Order admin toggle) can't get new entries or edits except by an admin
             locked: (r) => !!r && !Utils.isRunning(r.order) && State.currentUser?.role !== 'admin',
             esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
@@ -3563,6 +3586,7 @@
                             <h3 class="card-title"><i class="bi ${dept.icon}"></i> ${dept.name}</h3>
                             <div class="d-flex gap-2 flex-wrap align-items-center">
                                 ${edit ? `<button class="btn btn-secondary" onclick="DepartmentModule.triggerImport('${deptId}')"><i class="bi bi-upload"></i> Import Excel</button>` : ''}
+                                ${Perm.level('running-order') === 'e' || Perm.level('order-details') === 'e' ? `<button class="btn btn-secondary" onclick="RunningOrders.openBulk('${deptId}')" title="Change X Factory Date of the orders shown in this table"><i class="bi bi-calendar-check"></i> Change Dates</button>` : ''}
                                 <button class="btn btn-primary" onclick="ProcessPivot.open('${deptId}')"><i class="bi bi-table"></i> Summary &amp; Pivot</button>
                                 <button class="btn btn-secondary" onclick="DepartmentModule.exportExcel('${deptId}')"><i class="bi bi-download"></i> Export Excel</button>
                                 <input type="file" id="deptExcelInput_${deptId}" accept=".xlsx,.xls" style="display:none;" onchange="DepartmentModule.handleFileUpload('${deptId}', this.files[0]); this.value='';">
@@ -3570,6 +3594,12 @@
                         </div>
                         <div class="card-body">
                             <div id="deptHead">${M.deptHead(deptId)}</div>
+                            ${edit ? `<div class="d-flex flex-wrap align-items-center gap-2 mb-3 p-2" id="deptEntryBar" style="border:1px solid #cfd8dc;border-radius:8px">
+                                <label class="mb-0" for="deptEntryDate"><i class="bi bi-calendar-check"></i> <strong>Entry Date</strong></label>
+                                <input type="date" class="form-control" style="max-width:190px" id="deptEntryDate" value="${M.today()}" onchange="DepartmentModule.entryDateChanged()">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="DepartmentModule.entryDateToday()">Today</button>
+                                <span class="text-muted" id="deptEntryNote"></span>
+                            </div>` : ''}
                             <div class="row g-3 mb-3">
                                 <div class="col-md-4"><input type="text" class="form-control" id="deptSearch" autocomplete="off" placeholder="${edit ? 'Type, scan or paste several Work Orders, then press Enter' : 'Search, or paste several Work Orders...'}" oninput="DepartmentModule.handleSearch('${deptId}', this.value)" onpaste="DepartmentModule.pasteSearch('${deptId}', event)" onkeydown="if(event.key==='Enter')DepartmentModule.enterKey('${deptId}')"></div>
                                 <div class="col-md-3"><select class="form-select" id="deptFilterCustomer" onchange="DepartmentModule.applyFilters('${deptId}')"><option value="">All Customers</option></select></div>
@@ -3586,6 +3616,7 @@
 
             init: (deptId) => {
                 DepartmentModule.currentDepartment = deptId;
+                DepartmentModule.entryDateChanged();
                 DepartmentModule.populateFilters(deptId);
                 DepartmentModule.applyFilters(deptId);
                 DepartmentModule.updateBadges();
@@ -3668,6 +3699,7 @@
                 const fmt = d => d ? Utils.formatDate(d) : '-', num = n => Utils.formatNumber(Number(n) || 0);
                 const pages = Utils.getTotalPages(rows, M.PAGE_SIZE);
                 State.pagination.page = Math.min(State.pagination.page, Math.max(1, pages));
+                const todayStr = M.today(), xfLate = r => { const d = String(r.order['X Factory Date'] || '').slice(0, 10); return !!d && d < todayStr && r.status !== 'completed' && r.status !== 'na'; };
                 const act = (cls, label, js, wo, title = '') => `<button class="dq-act ${cls}" data-wo="${wo}" title="${title}" onclick="${js}">${label}</button>`;
                 const body = Utils.paginateData(rows, State.pagination.page, M.PAGE_SIZE).map(r => {
                     const o = r.order, e = r.entry, wo = M.esc(r.wo), locked = M.locked(r);
@@ -3680,6 +3712,7 @@
                     return `<tr>
                         ${edit ? `<td><input type="checkbox" data-wo="${wo}" ${M.selected.has(r.wo) ? 'checked' : ''} ${locked ? 'disabled' : ''} onchange="DepartmentModule.toggle(this.dataset.wo, this.checked)"></td>` : ''}
                         <td><strong>${wo}</strong></td><td>${M.esc(o.Customer || '-')}</td><td>${M.esc(o.Style || '-')}</td><td>${M.esc(o.Color || '-')}</td>
+                        <td style="white-space:nowrap${xfLate(r) ? ';color:#c62828;font-weight:600' : ''}" title="${xfLate(r) ? 'Past ex-factory date' : 'Ex-factory (shipment) date from Running Order'}">${fmt(o['X Factory Date'])}</td>
                         <td class="dq-pcs" title="Order qty is locked"><i class="bi bi-lock-fill"></i>${r.total ? num(r.total) : '-'}</td>
                         <td>${r.total > 0 && r.done > r.total ? `<strong style="color:#c62828" title="More than order qty (${num(r.total)}) by ${num(r.done - r.total)} pcs">${num(r.done)} <i class="bi bi-exclamation-triangle-fill"></i></strong>` : num(r.done)}</td><td>${num(r.balance)}</td>
                         ${edit ? `<td class="dq-acts">${qty}</td>` : ''}
@@ -3697,7 +3730,7 @@
                         <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'onhold')">On Hold (selected)</button>
                         <button class="dq-act" onclick="DepartmentModule.bulkSet('${deptId}', 'na')">Not Required (selected)</button>
                         <span class="text-muted">Search leaves matching orders listed below so several can be ticked and updated together. Order qty is locked. Enter only today's pcs in "+ pcs"; they are added to the total.</span></div>` : '');
-                const head = `<tr>${edit ? '<th><input type="checkbox" title="Select all ' + rows.length + ' orders in this list (all pages)" ' + (rows.length && rows.every(r => M.locked(r) || M.selected.has(r.wo)) ? 'checked ' : '') + 'onchange="DepartmentModule.toggleAll(\'' + deptId + '\', this.checked)"></th>' : ''}<th>Work Order</th><th>Customer</th><th>Style</th><th>Color</th><th>Order Qty</th><th>Done</th><th>Balance</th>${edit ? '<th>Add pcs (aaj ki)</th>' : ''}<th>Status</th><th>Last entry</th><th></th></tr>`;
+                const head = `<tr>${edit ? '<th><input type="checkbox" title="Select all ' + rows.length + ' orders in this list (all pages)" ' + (rows.length && rows.every(r => M.locked(r) || M.selected.has(r.wo)) ? 'checked ' : '') + 'onchange="DepartmentModule.toggleAll(\'' + deptId + '\', this.checked)"></th>' : ''}<th>Work Order</th><th>Customer</th><th>Style</th><th>Color</th><th>X Factory</th><th>Order Qty</th><th>Done</th><th>Balance</th>${edit ? '<th>Add pcs (aaj ki)</th>' : ''}<th>Status</th><th>Last entry</th><th></th></tr>`;
                 document.getElementById('deptTableContainer').innerHTML = tools + (rows.length
                     ? `<div class="table-wrapper"><table class="table"><thead>${head}</thead><tbody>${body}</tbody></table></div>`
                     : `<div class="empty-state"><div class="empty-state-title">No orders found</div><div class="empty-state-text">${dept.filter ? 'Only orders with ' + dept.filter.field + ' greater than 0 appear here.' : 'Filter ya search badal kar dekhein.'}</div></div>`);
@@ -3724,7 +3757,7 @@
             makeEntry: (deptId, r, done, base) => ({
                 ...(r.entry || {}), 'Work Order': r.wo, Department: CONFIG.DEPARTMENTS.find(d => d.id === deptId).name,
                 Status: DepartmentModule.derive(base, done, r.total), 'Done Pcs': done,
-                'Entry Date': DepartmentModule.today(), 'Entry User': State.currentUser?.name || 'User',
+                'Entry Date': DepartmentModule.entryDate(), 'Entry User': State.currentUser?.name || 'User',
                 Remarks: r.entry?.Remarks === DepartmentModule.SYS_REMARK ? '' : (r.entry?.Remarks || ''), Timestamp: new Date().toISOString()
             }),
 
@@ -3751,7 +3784,7 @@
                         if (old && (M.doneOf(order, old) > 0 || old.Status === 'na' || old.Status === 'onhold')) return;
                         const total = Number(order.Pcs) || 0;
                         const e = { ...(old || {}), 'Work Order': wo, Department: d.name, Status: M.derive(undefined, done, total), 'Done Pcs': done,
-                            'Entry Date': M.today(), 'Entry User': State.currentUser?.name || 'User', Remarks: M.SYS_REMARK, Timestamp: new Date().toISOString() };
+                            'Entry Date': String(n['Entry Date'] || '').slice(0, 10) || M.today(), 'Entry User': State.currentUser?.name || 'User', Remarks: M.SYS_REMARK, Timestamp: new Date().toISOString() };
                         const list = APP_DATA.departmentData[id] || (APP_DATA.departmentData[id] = []);
                         if (old) list[list.indexOf(old)] = e; else list.unshift(e);
                         have[id].set(wo, e); fed.push(e);
@@ -3918,7 +3951,7 @@
                     { name: 'OrderQty', label: 'Order Qty (locked)', type: 'text', disabled: true, value: r.total },
                     { name: 'Done Pcs', label: 'Total Done Pcs (more than order qty is allowed, but flagged)', type: 'number', required: true, value: r.done },
                     { name: 'Status', label: 'Status', type: 'select', value: st, options: [{ value: 'auto', label: 'Auto (qty se)' }, { value: 'onhold', label: 'On Hold' }, { value: 'na', label: 'Not Required' }] },
-                    { name: 'Entry Date', label: 'Entry Date', type: 'date', required: true, value: e?.['Entry Date'] || M.today() },
+                    { name: 'Entry Date', label: 'Entry Date', type: 'date', required: true, value: e?.['Entry Date'] || M.entryDate() },
                     { name: 'Entry User', label: 'Entry User', type: 'text', required: true, value: e?.['Entry User'] || State.currentUser?.name || '' },
                     { name: 'Remarks', label: 'Remarks', type: 'textarea', value: e?.Remarks || '' }
                 ];
@@ -4091,6 +4124,7 @@
                     'Customer': r.order.Customer || '',
                     'Style': r.order.Style || '',
                     'Color': r.order.Color || '',
+                    'X Factory Date': String(r.order['X Factory Date'] || '').slice(0, 10),
                     'Order Qty': r.total,
                     'Done Pcs': r.done,
                     'Balance': r.balance,
@@ -4642,6 +4676,154 @@
                 e.preventDefault();
                 e.target.value = items.join(', ');
                 RunningOrders.handleSearch(e.target.value);
+            },
+
+            // ===== BULK EX-FACTORY DATE CHANGE =====
+            // 1) every order currently shown in the table (paste several Work Orders in search, or Customer + X Factory range) gets one new date
+            // 2) Excel / CSV file or pasted columns with 2 columns: Work Order, Date  -> each order gets its own date
+            bulk: { mode: 'list', changes: [] },
+
+            parseDate: (v) => {
+                if (v instanceof Date && !isNaN(v)) return v.toLocaleDateString('en-CA');
+                const s = typeof v === 'number' ? '' : String(v ?? '').trim();
+                if (typeof v === 'number' || /^\d{5}$/.test(s)) {   // Excel serial date
+                    const n = Math.floor(Number(typeof v === 'number' ? v : s));
+                    return n > 20000 && n < 80000 ? new Date((n - 25569) * 864e5).toISOString().slice(0, 10) : null;
+                }
+                if (!s) return null;
+                const mk = (y, m, d) => {
+                    y = Number(y); m = Number(m); d = Number(d); if (y < 100) y += 2000;
+                    const dt = new Date(Date.UTC(y, m - 1, d));
+                    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d ? dt.toISOString().slice(0, 10) : null;
+                };
+                let m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+                if (m) return mk(m[1], m[2], m[3]);
+                m = s.match(/^(\d{1,2})[-\/.\s](\d{1,2})[-\/.\s](\d{2,4})$/);   // day first: 25/12/2026
+                if (m) return mk(m[3], m[2], m[1]);
+                m = s.match(/^(\d{1,2})[-\/.\s]([A-Za-z]{3,9})[-\/.,\s]+(\d{2,4})$/);   // 25-Dec-2026
+                if (m) {
+                    const mi = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(m[2].slice(0, 3).toLowerCase());
+                    return mi < 0 ? null : mk(m[3], mi + 1, m[1]);
+                }
+                return null;
+            },
+
+            openBulk: (deptId) => {
+                if (Perm.level('running-order') !== 'e' && Perm.level('order-details') !== 'e') return UI.showToast('You do not have permission to change X Factory dates (needs edit access on Running Order)', 'danger');
+                if (!deptId && RunningOrders.showMissing) return UI.showToast('Close the "Not Found" view first', 'warning');
+                RunningOrders.bulkDept = deptId || null;   // opened from a department page: its table is the source
+                const n = RunningOrders.bulkTargets().length;
+                const body = `
+                    <div class="d-flex gap-2 mb-3">
+                        <button type="button" class="btn btn-primary" id="bkTabList" onclick="RunningOrders.setBulkMode('list')">Orders shown in table (<span id="bkCount">${n}</span>)</button>
+                        <button type="button" class="btn btn-secondary" id="bkTabFile" onclick="RunningOrders.setBulkMode('file')">Excel / paste (Work Order + Date)</button>
+                    </div>
+                    <div id="bkList">
+                        <p class="mb-2">Close this box, then in the table either <strong>paste any number of Work Orders in Search</strong> or select <strong>Customer + X Factory from/to</strong>. Every order shown in the table gets the same new date.</p>
+                        <p class="text-muted" id="bkNames"></p>
+                        <label class="form-label">New X Factory Date</label>
+                        <input type="date" class="form-control" id="bkDate" style="max-width:220px">
+                    </div>
+                    <div id="bkFile" style="display:none">
+                        <p class="mb-2">Upload Excel / CSV with <strong>2 columns</strong>: Work Order and Date (header row is optional). Or paste the 2 columns copied from Excel below.</p>
+                        <input type="file" class="form-control mb-2" id="bkFileInput" accept=".xlsx,.xls,.csv" onchange="RunningOrders.bulkFile(this.files[0])">
+                        <textarea class="form-control mb-2" id="bkPaste" rows="4" placeholder="WO-1001&#9;25-Dec-2026&#10;WO-1002&#9;2026-12-30"></textarea>
+                        <button type="button" class="btn btn-secondary mb-3" onclick="RunningOrders.bulkPaste()">Check pasted data</button>
+                        <div id="bkPreview"></div>
+                    </div>`;
+                document.getElementById('modalsContainer').innerHTML = Components.modal('roBulkModal', 'Change X Factory Dates', body,
+                    `<button class="btn btn-secondary" onclick="UI.closeModal('roBulkModal')">Cancel</button>
+                     <button class="btn btn-primary" onclick="RunningOrders.bulkApply()"><i class="bi bi-check2-circle"></i> Apply</button>`);
+                UI.openModal('roBulkModal');
+                RunningOrders.bulk = { mode: 'list', changes: [] };
+                RunningOrders.bulkNames();
+            },
+
+            // saved running orders that are visible in the table right now
+            bulkTargets: () => {
+                const key = v => String(v).trim().toLowerCase();
+                const src = RunningOrders.bulkDept ? DepartmentModule.filteredData : RunningOrders.filteredData;
+                const shown = new Set(src.map(r => key(r['Work Order'] ?? r.wo)));
+                return APP_DATA.orders.filter(o => !o._ph && Utils.isRunning(o) && shown.has(key(o['Work Order'])));
+            },
+
+            bulkNames: () => {
+                const t = RunningOrders.bulkTargets(), el = document.getElementById('bkNames');
+                if (el) el.textContent = t.length ? t.slice(0, 12).map(o => o['Work Order']).join(', ') + (t.length > 12 ? ` ... and ${t.length - 12} more` : '') : 'No orders are shown in the table right now.';
+            },
+
+            setBulkMode: (mode) => {
+                RunningOrders.bulk.mode = mode;
+                document.getElementById('bkList').style.display = mode === 'list' ? '' : 'none';
+                document.getElementById('bkFile').style.display = mode === 'file' ? '' : 'none';
+                document.getElementById('bkTabList').className = 'btn ' + (mode === 'list' ? 'btn-primary' : 'btn-secondary');
+                document.getElementById('bkTabFile').className = 'btn ' + (mode === 'file' ? 'btn-primary' : 'btn-secondary');
+            },
+
+            bulkFile: (file) => {
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const wb = XLSX.read(new Uint8Array(reader.result), { type: 'array' });
+                        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
+                        RunningOrders.bulkCheck(rows);
+                    } catch (e) { UI.showToast('Could not read the file: ' + e.message, 'danger'); }
+                };
+                reader.readAsArrayBuffer(file);
+            },
+
+            bulkPaste: () => {
+                const lines = document.getElementById('bkPaste').value.split(/\r?\n/).filter(l => l.trim());
+                RunningOrders.bulkCheck(lines.map(l => l.includes('\t') ? l.split('\t') : l.split(/[,;]/)));
+            },
+
+            bulkCheck: (rows) => {
+                const key = v => String(v ?? '').trim().toLowerCase();
+                const esc = v => Utils.escapeHtml(String(v ?? ''));
+                const map = new Map(APP_DATA.orders.filter(o => !o._ph && Utils.isRunning(o)).map(o => [key(o['Work Order']), o]));
+                const last = new Map();
+                let dups = 0;
+                rows.forEach((r, i) => {
+                    const raw = String(r[0] ?? '').trim();
+                    if (!raw) return;
+                    const date = RunningOrders.parseDate(r[1]);
+                    if (i === 0 && !date && !map.has(key(raw))) return;   // header row
+                    if (last.has(key(raw))) dups++;
+                    last.set(key(raw), { raw, date, rawDate: r[1], o: map.get(key(raw)) });
+                });
+                const list = [...last.values()].map(x => ({
+                    ...x,
+                    status: !x.o ? 'Not found / not running' : !x.date ? 'Wrong date' : String(x.o['X Factory Date'] || '').slice(0, 10) === x.date ? 'Already same' : 'Change'
+                }));
+                RunningOrders.bulk.changes = list.filter(x => x.status === 'Change').map(x => ({ o: x.o, date: x.date }));
+                const cnt = s => list.filter(x => x.status === s).length;
+                const cls = { 'Change': 'text-success', 'Already same': 'text-muted', 'Wrong date': 'text-danger', 'Not found / not running': 'text-danger' };
+                document.getElementById('bkPreview').innerHTML = list.length ? `
+                    <div class="mb-2"><strong>${cnt('Change')}</strong> will change · ${cnt('Already same')} already same · <span class="text-danger">${cnt('Wrong date')} wrong date · ${cnt('Not found / not running')} not found</span>${dups ? ` · ${dups} repeated (last one used)` : ''}</div>
+                    <div style="max-height:280px;overflow:auto"><table class="table table-sm"><thead><tr><th>Work Order</th><th>Old date</th><th>New date</th><th>Result</th></tr></thead><tbody>
+                    ${list.slice(0, 300).map(x => `<tr><td>${esc(x.raw)}</td><td>${x.o ? Utils.formatDate(x.o['X Factory Date']) : '-'}</td><td>${x.date ? Utils.formatDate(x.date) : esc(x.rawDate) || '-'}</td><td class="${cls[x.status]}">${x.status}</td></tr>`).join('')}
+                    </tbody></table></div>${list.length > 300 ? `<small class="text-muted">Showing first 300 of ${list.length}</small>` : ''}`
+                    : '<div class="text-danger">No Work Orders found in the data.</div>';
+            },
+
+            bulkApply: () => {
+                if (Perm.level('running-order') !== 'e' && Perm.level('order-details') !== 'e') return;
+                let changes;
+                if (RunningOrders.bulk.mode === 'list') {
+                    const date = document.getElementById('bkDate').value;
+                    if (!date) return UI.showToast('Select the new date first', 'warning');
+                    changes = RunningOrders.bulkTargets().filter(o => String(o['X Factory Date'] || '').slice(0, 10) !== date).map(o => ({ o, date }));
+                    if (!changes.length) return UI.showToast('Nothing to change - no orders shown, or all already have this date', 'warning');
+                } else changes = RunningOrders.bulk.changes;
+                if (!changes.length) return UI.showToast('Nothing to change - upload or paste the data first', 'warning');
+                if (!confirm(`Change X Factory Date of ${changes.length} orders?`)) return;
+                changes.forEach(({ o, date }) => { o['X Factory Date'] = date; });
+                SheetSync.save('saveOrders', changes.map(({ o, date }) => ({ 'Work Order': o['Work Order'], 'X Factory Date': date })));
+                UI.closeModal('roBulkModal');
+                UI.showToast(`${changes.length} orders: X Factory Date changed, saving`, 'success');
+                if (RunningOrders.bulkDept) DepartmentModule.refresh(RunningOrders.bulkDept);
+                else { RunningOrders.populateFilters(); RunningOrders.applyFilters(); }
             },
 
             // ===== SUMMARY: process-wise WIP + in-hand business =====
@@ -5258,11 +5440,11 @@
             // They are never saved as orders; the real order replaces them once it is added in Order Details.
             addPH() {
                 APP_DATA.orders = APP_DATA.orders.filter(o => !o._ph);
-                const known = new Set(APP_DATA.orders.map(o => String(o['Work Order']).trim()));
+                const known = new Set(APP_DATA.orders.map(o => String(o['Work Order']).trim().toLowerCase()));
                 APP_DATA.pending.forEach(w => {
                     const wo = String(w).trim();
-                    if (!wo || known.has(wo)) return;
-                    known.add(wo);
+                    if (!wo || known.has(wo.toLowerCase())) return;
+                    known.add(wo.toLowerCase());
                     const o = {};
                     CONFIG.ORDER_FIELDS.forEach(f => o[f] = '');
                     SheetSync.fix(o);
@@ -6443,7 +6625,7 @@
 
         // ===== USER ACTIVITY SUMMARY (admin only): daily / weekly / monthly entry counts per user =====
         const UserSummary = Object.assign({
-            period: 'day', from: '', to: '', rows: [], list: [], c: null, sel: null, search: '', limit: 200, truncated: false, cache: new Map(),
+            group: 'user', fDept: '', fUser: '', period: 'day', from: '', to: '', rows: [], list: [], c: null, sel: null, search: '', limit: 200, truncated: false, cache: new Map(),
             esc: s => DepartmentModule.esc(s),
             html() {
                 return `<div class="card mb-3"><div class="card-body"><div class="row g-2 align-items-end">
@@ -6453,6 +6635,14 @@
                     <div class="col-6 col-lg-2"><label class="form-label">To</label><input type="date" class="form-control" id="usTo" value="${this.to}" onchange="UserSummary.load()"></div>
                     <div class="col-12 col-lg-4 d-flex gap-2"><button class="btn btn-primary" onclick="UserSummary.load(true)"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
                         <button class="btn btn-secondary" onclick="UserSummary.exportExcel()"><i class="bi bi-download"></i> Excel</button></div>
+                </div>
+                <div class="row g-2 align-items-end mt-1">
+                    <div class="col-12 col-lg-4"><label class="form-label">Group by</label><div class="tabs ds-tabs" id="usGroupTabs">${[['user', 'User'], ['dept', 'Department'], ['both', 'User + Department']].map(([k, l]) =>
+                        `<button type="button" class="tab-btn ${this.group === k ? 'active' : ''}" data-g="${k}" onclick="UserSummary.setGroup('${k}')">${l}</button>`).join('')}</div></div>
+                    <div class="col-6 col-lg-2"><label class="form-label">Department</label><select class="form-select" id="usDept" onchange="UserSummary.setFilter()"><option value="">All departments</option></select></div>
+                    <div class="col-6 col-lg-2"><label class="form-label">User</label><select class="form-select" id="usUser" onchange="UserSummary.setFilter()"><option value="">All users</option></select></div>
+                    <div class="col-12 col-lg-4"><label class="form-label">Quick range</label><div class="d-flex flex-wrap gap-1">${[['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'This week'], ['month', 'This month'], ['lastmonth', 'Last month']].map(([k, l]) =>
+                        `<button type="button" class="btn btn-secondary btn-sm" onclick="UserSummary.preset('${k}')">${l}</button>`).join('')}</div></div>
                 </div></div></div><div id="usBody" onclick="UserSummary.click(event)"></div>`;
             },
             init() { if (!this.from) this.setPeriod(this.period); else this.load(); },
@@ -6463,7 +6653,7 @@
                 else if (p === 'week') d.setDate(d.getDate() - 77);
                 else { d.setDate(1); d.setMonth(d.getMonth() - 11); }
                 this.from = this.startOf(this.iso(d)); this.to = this.today();
-                document.querySelectorAll('#usBody .ds-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.p === p));
+                document.querySelectorAll('.ds-tabs .tab-btn[data-p]').forEach(b => b.classList.toggle('active', b.dataset.p === p));
                 const f = document.getElementById('usFrom'), t = document.getElementById('usTo');
                 if (f) f.value = this.from; if (t) t.value = this.to;
                 this.load();
@@ -6491,17 +6681,72 @@
                         : Components.alert('Could not load the summary: ' + this.esc(e.message), 'danger');
                 }
             },
+            groupLabel() { return this.group === 'dept' ? 'Department' : this.group === 'both' ? 'User · Department' : 'User'; },
+            deptOrder(list) {
+                const o = CONFIG.DEPARTMENTS.map(d => d.name), at = d => (o.indexOf(d) + 1) || 99;
+                return list.sort((a, b) => at(a) - at(b) || a.localeCompare(b));
+            },
+            setGroup(k) {
+                this.group = k; this.sel = null; this.search = '';
+                document.querySelectorAll('#usGroupTabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.g === k));
+                this.draw();
+            },
+            setFilter() {
+                this.fDept = document.getElementById('usDept')?.value || ''; this.fUser = document.getElementById('usUser')?.value || '';
+                this.sel = null; this.search = '';
+                this.draw();
+            },
+            fillFilters() {
+                const fill = (id, vals, all, cur) => {
+                    const el = document.getElementById(id); if (!el) return '';
+                    el.innerHTML = `<option value="">${all}</option>` + vals.map(v => `<option value="${this.esc(v)}">${this.esc(v)}</option>`).join('');
+                    el.value = vals.includes(cur) ? cur : ''; return el.value;
+                };
+                this.fDept = fill('usDept', this.deptOrder([...new Set(this.rows.map(r => r.dept))]), 'All departments', this.fDept);
+                this.fUser = fill('usUser', [...new Set(this.rows.map(r => r.user))].sort(), 'All users', this.fUser);
+            },
+            preset(name) {
+                const t = this.parse(this.today()), first = (y, m) => new Date(y, m, 1);
+                let from = new Date(t), to = new Date(t), period = 'day';
+                if (name === 'yesterday') { from.setDate(from.getDate() - 1); to = new Date(from); }
+                else if (name === 'week') { period = 'week'; from.setDate(from.getDate() - (from.getDay() + 6) % 7); }
+                else if (name === 'month') from = first(t.getFullYear(), t.getMonth());
+                else if (name === 'lastmonth') { from = first(t.getFullYear(), t.getMonth() - 1); to = new Date(t.getFullYear(), t.getMonth(), 0); }
+                this.period = period; this.sel = null; this.search = '';
+                this.from = this.iso(from); this.to = this.iso(to);
+                const f = document.getElementById('usFrom'), e = document.getElementById('usTo');
+                if (f) f.value = this.from; if (e) e.value = this.to;
+                document.querySelectorAll('.ds-tabs .tab-btn[data-p]').forEach(b => b.classList.toggle('active', b.dataset.p === period));
+                this.load();
+            },
+            // pcs and entries of every user in every department for the chosen range (answers "how much did each person do")
+            matrix() {
+                const fmt = Utils.formatNumber, esc = this.esc;
+                const users = [...new Set(this.list.map(r => r.user))].sort(), depts = this.deptOrder([...new Set(this.list.map(r => r.dept))]);
+                if (!users.length) return this.mx = null, '';
+                const cell = new Map(), uT = new Map(), dT = new Map(), G = { pcs: 0, n: 0 };
+                const add = (m, k, r) => { let a = m.get(k); if (!a) m.set(k, a = { pcs: 0, n: 0 }); a.pcs += r.pcs; a.n++; };
+                this.list.forEach(r => { add(cell, r.user + '|' + r.dept, r); add(uT, r.user, r); add(dT, r.dept, r); G.pcs += r.pcs; G.n++; });
+                this.mx = { users, depts, cell, uT, dT, G };
+                const num = a => a && a.n ? `<b>${fmt(a.pcs)}</b><small class="ds-n">${fmt(a.n)} entries</small>` : '<span class="text-muted">-</span>';
+                return `<div class="card mb-3"><div class="card-body"><h5 class="mb-2">Pcs by user and department &middot; ${esc(Utils.formatDate(this.from))} to ${esc(Utils.formatDate(this.to))}</h5>
+                    <div class="table-wrapper"><table class="table table-sm ds-table"><thead><tr><th>User</th>${depts.map(d => `<th class="text-end">${esc(d)}</th>`).join('')}<th class="text-end">Total</th></tr></thead>
+                    <tbody>${users.map(u => `<tr><td>${esc(u)}</td>${depts.map(d => `<td class="text-end">${num(cell.get(u + '|' + d))}</td>`).join('')}<td class="text-end ds-tot">${num(uT.get(u))}</td></tr>`).join('')}</tbody>
+                    <tfoot><tr class="ds-tot"><td>All users</td>${depts.map(d => `<td class="text-end">${num(dT.get(d))}</td>`).join('')}<td class="text-end">${num(G)}</td></tr></tfoot></table></div>
+                    <small class="text-muted">Big number = pcs the user added in that department in the chosen dates; small number = entries saved.</small></div></div>`;
+            },
             compute() {
-                const users = [...new Set(this.rows.map(r => r.user))].sort();
+                this.list = this.rows.filter(r => (!this.fDept || r.dept === this.fDept) && (!this.fUser || r.user === this.fUser));
+                this.list.forEach(r => { r.g = this.group === 'dept' ? r.dept : this.group === 'both' ? r.user + ' · ' + r.dept : r.user; });
+                const users = [...new Set(this.list.map(r => r.g))].sort();
                 const cols = [];
                 for (let d = this.parse(this.from), end = this.parse(this.to); d <= end; d.setDate(d.getDate() + 1)) { const k = this.key(this.iso(d)); if (cols[cols.length - 1] !== k) cols.push(k); }
                 cols.reverse();
                 const cells = new Map(), userTot = new Map(), colTot = new Map(), grand = { pcs: 0, n: 0, wos: new Set() };
                 const add = (m, k, r) => { let a = m.get(k); if (!a) m.set(k, a = { pcs: 0, n: 0 }); a.pcs += r.pcs; a.n++; };
-                this.list = this.rows.slice();
                 this.list.forEach(r => {
                     r.k = this.key(r.day);
-                    add(cells, r.user + '|' + r.k, r); add(userTot, r.user, r); add(colTot, r.k, r);
+                    add(cells, r.g + '|' + r.k, r); add(userTot, r.g, r); add(colTot, r.k, r);
                     grand.pcs += r.pcs; grand.n++; grand.wos.add(r.wo);
                 });
                 this.orderMap = new Map(APP_DATA.orders.map(o => [String(o['Work Order']).trim(), o]));
@@ -6509,18 +6754,19 @@
             },
             draw() {
                 const box = document.getElementById('usBody'); if (!box) return;
+                this.fillFilters();
                 this.compute();
                 const { users, cols, cells, userTot, colTot, grand } = this.c, fmt = Utils.formatNumber, esc = this.esc;
                 const num = a => a && a.n ? `<b>${fmt(a.n)}</b><small class="ds-n">${fmt(a.pcs)} pcs</small>` : '<span class="text-muted">-</span>';
                 const at = (u, k) => `data-u="${esc(u)}" data-k="${esc(k)}"`;
-                const head = `<tr><th>User</th>${cols.map(k => `<th class="text-end ds-hc" ${at('', k)}>${esc(this.label(k))}</th>`).join('')}<th class="text-end ds-hc" ${at('', '')}>Total</th></tr>`;
+                const head = `<tr><th>${this.groupLabel()}</th>${cols.map(k => `<th class="text-end ds-hc" ${at('', k)}>${esc(this.label(k))}</th>`).join('')}<th class="text-end ds-hc" ${at('', '')}>Total</th></tr>`;
                 const body = users.map(u => `<tr><td class="ds-dn" ${at(u, '')}>${esc(u)}</td>${cols.map(k => `<td class="text-end ds-c" ${at(u, k)}>${num(cells.get(u + '|' + k))}</td>`).join('')}<td class="text-end ds-c ds-tot" ${at(u, '')}>${num(userTot.get(u))}</td></tr>`).join('');
                 const foot = `<tr class="ds-tot"><td class="ds-dn" ${at('', '')}>All users</td>${cols.map(k => `<td class="text-end ds-c" ${at('', k)}>${num(colTot.get(k))}</td>`).join('')}<td class="text-end ds-c" ${at('', '')}>${num(grand)}</td></tr>`;
-                box.innerHTML = Viz.cards([['Entries', grand.n], ['Pcs added', grand.pcs], ['Work orders touched', grand.wos.size], ['Active users', users.length]]) +
+                box.innerHTML = Viz.cards([['Entries', grand.n], ['Pcs added', grand.pcs], ['Work orders touched', grand.wos.size], ['Active users', new Set(this.list.map(r => r.user)).size]]) +
                     (this.truncated ? Components.alert('This range has a very large log, so only the newest part was read. Choose a shorter range.', 'warning') : '') +
                     `<div class="card mb-3"><div class="card-body"><div class="table-wrapper"><table class="table table-sm ds-table"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
                     <small class="text-muted">Click any number, user name or date to see the entries behind it. Entries = Work Orders saved; Pcs = pcs added (a correction that lowers a total shows as a minus).</small></div></div>
-                    <div id="usDetail"></div>`;
+                    ${this.matrix()}<div id="usDetail"></div>`;
                 if (this.sel) { this.mark(); this.showDetail(); }
             },
             click(e) {
@@ -6534,7 +6780,7 @@
             },
             selected() {
                 const s = this.sel || { u: '', k: '' }, q = this.search.trim().toLowerCase();
-                let list = this.list.filter(r => (!s.u || r.user === s.u) && (!s.k || r.k === s.k));
+                let list = this.list.filter(r => (!s.u || r.g === s.u) && (!s.k || r.k === s.k));
                 if (q) list = list.filter(r => { const o = this.orderMap.get(r.wo) || {}; return [r.wo, r.user, r.dept, o.Customer, o.Style].some(v => String(v ?? '').toLowerCase().includes(q)); });
                 return list.sort((a, b) => b.t.localeCompare(a.t));
             },
@@ -6566,10 +6812,14 @@
             exportExcel() {
                 if (!this.c) return UI.showToast('Nothing to export yet', 'warning');
                 const { users, cols, cells, userTot, colTot, grand } = this.c, wb = XLSX.utils.book_new();
-                const sum = [['User', ...cols.map(k => this.label(k)), 'Total'],
+                const sum = [[this.groupLabel(), ...cols.map(k => this.label(k)), 'Total'],
                     ...users.map(u => [u, ...cols.map(k => cells.get(u + '|' + k)?.n || 0), userTot.get(u)?.n || 0]),
                     ['All users', ...cols.map(k => colTot.get(k)?.n || 0), grand.n]];
-                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), 'Entries by user');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), 'Entries by ' + this.groupLabel().slice(0, 18));
+                const m = this.mx;
+                if (m) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['User', ...m.depts.flatMap(d => [d + ' pcs', d + ' entries']), 'Total pcs', 'Total entries'],
+                    ...m.users.map(u => [u, ...m.depts.flatMap(d => [m.cell.get(u + '|' + d)?.pcs || 0, m.cell.get(u + '|' + d)?.n || 0]), m.uT.get(u).pcs, m.uT.get(u).n]),
+                    ['All users', ...m.depts.flatMap(d => [m.dT.get(d)?.pcs || 0, m.dT.get(d)?.n || 0]), m.G.pcs, m.G.n]]), 'User x Department');
                 const rows = this.selected().map(r => { const o = this.orderMap.get(r.wo) || {}; return [r.t, r.user, r.dept, r.wo, o.Customer || '', r.pcs, r.total]; });
                 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Date and time', 'User', 'Department', 'Work Order', 'Customer', 'Pcs added', 'Total after'], ...rows]), this.sel ? 'Selected entries' : 'All entries');
                 XLSX.writeFile(wb, `User_Activity_${this.period}_${this.today()}.xlsx`);
@@ -6926,6 +7176,90 @@ function watch() {
   if (State.currentPage === 'mission-control' && $('#mcBody')) mcDraw();
 }
 
+
+// ---------- unique orders: duplicates are removed automatically (screen + sheet) ----------
+const wk = v => String(v ?? '').trim().toLowerCase(), fl = o => Object.values(o).filter(v => v !== '' && v != null).length; let ddAt = 0;
+function dedupeOrders() {
+  const seen = new Map(), out = []; let n = 0;
+  APP_DATA.orders.forEach(o => { const k = o._ph ? '' : wk(o['Work Order']); if (!k) return void out.push(o); const i = seen.get(k); if (i === undefined) { seen.set(k, out.length); out.push(o); } else { n++; if (fl(o) > fl(out[i])) out[i] = o; } });
+  if (n) { APP_DATA.orders.length = 0; APP_DATA.orders.push(...out); M = null;
+    if (Perm.level('order-details') === 'e' && Date.now() - ddAt > 6e4) { ddAt = Date.now(); SheetSync.call('dedupeOrders').then(() => UI.showToast('🧹 ' + n + ' duplicate order(s) removed automatically', 'success', 5000)).catch(() => {}); } }
+  return n;
+}
+const _rc = SheetSync.recalc; SheetSync.recalc = function (...a) { dedupeOrders(); return _rc.apply(this, a); };
+
+
+// ---------- PSR qty status: short / complete / excess per department ----------
+document.head.insertAdjacentHTML('beforeend', `<style>.qs{--c:#8a9a94;--p:0%;display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-weight:700;font-variant-numeric:tabular-nums;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 34%,transparent) var(--p),color-mix(in srgb,var(--c) 10%,transparent) var(--p));white-space:nowrap}
+.qs::after{font-size:10px;font-weight:800;opacity:.9}.qs-zero{font-weight:600;color:#6b7c75}.qs-short{--c:#d98200;color:#8a5200}.qs-short::after{content:'−' attr(data-d)}.qs-ok{--c:#1e7d32;color:#14612a}.qs-ok::after{content:'✓'}.qs-excess{--c:#c62828;color:#a01919;animation:fxP 2s infinite}.qs-excess::after{content:'+' attr(data-d) ' ▲'}
+[data-theme=dark] .qs{color:#fff}.fx-qbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 4px 12px}.fx-qbar button{border:1px solid var(--grey-300,#ccc);background:var(--white,#fff);color:inherit;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600}.fx-qbar button.on{background:var(--primary);color:#fff;border-color:var(--primary)}.fx-qbar small{margin-left:auto;opacity:.7;display:flex;gap:10px;flex-wrap:wrap}.fx-qbar i.d{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}</style>`);
+PSRReport.pcsCells = order => {
+  const out = {}, total = Number(order.Pcs) || 0;
+  CONFIG.DEPARTMENTS.forEach(d => {
+    const e = EntryIdx.list(d.id, order['Work Order'])[0], needed = !d.filter || Number(order[d.filter.field]) > d.filter.value || !!e;
+    if (!needed || e?.Status === 'na') { out[d.name] = '0'; return; }
+    const done = DepartmentModule.doneOf(order, e);
+    if (total <= 0 && e?.Status === 'completed') { out[d.name] = '<strong style="color:#2E7D32" title="Completed (no order qty yet)">0 <i class="bi bi-check-circle-fill"></i></strong>'; return; }
+    out[d.name] = !done ? '<span class="qs qs-zero" title="Nothing entered yet">0</span>'
+      : total > 0 && done > total ? `<span class="qs qs-excess" data-d="${done - total}" title="MORE than order qty: ${done} entered, order ${total} (+${done - total})">${done}</span>`
+      : total > 0 && done === total ? `<span class="qs qs-ok" title="Complete: ${done} of ${total}">${done}</span>`
+      : `<span class="qs qs-short" style="--p:${Math.round(done * 100 / Math.max(total, 1))}%" data-d="${total - done}" title="SHORT: ${done} entered of ${total} (${total - done} remaining)">${done}</span>`;
+  });
+  return out;
+};
+const qcls = r => { const t = CONFIG.DEPARTMENTS.map(d => String(r[d.name])).join(''); return { e: t.includes('qs-excess'), s: t.includes('qs-short'), z: t.includes('qs-zero'), ok: t.includes('qs-ok') }; };
+PSRReport._q = 'all';
+const _rt = PSRReport.renderTable;
+PSRReport.renderTable = () => {
+  if (PSRReport.filteredData !== PSRReport._shown) PSRReport._all = PSRReport.filteredData;
+  const all = PSRReport._all || [], cl = all.map(qcls), q = PSRReport._q;
+  const pass = { all: () => true, short: c => c.s, excess: c => c.e, complete: c => c.ok && !c.s && !c.e && !c.z }[q] || (() => true);
+  PSRReport.filteredData = all.filter((r, i) => pass(cl[i])); PSRReport._shown = PSRReport.filteredData;
+  _rt();
+  const n = { all: all.length, short: cl.filter(c => c.s).length, excess: cl.filter(c => c.e).length, complete: cl.filter(c => c.ok && !c.s && !c.e && !c.z).length };
+  $('#psrTableContainer')?.insertAdjacentHTML('afterbegin', `<div class="fx-qbar">${[['all', 'All'], ['short', '⬇ Short qty'], ['excess', '⬆ Excess qty'], ['complete', '✅ All complete']].map(([k, t]) => `<button class="${q === k ? 'on' : ''}" onclick="FX.qty('${k}')">${t} · ${N(n[k])}</button>`).join('')}<small><span><i class="d" style="background:#1e7d32"></i>Complete</span><span><i class="d" style="background:#d98200"></i>Short (−remaining)</span><span><i class="d" style="background:#c62828"></i>Excess (+extra)</span><span><i class="d" style="background:#8a9a94"></i>Not started</span></small></div>`);
+};
+
+
+// ---------- Running Order: delete one / selected / all shown / ALL running ----------
+document.head.insertAdjacentHTML('beforeend', '<style>.fx-qbar .fx-danger{border-color:#c62828;color:#c62828}.fx-qbar .fx-danger:hover:not(:disabled){background:#c62828;color:#fff}.fx-qbar button:disabled{opacity:.4;cursor:not-allowed}</style>');
+const RODel = {
+  sel: new Set(), can: () => Perm.level('order-details') === 'e',
+  shown: () => RunningOrders.filteredData.map(r => String(r['Work Order']).trim()),
+  all: () => APP_DATA.orders.filter(Utils.isRunning).map(o => String(o['Work Order']).trim()),
+  run(ids, label, force) {
+    if (!RODel.can()) return UI.showToast('Deleting needs Order Details edit permission', 'danger');
+    const ks = new Set([...new Set(ids)].filter(Boolean).map(wk)), isAdmin = State.currentUser?.role === 'admin';
+    const rows = APP_DATA.orders.filter(o => ks.has(wk(o['Work Order']))); let ph = rows.filter(o => o._ph); const real = rows.filter(o => !o._ph), skip = isAdmin ? 0 : ph.length;
+    if (skip) ph = []; const gone = [...real, ...ph], n = gone.length;
+    if (!n) return UI.showToast(skip ? '"Not Found" orders can only be removed by the admin' : 'Nothing to delete', 'warning');
+    if (!confirm(`Delete ${n} ${label}?\nTheir department entries will also be removed. This cannot be undone.`)) return;
+    if ((force || n >= 10) && prompt("Type 'DELETE' to confirm:") !== 'DELETE') return UI.showToast('Delete cancelled', 'info');
+    if (n >= 10) { try { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(gone.map(o => { const x = { ...o }; delete x._ph; return x; })), 'Deleted orders'); XLSX.writeFile(wb, `Deleted_Orders_Backup_${iso(new Date())}.xlsx`); } catch (x) {} }   // automatic safety backup
+    const del = new Set(gone.map(o => wk(o['Work Order'])));
+    APP_DATA.orders = APP_DATA.orders.filter(o => !del.has(wk(o['Work Order'])));
+    CONFIG.DEPARTMENTS.forEach(d => APP_DATA.departmentData[d.id] = (APP_DATA.departmentData[d.id] || []).filter(e => !del.has(wk(e['Work Order']))));
+    SheetSync.save('deleteOrders', gone.map(o => String(o['Work Order']).trim()));
+    if (ph.length) { const keep = APP_DATA.pending.filter(w => !del.has(wk(w))); APP_DATA.pending.length = 0; APP_DATA.pending.push(...keep); SheetSync.save('saveRunPending', keep); }
+    SheetSync.addPH(); RODel.sel.clear(); M = null; RunningOrders.populateFilters(); RunningOrders.applyFilters();
+    UI.showToast(`🗑 ${n} order(s) deleted` + (skip ? ` (${skip} "Not Found" skipped: admin only)` : ''), 'success', 5000);
+  },
+  bar() {
+    const box = $('#roTableContainer'); if (!box) return; let bar = $('#fxRoBar');
+    if (RunningOrders.showMissing || !RODel.can()) return bar?.remove();
+    if (!bar) { box.insertAdjacentHTML('beforebegin', '<div id="fxRoBar" class="fx-qbar"></div>'); bar = $('#fxRoBar'); }
+    const s = RODel.sel.size, sh = RunningOrders.filteredData.length;
+    bar.innerHTML = `<b>🗑 Delete</b><button onclick="FX.roSelAll()">☑ Select all shown (${N(sh)})</button><button class="fx-danger" ${s ? '' : 'disabled'} onclick="FX.roDelSel()">Delete selected (${N(s)})</button><button class="fx-danger" onclick="FX.roDelShown()">Delete all shown (${N(sh)})</button><button class="fx-danger" onclick="FX.roDelAll()">Delete ALL running (${N(RODel.all().length)})</button>${s ? '<button onclick="FX.roClear()">Clear selection</button>' : ''}`;
+  }
+};
+const _rot = RunningOrders.renderTable;
+RunningOrders.renderTable = () => {
+  _rot(); RODel.bar(); const tbl = $('#roTableContainer table'); if (!tbl || RunningOrders.showMissing || !RODel.can()) return;
+  tbl.querySelector('thead tr')?.insertAdjacentHTML('afterbegin', '<th style="width:70px"><input type="checkbox" title="Select this page" onchange="FX.roPage(this.checked)"></th>');
+  tbl.querySelectorAll('tbody tr').forEach(tr => { const m = /\('([^']*)'\)/.exec(tr.getAttribute('onclick') || ''), wo = m ? m[1] : ''; tr.insertAdjacentHTML('afterbegin', `<td onclick="event.stopPropagation()" style="white-space:nowrap"><input type="checkbox" data-wo="${E(wo)}" ${RODel.sel.has(wo) ? 'checked' : ''} onchange="FX.roSel(this.dataset.wo,this.checked)"> <button class="btn btn-sm btn-secondary" style="padding:1px 7px;color:#c62828" title="Delete this order" data-wo="${E(wo)}" onclick="event.stopPropagation();FX.roDel(this.dataset.wo)"><i class="bi bi-trash"></i></button></td>`); });
+};
+Object.assign(RODel, { _x: 1 });
+
 // ---------- boot ----------
 const css = `.fx-ov{position:fixed;inset:0;z-index:4000;background:rgba(5,15,12,.55);backdrop-filter:blur(4px);display:flex;align-items:flex-start;justify-content:center;padding:8vh 12px;overflow:auto}
 .fx-box,.fx-pal,.fx-lab{background:var(--white,#fff);color:var(--grey-800,#222);border-radius:16px;padding:18px;width:min(760px,100%);box-shadow:0 30px 80px rgba(0,0,0,.4);position:relative;animation:fxIn .22s}.fx-lab{width:min(380px,100%)}
@@ -6996,10 +7330,273 @@ const lv = Perm.level; Perm.level = function (p, u) { return p === 'mission-cont
 const dn = $('.nav-item[data-page="dashboard"]'); if (dn) { const b = document.createElement('button'); b.className = 'nav-item'; b.dataset.page = 'mission-control'; b.innerHTML = '<i class="bi bi-activity"></i><span>Mission Control</span>'; dn.after(b); b.onclick = () => UI.navigate('mission-control'); }
 document.body.insertAdjacentHTML('beforeend', '<div class="fx-fab"><button title="Ask / Search (Ctrl+K)" onclick="FX.palette()">⌘</button><button title="Appearance Lab" onclick="FX.lab()">🎨</button></div>');
 document.addEventListener('keydown', e => { const t = e.target.tagName; if ((e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(t))) { e.preventDefault(); palette(); } else if (e.key === 'Escape') ['fxP', 'fxX', 'fxL'].forEach(i => document.getElementById(i)?.remove()); });
-window.FX = { palette, lab, set, scan, stopScan, xray, wall, speak, exportRisk, brief: () => { const t = briefText(); UI.showToast(t, 'info', 9000); speak(t); }, boost: v => { boost = +v; const f = $('#mcFlow'); if (f) { f.innerHTML = flowHTML(model()); $('#fxBoost').textContent = '+' + boost + '%'; } } };
+window.FX = { roSel: (w, on) => { RODel[on ? 'sel' : 'sel'][on ? 'add' : 'delete'](w); RODel.bar(); }, roPage: on => { document.querySelectorAll('#roTableContainer input[data-wo]').forEach(c => { c.checked = on; on ? RODel.sel.add(c.dataset.wo) : RODel.sel.delete(c.dataset.wo); }); RODel.bar(); }, roSelAll: () => { RODel.shown().forEach(w => RODel.sel.add(w)); RunningOrders.renderTable(); }, roClear: () => { RODel.sel.clear(); RunningOrders.renderTable(); }, roDel: w => RODel.run([w], 'order'), roDelSel: () => RODel.run([...RODel.sel], 'selected order(s)'), roDelShown: () => RODel.run(RODel.shown(), 'shown order(s)'), roDelAll: () => RODel.run(RODel.all(), 'running order(s) (ALL)', true), qty: k => { PSRReport._q = k; State.pagination.page = 1; PSRReport.renderTable(); }, palette, lab, set, scan, stopScan, xray, wall, speak, exportRisk, brief: () => { const t = briefText(); UI.showToast(t, 'info', 9000); speak(t); }, boost: v => { boost = +v; const f = $('#mcFlow'); if (f) { f.innerHTML = flowHTML(model()); $('#fxBoost').textContent = '+' + boost + '%'; } } };
 apply(); setInterval(() => { if (S.theme === 'auto') apply(); }, 6e5); setInterval(watch, 15000); setTimeout(watch, 4000);
 })();
 
 </script>
+<script>
+/* ===== FX2 (piece 1): Executive Cockpit (health score, WhatsApp/Print report) + Drag & Drop Shipment Planner ===== */
+(() => { try {
+const $ = s => document.querySelector(s), E = s => Utils.escapeHtml(String(s ?? '')), N = n => Utils.formatNumber(Math.round(n || 0));
+const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const sum = a => a.reduce((t, x) => t + x.bal, 0);
+
+function open() {
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const dm = new Map((APP_DATA.departmentData.dispatch || []).map(e => [String(e['Work Order']).trim(), e])), list = [];
+  APP_DATA.orders.forEach(o => {
+    if (!Utils.isRunning(o)) return;
+    const total = Number(o.Pcs) || 0; if (!total) return;
+    const wo = String(o['Work Order']).trim(), bal = total - Math.min(total, DepartmentModule.doneOf(o, dm.get(wo))); if (bal <= 0) return;
+    const xf = o['X Factory Date'] ? new Date(o['X Factory Date']) : null, ok = xf && !isNaN(xf);
+    list.push({ wo, o, total, bal, cust: o.Customer || 'Unknown', style: o.Style || '', left: ok ? Math.ceil((xf - t) / 864e5) : null, key: ok ? iso(xf) : '' });
+  });
+  return { list, t };
+}
+
+// ---------- Executive Cockpit ----------
+function facts() {
+  const { list } = open(), tot = sum(list) || 1;
+  const od = list.filter(x => x.left !== null && x.left < 0), w7 = list.filter(x => x.left !== null && x.left >= 0 && x.left <= 7),
+    cr = list.filter(x => x.left !== null && x.left >= 0 && x.left <= 3 && x.bal / x.total > .5);
+  const score = Math.max(0, Math.min(100, Math.round(100 - 50 * sum(od) / tot - 30 * sum(cr) / tot - 10 * sum(w7) / tot)));
+  const cu = {}; [...od, ...cr].forEach(x => { cu[x.cust] = (cu[x.cust] || 0) + x.bal; });
+  const topCust = Object.entries(cu).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const risks = [...od, ...cr].sort((a, b) => (a.left ?? 0) - (b.left ?? 0) || b.bal - a.bal).slice(0, 6);
+  const days = {}; w7.forEach(x => { (days[x.key] = days[x.key] || { n: 0, p: 0 }); days[x.key].n++; days[x.key].p += x.bal; });
+  const cs = {}; list.forEach(x => { const c = cs[x.cust] = cs[x.cust] || { n: 0, p: 0, o: 0 }; c.n++; c.p += x.bal; if (x.left !== null && x.left < 0) c.o += x.bal; });
+  const cards = Object.entries(cs).map(([n, c]) => { const r = c.o / c.p; return { n, ...c, g: r === 0 ? 'A' : r < .2 ? 'B' : r < .5 ? 'C' : 'D' }; }).sort((a, b) => b.p - a.p).slice(0, 8);
+  return { list, od, w7, cr, score, topCust, risks, days, cards, tot: sum(list) };
+}
+function insights(f) {
+  const a = [];
+  if (f.od.length) { const w = [...f.od].sort((x, y) => x.left - y.left)[0]; a.push(`🔴 ${f.od.length} orders overdue (${N(sum(f.od))} pcs). Sab se purana: ${w.wo} (${w.cust}), ${-w.left} din late.`); } else a.push('🟢 Koi order overdue nahi.');
+  if (f.cr.length) a.push(`🟠 ${f.cr.length} orders 3 din ke andar due hain aur 50% se zyada baqi hain (${N(sum(f.cr))} pcs).`);
+  if (f.topCust[0]) a.push(`👤 Sab se zyada risk: ${f.topCust[0][0]} (${N(f.topCust[0][1])} pcs).`);
+  a.push(`📅 Agle 7 din mein ${N(sum(f.w7))} pcs ship honay hain (${f.w7.length} orders).`);
+  return a;
+}
+function report(f) {
+  const d = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' });
+  return `📊 *Mahr Textiles — Executive Report*\n${d}\n\n🏭 Health Score: *${f.score}/100*\nRunning: ${f.list.length} orders | Balance: ${N(f.tot)} pcs\n🔴 Overdue: ${f.od.length} orders (${N(sum(f.od))} pcs)\n🟠 Critical ≤3 days: ${f.cr.length} orders (${N(sum(f.cr))} pcs)\n📅 Next 7 days: ${f.w7.length} orders (${N(sum(f.w7))} pcs)\n\n*Top risks:*\n` + (f.risks.map((x, i) => `${i + 1}. ${x.wo} — ${x.cust} — ${N(x.bal)} pcs — ${x.left < 0 ? -x.left + 'd late' : x.left + 'd left'}`).join('\n') || 'None 🎉') + `\n\n— Developed by Wajid · PSR ERP`;
+}
+function cockpit() {
+  const f = facts(), c = f.score >= 75 ? '#1e7d32' : f.score >= 50 ? '#d98200' : '#c62828', lab = f.score >= 75 ? 'Healthy' : f.score >= 50 ? 'Needs attention' : 'Critical';
+  const dk = Object.keys(f.days).sort();
+  return `<div class="fx2"><div class="fx2-hero"><div class="fx2-ring" style="--p:${f.score}%;--c:${c}"><div><b>${f.score}</b><small>/100</small></div></div>
+  <div class="fx2-ins"><h4>Factory Health · <span style="color:${c}">${lab}</span></h4>${insights(f).map(t => `<div>${E(t)}</div>`).join('')}
+  <div class="fx2-acts"><button onclick="FX2.wa()"><i class="bi bi-whatsapp"></i> WhatsApp</button><button onclick="FX2.copy()"><i class="bi bi-clipboard"></i> Copy</button><button onclick="FX2.print()"><i class="bi bi-printer"></i> Print / PDF</button><button onclick="UI.navigate('ship-planner')"><i class="bi bi-calendar-week"></i> Planner</button></div></div></div>
+  <div class="fx2-k">${[['Running orders', f.list.length], ['Balance pcs', N(f.tot)], ['Overdue', f.od.length, 'bad'], ['Critical ≤3d', f.cr.length, 'warn'], ['Due in 7 days', f.w7.length]].map(([t, v, k]) => `<div class="${k || ''}"><b>${v}</b>${t}</div>`).join('')}</div>
+  <div class="row g-3"><div class="col-lg-7"><div class="card h-100"><div class="card-body"><h5>Top risks</h5><div class="table-wrapper"><table class="table table-sm"><thead><tr><th>Work Order</th><th>Customer</th><th class="text-end">Balance</th><th class="text-end">Days</th></tr></thead><tbody>${f.risks.map(x => `<tr><td><b>${E(x.wo)}</b></td><td>${E(x.cust)}</td><td class="text-end">${N(x.bal)}</td><td class="text-end" style="color:${x.left < 0 ? '#c62828' : '#d98200'};font-weight:700">${x.left}</td></tr>`).join('') || '<tr><td colspan="4">No risk 🎉</td></tr>'}</tbody></table></div></div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-body"><h5>Customers at risk</h5>${f.topCust.map(([n, p]) => `<div class="fx2-row"><span>${E(n)}</span><em>${N(p)} pcs</em></div>`).join('') || '<small>None</small>'}<h5 class="mt-3">Shipping next 7 days</h5>${dk.map(k => `<div class="fx2-row"><span>${new Date(k).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' })}</span><em>${f.days[k].n} orders · ${N(f.days[k].p)} pcs</em></div>`).join('') || '<small>Nothing due</small>'}</div></div></div></div></div>`;
+}
+function cockpitPlus() {
+  const f = facts(), sc = `<div class="card mt-3"><div class="card-body"><h5>Customer scorecards <small class="text-muted">· A = no overdue · D = 50%+ overdue</small></h5><div class="fx2-sc">${f.cards.map(c => `<div class="fx2-g g${c.g}"><i>${c.g}</i><b>${E(c.n)}</b><small>${c.n ? '' : ''}${N(c.p)} pcs open · ${N(c.o)} overdue</small></div>`).join('') || '<small>No data</small>'}</div></div></div><div class="fx2-live"><span></span> Live · auto-refresh every 30s · ${new Date().toLocaleTimeString('en-GB')}</div>`;
+  return cockpit().replace(/<\/div>$/, sc + '</div>');
+}
+PAGES['exec-view'] = { title: 'Executive Cockpit', subtitle: 'One-screen health score · scorecards · WhatsApp & PDF report', render: cockpitPlus,
+  init: () => { clearInterval(window._fx2t); window._fx2t = setInterval(() => { if (State.currentPage === 'exec-view') UI.renderPage('exec-view'); else clearInterval(window._fx2t); }, 30000); } };
+
+// ---------- Drag & Drop Shipment Planner ----------
+let dragWo = null, tapWo = null;
+function board() {
+  const { list, t } = open(), cols = [{ k: 'od', t: '⚠ Overdue', i: list.filter(x => x.left !== null && x.left < 0) }], keys = new Set();
+  for (let i = 0; i < 14; i++) { const d = new Date(t); d.setDate(t.getDate() + i); const k = iso(d); keys.add(k); cols.push({ k, t: d.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' }), i: list.filter(x => x.key === k) }); }
+  cols.push({ k: 'later', t: 'Later / No date', i: list.filter(x => x.left === null || (x.left >= 0 && !keys.has(x.key))) });
+  const mx = Math.max(1, ...cols.map(c => sum(c.i)));
+  return `<div class="fx2-plan-h"><b>PC: drag a card to another day · Mobile: tap a card, then tap the day</b> <small>(needs Order Details edit right)</small></div><div class="fx2-board">${cols.map(c => `<div class="fx2-col ${c.k === 'od' ? 'od' : ''}" data-k="${c.k}"><div class="fx2-ch"><b>${c.t}</b><small>${c.i.length} · ${N(sum(c.i))} pcs</small><div class="fx-bar"><i style="width:${Math.round(100 * sum(c.i) / mx)}%"></i></div></div>${c.i.map(x => `<div class="fx2-card" draggable="true" data-wo="${E(x.wo)}" title="${E(x.style)}"><b>${E(x.wo)}</b><span>${E(x.cust)}</span><em>${N(x.bal)} pcs</em></div>`).join('')}</div>`).join('')}</div>`;
+}
+function wire() {
+  const b = $('.fx2-board'); if (!b) return;
+  b.ondragstart = e => { const c = e.target.closest('.fx2-card'); if (c) { dragWo = c.dataset.wo; e.dataTransfer.setData('text', dragWo); c.style.opacity = .4; } };
+  b.ondragend = e => { e.target.style && (e.target.style.opacity = 1); };
+  b.ondragover = e => { const c = e.target.closest('.fx2-col'); if (c) { e.preventDefault(); c.classList.add('hot'); } };
+  b.ondragleave = e => e.target.closest?.('.fx2-col')?.classList.remove('hot');
+  b.ondrop = e => { e.preventDefault(); const c = e.target.closest('.fx2-col'); if (c && dragWo) move(dragWo, c.dataset.k); dragWo = null; };
+  b.onclick = e => { const cd = e.target.closest('.fx2-card'), c = e.target.closest('.fx2-col'); if (cd) { tapWo = tapWo === cd.dataset.wo ? null : cd.dataset.wo; b.querySelectorAll('.fx2-card').forEach(x => x.classList.toggle('sel', x.dataset.wo === tapWo)); if (tapWo) UI.showToast('Ab kisi din ke column par tap karein', 'info', 2500); } else if (c && tapWo) { const w = tapWo; tapWo = null; move(w, c.dataset.k); } };
+}
+function move(wo, k) {
+  if (Perm.level('order-details') !== 'e') return UI.showToast('You do not have edit permission', 'danger');
+  if (k === 'od' || k === 'later') return UI.showToast('Drop on a real date column', 'warning');
+  const o = APP_DATA.orders.find(x => String(x['Work Order']).trim() === wo); if (!o) return;
+  o['X Factory Date'] = k; SheetSync.save('saveOrders', [{ 'Work Order': wo, 'X Factory Date': k }]);
+  UI.showToast(`${wo} → ${k}`, 'success'); $('#fx2Plan').innerHTML = board(); wire();
+}
+PAGES['ship-planner'] = { title: 'Shipment Planner', subtitle: 'Drag & drop orders between days · live load per day', render: () => `<div id="fx2Plan">${board()}</div>`, init: wire };
+
+// ---------- actions, nav, styles ----------
+const share = () => report(facts());
+window.FX2 = {
+  morning: () => { const f = facts(), c = f.score >= 75 ? '#1e7d32' : f.score >= 50 ? '#d98200' : '#c62828', hr = new Date().getHours(), o = document.createElement('div'); o.className = 'fx-ov'; o.style.zIndex = 4100;
+    o.innerHTML = `<div class="fx-box" style="text-align:center"><button class="fx-x" onclick="this.closest('.fx-ov').remove()">×</button><h4>${hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'} ${E(State.currentUser?.name || '')} 👋</h4><div class="fx2-ring" style="--p:${f.score}%;--c:${c};margin:14px auto"><div><b>${f.score}</b><small>/100</small></div></div><div style="text-align:left;display:flex;flex-direction:column;gap:6px">${insights(f).map(t => `<div>${E(t)}</div>`).join('')}</div><button class="btn btn-primary mt-3" onclick="this.closest('.fx-ov').remove();UI.navigate('exec-view')">Open Executive Cockpit</button></div>`; document.body.appendChild(o); },
+  
+  wa: () => window.open('https://wa.me/?text=' + encodeURIComponent(share()), '_blank'),
+  copy: () => navigator.clipboard.writeText(share()).then(() => UI.showToast('Report copied', 'success')),
+  print: () => { const w = window.open('', '_blank'); if (!w) return UI.showToast('Allow pop-ups to print', 'warning'); w.document.write(`<title>Executive Report</title><body style="font-family:Arial;padding:28px"><h2>Mahr Textiles — Executive Report</h2><pre style="font:14px/1.7 Arial;white-space:pre-wrap">${E(share().replace(/\*/g, ''))}</pre><script>onload=()=>print()<\/script>`); w.document.close(); }
+};
+const lv = Perm.level; Perm.level = function (p, u) { return (p === 'exec-view' || p === 'ship-planner') ? ((u || State.currentUser) ? 'v' : '') : lv.call(Perm, p, u); };
+const mc = $('.nav-item[data-page="mission-control"]') || $('.nav-item[data-page="dashboard"]');
+[['exec-view', 'bi-speedometer', 'Executive Cockpit'], ['ship-planner', 'bi-calendar-week', 'Shipment Planner']].reverse().forEach(([id, ic, tx]) => { const b = document.createElement('button'); b.className = 'nav-item'; b.dataset.page = id; b.innerHTML = `<i class="bi ${ic}"></i><span>${tx}</span>`; b.onclick = () => UI.navigate(id); mc?.after(b); });
+document.head.insertAdjacentHTML('beforeend', `<style>
+.fx2-hero{display:flex;gap:22px;align-items:center;flex-wrap:wrap;padding:20px;border-radius:18px;margin-bottom:14px;color:#fff;background:linear-gradient(120deg,var(--primary-dark),var(--primary-light))}
+.fx2-ring{--p:0%;--c:#1e7d32;width:130px;height:130px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) var(--p),rgba(255,255,255,.2) 0);transition:.8s}
+.fx2-ring>div{width:104px;height:104px;border-radius:50%;background:var(--primary-dark);display:flex;flex-direction:column;align-items:center;justify-content:center}.fx2-ring b{font-size:38px;line-height:1}.fx2-ring small{opacity:.7}
+.fx2-ins{flex:1;min-width:240px;display:flex;flex-direction:column;gap:5px;font-size:14px}.fx2-ins h4{margin:0 0 4px}
+.fx2-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.fx2-acts button{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:6px 14px;font-weight:600}.fx2-acts button:hover{background:#fff;color:var(--primary-dark)}
+.fx2-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.fx2-k>div{padding:12px;border-radius:12px;background:var(--white);border:1px solid var(--grey-200);border-left:5px solid var(--primary);font-size:12px;color:var(--grey-600)}.fx2-k b{display:block;font-size:24px;color:var(--grey-800)}.fx2-k .bad{border-left-color:#c62828}.fx2-k .warn{border-left-color:#d98200}
+.fx2-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--grey-200);font-size:13px}.fx2-row em{font-style:normal;font-weight:700;color:var(--primary)}
+.fx2-board{display:flex;gap:10px;overflow-x:auto;padding-bottom:12px;align-items:flex-start}.fx2-col{flex:0 0 190px;background:var(--grey-100);border-radius:14px;padding:8px;min-height:240px;border:2px dashed transparent;transition:.15s}.fx2-col.hot{border-color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,var(--grey-100))}.fx2-col.od{background:rgba(198,40,40,.1)}
+.fx2-ch{display:flex;flex-direction:column;gap:3px;margin-bottom:8px;font-size:13px}.fx2-ch small{opacity:.7}
+.fx2-card{background:var(--white);border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:grab;display:flex;flex-direction:column;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.08);border-left:4px solid var(--primary)}.fx2-card:active{cursor:grabbing}.fx2-card em{font-style:normal;color:var(--primary);font-weight:700}.fx2-card span{opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx2-plan-h{margin-bottom:10px}.fx2-sc{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.fx2-g{display:grid;grid-template-columns:44px 1fr;gap:0 10px;align-items:center;padding:10px;border-radius:12px;background:var(--grey-100)}.fx2-g i{grid-row:span 2;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:800 22px Inter,sans-serif;color:#fff;font-style:normal}.fx2-g small{opacity:.7}.gA i{background:#1e7d32}.gB i{background:#7cb342}.gC i{background:#d98200}.gD i{background:#c62828}.fx2-live{text-align:center;font-size:12px;opacity:.7;margin-top:10px}.fx2-live span{display:inline-block;width:8px;height:8px;border-radius:50%;background:#1e7d32;margin-right:6px;animation:fxP 1.4s infinite}.fx2-ring{box-shadow:0 0 40px color-mix(in srgb,var(--c) 55%,transparent)}[data-theme=dark] .fx2-ring>div{background:#0f1714}
+</style>`);
+} catch (err) { console.error('FX2 failed', err); } })();
+</script>
+
+<script>
+/* ===== FX3: Future Lab — AI Auto-Balance + 3D Hologram Factory ===== */
+(() => { try {
+const $ = s => document.querySelector(s), E = s => Utils.escapeHtml(String(s ?? '')), N = n => Utils.formatNumber(Math.round(n || 0));
+const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+function data() {
+  const t = new Date(); t.setHours(0, 0, 0, 0); const D = CONFIG.DEPARTMENTS, ent = {};
+  D.forEach(d => ent[d.id] = new Map((APP_DATA.departmentData[d.id] || []).map(e => [String(e['Work Order']).trim(), e])));
+  const wip = D.map(d => ({ n: d.name, w: 0 })), list = [];
+  APP_DATA.orders.forEach(o => {
+    if (!Utils.isRunning(o)) return; const total = Number(o.Pcs) || 0; if (!total) return; const wo = String(o['Work Order']).trim();
+    D.forEach((d, i) => { const e = ent[d.id].get(wo), f = d.filter; if (f && !(Number(o[f.field]) > f.value) && !e) return; wip[i].w += total - Math.min(total, DepartmentModule.doneOf(o, e)); });
+    const bal = total - Math.min(total, DepartmentModule.doneOf(o, ent.dispatch.get(wo))); if (bal <= 0) return;
+    const xf = o['X Factory Date'] ? new Date(o['X Factory Date']) : null, ok = xf && !isNaN(xf);
+    list.push({ wo, o, bal, cust: o.Customer || '', left: ok ? Math.ceil((xf - t) / 864e5) : null });
+  });
+  return { t, list, wip };
+}
+let cap = 1500, plan = [];
+function calc() {
+  const { t, list } = data(), at = n => { const d = new Date(t); d.setDate(t.getDate() + n); return d; };
+  const od = list.filter(x => x.left !== null && x.left < 0).sort((a, b) => a.left - b.left || a.bal - b.bal), load = {};
+  list.filter(x => x.left !== null && x.left >= 0).forEach(x => { const k = iso(at(x.left)); load[k] = (load[k] || 0) + x.bal; });
+  plan = []; let day = 0;
+  od.forEach(x => { while (day < 90) { const d = at(day), k = iso(d); if (d.getDay() === 0) { day++; continue; } const l = load[k] || 0; if (l === 0 || l + x.bal <= cap) { load[k] = l + x.bal; plan.push({ wo: x.wo, cust: x.cust, bal: x.bal, old: x.o['X Factory Date'], k }); return; } day++; } });
+}
+const prev = () => plan.length ? `<div class="table-wrapper" style="max-height:320px"><table class="table table-sm"><thead><tr><th>Work Order</th><th>Customer</th><th class="text-end">Balance</th><th>Old date</th><th>New date</th></tr></thead><tbody>${plan.map(p => `<tr><td><b>${E(p.wo)}</b></td><td>${E(p.cust)}</td><td class="text-end">${N(p.bal)}</td><td>${Utils.formatDate(p.old)}</td><td style="color:#1e7d32;font-weight:700">${Utils.formatDate(p.k)}</td></tr>`).join('')}</tbody></table></div><button class="btn btn-primary mt-2" onclick="FX3.apply()"><i class="bi bi-magic"></i> Apply ${plan.length} new dates</button>` : '<div class="text-muted">Koi overdue order nahi — sab kuch time par hai 🎉</div>';
+function holo() {
+  const { wip } = data(), mx = Math.max(1, ...wip.map(d => d.w));
+  return `<div class="fx3-stage"><div class="fx3-row">${wip.map((d, i) => `<div class="fx3-bar" style="--h:${20 + 190 * d.w / mx}px;--hue:${Math.round(150 - 150 * d.w / mx)}"><b>${N(d.w)}</b><i></i><span>${E(d.n)}</span></div>`).join('')}</div></div>`;
+}
+PAGES['future-lab'] = { title: 'Future Lab', subtitle: 'AI Auto-Balance · 3D Hologram Factory', render: () => { calc(); return `<div class="card mb-3"><div class="card-body"><h5>🧠 AI Auto-Balance <small class="text-muted">· overdue orders ko realistic naye dates</small></h5><label class="fx3-cap">Daily ship capacity (pcs) <input type="number" id="fx3Cap" class="form-control form-control-sm" value="${cap}" min="100" step="100" onchange="FX3.cap(this.value)"></label><div id="fx3Plan">${prev()}</div></div></div><div class="card"><div class="card-body"><h5>🌐 Hologram Factory <small class="text-muted">· bar ki unchai = department ka WIP</small></h5>${holo()}</div></div>`; } };
+window.FX3 = {
+  cap: v => { cap = Math.max(100, +v || 1500); calc(); $('#fx3Plan').innerHTML = prev(); },
+  apply: () => {
+    if (Perm.level('order-details') !== 'e') return UI.showToast('You do not have edit permission', 'danger');
+    const rows = plan.map(p => { const o = APP_DATA.orders.find(x => String(x['Work Order']).trim() === p.wo); if (o) o['X Factory Date'] = p.k; return { 'Work Order': p.wo, 'X Factory Date': p.k }; });
+    SheetSync.save('saveOrders', rows); UI.showToast(rows.length + ' orders re-planned', 'success'); calc(); $('#fx3Plan').innerHTML = prev();
+  }
+};
+const lv = Perm.level; Perm.level = function (p, u) { return p === 'future-lab' ? ((u || State.currentUser) ? 'v' : '') : lv.call(Perm, p, u); };
+const a = $('.nav-item[data-page="exec-view"]') || $('.nav-item[data-page="dashboard"]'), b = document.createElement('button');
+b.className = 'nav-item'; b.dataset.page = 'future-lab'; b.innerHTML = '<i class="bi bi-rocket-takeoff"></i><span>Future Lab</span>'; b.onclick = () => UI.navigate('future-lab'); a?.after(b);
+document.head.insertAdjacentHTML('beforeend', `<style>.fx3-cap{display:flex;gap:10px;align-items:center;font-size:13px;margin:6px 0 12px}.fx3-cap input{width:120px}
+.fx3-stage{perspective:900px;padding:30px 10px 10px;background:radial-gradient(500px 220px at 50% 100%,rgba(0,255,200,.18),transparent 70%),#06130f;border-radius:16px;overflow-x:auto}
+.fx3-row{display:flex;gap:14px;align-items:flex-end;justify-content:center;min-width:760px;height:290px;transform:rotateX(16deg);transform-style:preserve-3d;animation:fx3S 12s ease-in-out infinite alternate}
+.fx3-bar{position:relative;width:44px;height:var(--h);border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,hsla(var(--hue),95%,62%,.95),hsla(var(--hue),90%,35%,.25));box-shadow:0 0 22px hsla(var(--hue),95%,55%,.7),inset 0 0 12px rgba(255,255,255,.35);border:1px solid hsla(var(--hue),100%,75%,.8)}
+.fx3-bar b{position:absolute;top:-20px;left:50%;transform:translateX(-50%);color:#fff;font-size:11px;white-space:nowrap}.fx3-bar span{position:absolute;top:100%;left:50%;margin-top:8px;transform:translateX(-50%) rotate(-40deg);transform-origin:top left;color:#9fe8d4;font-size:10px;white-space:nowrap}
+.fx3-bar i{position:absolute;left:0;right:0;top:100%;height:60%;background:inherit;opacity:.16;transform:scaleY(-1);filter:blur(2px);border-radius:inherit}
+@keyframes fx3S{from{transform:rotateX(16deg) rotateY(-14deg)}to{transform:rotateX(16deg) rotateY(14deg)}}</style>`);
+} catch (err) { console.error('FX3 failed', err); } })();
+</script>
+
+<script>
+/* ===== FX4: Smart Target Sheets (per department, printable) + Morning Brief popup ===== */
+(() => { try {
+const $ = s => document.querySelector(s), E = s => Utils.escapeHtml(String(s ?? '')), N = n => Utils.formatNumber(Math.round(n || 0));
+let dep = 'cad', cap = 1000;
+function rows() {
+  const D = CONFIG.DEPARTMENTS.find(d => d.id === dep), t = new Date(); t.setHours(0, 0, 0, 0);
+  const ent = new Map((APP_DATA.departmentData[dep] || []).map(e => [String(e['Work Order']).trim(), e])), out = [];
+  APP_DATA.orders.forEach(o => {
+    if (!Utils.isRunning(o)) return; const total = Number(o.Pcs) || 0; if (!total) return; const wo = String(o['Work Order']).trim(), e = ent.get(wo), f = D.filter;
+    if (f && !(Number(o[f.field]) > f.value) && !e) return;
+    const done = Math.min(total, DepartmentModule.doneOf(o, e)), bal = total - done; if (bal <= 0) return;
+    const xf = o['X Factory Date'] ? new Date(o['X Factory Date']) : null, left = xf && !isNaN(xf) ? Math.ceil((xf - t) / 864e5) : 999;
+    out.push({ wo, cust: o.Customer || '', style: o.Style || '', total, done, bal, left });
+  });
+  out.sort((a, b) => a.left - b.left || b.bal - a.bal); let rem = cap; out.forEach(r => { r.tg = Math.min(r.bal, Math.max(0, rem)); rem -= r.tg; });
+  return out;
+}
+function html() {
+  const r = rows(), tg = r.reduce((t, x) => t + x.tg, 0), bl = r.reduce((t, x) => t + x.bal, 0);
+  return `<div class="card"><div class="card-body"><div class="fx4-bar"><select class="form-select form-select-sm" onchange="FX4.dep(this.value)">${CONFIG.DEPARTMENTS.map(d => `<option value="${d.id}" ${d.id === dep ? 'selected' : ''}>${E(d.name)}</option>`).join('')}</select>
+  <label>Today's capacity (pcs) <input type="number" class="form-control form-control-sm" value="${cap}" min="0" step="100" onchange="FX4.cap(this.value)"></label><button class="btn btn-primary btn-sm" onclick="FX4.print()"><i class="bi bi-printer"></i> Print sheet</button></div>
+  <div class="fx4-sum"><div><b>${r.length}</b>orders waiting</div><div><b>${N(bl)}</b>pcs balance</div><div><b>${N(tg)}</b>pcs target today</div><div><b>${tg ? Math.ceil(bl / Math.max(1, cap)) : 0}</b>days to clear</div></div>
+  <div class="table-wrapper" style="max-height:62vh"><table class="table table-sm" id="fx4T"><thead><tr><th>#</th><th>Work Order</th><th>Customer</th><th>Style</th><th class="text-end">Total</th><th class="text-end">Done</th><th class="text-end">Balance</th><th class="text-end">Days</th><th class="text-end">Today target</th><th>Done ✔</th></tr></thead><tbody>${r.map((x, i) => `<tr style="${x.tg ? '' : 'opacity:.45'}"><td>${i + 1}</td><td><b>${E(x.wo)}</b></td><td>${E(x.cust)}</td><td>${E(x.style)}</td><td class="text-end">${N(x.total)}</td><td class="text-end">${N(x.done)}</td><td class="text-end">${N(x.bal)}</td><td class="text-end" style="color:${x.left < 0 ? '#c62828' : 'inherit'};font-weight:${x.left < 3 ? 700 : 400}">${x.left === 999 ? '-' : x.left}</td><td class="text-end"><b style="color:var(--primary)">${N(x.tg)}</b></td><td>☐</td></tr>`).join('') || '<tr><td colspan="10">Is department mein kuch baqi nahi 🎉</td></tr>'}</tbody></table></div></div></div>`;
+}
+const redraw = () => { $('#fx4Box').innerHTML = html(); };
+PAGES['target-sheet'] = { title: 'Smart Target Sheets', subtitle: 'Auto-prioritised daily target per department · print for the floor', render: () => `<div id="fx4Box">${html()}</div>` };
+window.FX4 = {
+  dep: v => { dep = v; redraw(); }, cap: v => { cap = Math.max(0, +v || 0); redraw(); },
+  print: () => { const w = window.open('', '_blank'); if (!w) return UI.showToast('Allow pop-ups to print', 'warning'); const D = CONFIG.DEPARTMENTS.find(d => d.id === dep).name;
+    w.document.write(`<title>${E(D)} Target</title><style>body{font-family:Arial;padding:20px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #999;padding:4px 6px}th{background:#eee}.text-end{text-align:right}</style><h2>Mahr Textiles — ${E(D)} Target Sheet</h2><p>${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' })} · Capacity ${N(cap)} pcs</p>${$('#fx4T').outerHTML}<p style="margin-top:30px">Supervisor sign: ____________</p><script>onload=()=>print()<\/script>`); w.document.close(); }
+};
+const lv = Perm.level; Perm.level = function (p, u) { return p === 'target-sheet' ? ((u || State.currentUser) ? 'v' : '') : lv.call(Perm, p, u); };
+const a = $('.nav-item[data-page="future-lab"]') || $('.nav-item[data-page="dashboard"]'), b = document.createElement('button');
+b.className = 'nav-item'; b.dataset.page = 'target-sheet'; b.innerHTML = '<i class="bi bi-bullseye"></i><span>Target Sheets</span>'; b.onclick = () => UI.navigate('target-sheet'); a?.after(b);
+// ---- Morning Brief popup: once per day per user, after data loads ----
+let tries = 0; const iv = setInterval(() => {
+  if (++tries > 40) return clearInterval(iv); if (!State.currentUser || !APP_DATA.orders.length || !window.FX2?.morning) return;
+  clearInterval(iv); const k = 'fx4_m_' + State.currentUser.username, d = new Date().toDateString(); try { if (localStorage.getItem(k) === d) return; localStorage.setItem(k, d); } catch (x) {}
+  setTimeout(window.FX2.morning, 800);
+}, 3000);
+document.head.insertAdjacentHTML('beforeend', `<style>.fx4-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.fx4-bar select{max-width:200px}.fx4-bar label{display:flex;gap:8px;align-items:center;font-size:13px}.fx4-bar input{width:110px}.fx4-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}.fx4-sum div{padding:10px;border-radius:12px;background:var(--grey-100);font-size:12px}.fx4-sum b{display:block;font-size:22px;color:var(--primary)}</style>`);
+} catch (err) { console.error('FX4 failed', err); } })();
+</script>
+
+<script>
+/* ===== FX5: Time Machine + speed boosts ===== */
+(() => { try {
+const $ = s => document.querySelector(s), E = s => Utils.escapeHtml(String(s ?? '')), N = n => Utils.formatNumber(Math.round(n || 0));
+const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+// ---- speed: faster escaping & date formatting (used by every table), auto-lite mode on weak PCs ----
+Utils.escapeHtml = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const fd = Utils.formatDate, C = new Map();
+Utils.formatDate = s => { if (!s) return '-'; const k = String(s); let v = C.get(k); if (v === undefined) { v = fd(s); if (C.size > 5000) C.clear(); C.set(k, v); } return v; };
+try { if (!localStorage.getItem('fx_s') && (navigator.hardwareConcurrency || 8) <= 4) FX.set('calm', true); } catch (x) {}
+// ---- Time Machine ----
+let rows = null, days = [], per = {}, idx = 59, timer = null;
+async function load() {
+  if (rows) return;
+  try { const r = await SheetSync.call('getProduction', { from: iso(new Date(Date.now() - 59 * 864e5)), to: iso(new Date()) }); rows = r.rows || []; } catch (x) { rows = []; }
+  for (let i = 59; i >= 0; i--) days.push(iso(new Date(Date.now() - i * 864e5)));
+  rows.forEach(a => { const k = String(a[0]).slice(0, 10), id = String(a[1]).toLowerCase().replace(/ /g, '-'); (per[k] = per[k] || {})[id] = (per[k][id] || 0) + ((+a[4] || 0) - (+a[3] || 0)); });
+}
+function wipNow() {
+  const D = CONFIG.DEPARTMENTS, ent = {}, w = {}; D.forEach(d => { ent[d.id] = new Map((APP_DATA.departmentData[d.id] || []).map(e => [String(e['Work Order']).trim(), e])); w[d.id] = 0; });
+  APP_DATA.orders.forEach(o => { if (!Utils.isRunning(o)) return; const t = Number(o.Pcs) || 0; if (!t) return; const wo = String(o['Work Order']).trim();
+    D.forEach(d => { const e = ent[d.id].get(wo), f = d.filter; if (f && !(Number(o[f.field]) > f.value) && !e) return; w[d.id] += t - Math.min(t, DepartmentModule.doneOf(o, e)); }); });
+  return w;
+}
+function draw() {
+  const box = $('#tmBody'); if (!box) return; const k = days[idx], now = wipNow(), D = CONFIG.DEPARTMENTS;
+  const tot = days.map(d => Object.values(per[d] || {}).reduce((t, v) => t + Math.max(0, v), 0)), mx = Math.max(1, ...tot);
+  const since = id => days.slice(idx + 1).reduce((t, d) => t + ((per[d] || {})[id] || 0), 0);
+  const r = D.map(d => ({ n: d.name, day: Math.max(0, (per[k] || {})[d.id] || 0), then: Math.max(0, now[d.id] + since(d.id)), now: now[d.id] })), m2 = Math.max(1, ...r.map(x => x.then));
+  $('#tmLbl').textContent = new Date(k).toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }) + (idx === 59 ? ' · TODAY' : '');
+  box.innerHTML = `<div class="fx5-spark">${tot.map((v, i) => `<i class="${i === idx ? 'on' : ''}" style="height:${6 + 54 * v / mx}px" title="${days[i]}: ${N(v)} pcs" onclick="FX5.go(${i})"></i>`).join('')}</div>
+  <div class="fx4-sum"><div><b>${N(tot[idx])}</b>pcs produced that day</div><div><b>${N(r.reduce((t, x) => t + x.then, 0))}</b>WIP then (approx)</div><div><b>${N(r.reduce((t, x) => t + x.now, 0))}</b>WIP now</div></div>
+  <div class="table-wrapper"><table class="table table-sm"><thead><tr><th>Department</th><th class="text-end">Produced that day</th><th style="min-width:160px">WIP then → now</th></tr></thead><tbody>${r.map(x => `<tr><td><b>${E(x.n)}</b></td><td class="text-end">${N(x.day)}</td><td><div class="fx-bar"><i style="width:${Math.round(100 * x.then / m2)}%"></i></div><small>${N(x.then)} → ${N(x.now)}</small></td></tr>`).join('')}</tbody></table></div>`;
+}
+PAGES['time-machine'] = { title: 'Time Machine', subtitle: 'Replay the factory — see any of the last 60 days', render: () => `<div class="card"><div class="card-body"><h5 id="tmLbl">Loading history…</h5><div class="fx4-bar"><button class="btn btn-primary btn-sm" id="tmPlay" onclick="FX5.play()">▶ Play</button><input type="range" id="tmR" min="0" max="59" value="59" style="flex:1;min-width:200px" oninput="FX5.go(+this.value)"></div><div id="tmBody"><div class="fx-skel" style="height:200px"></div></div></div></div>`,
+  init: async () => { idx = 59; await load(); draw(); } };
+window.FX5 = { go: i => { idx = i; const r = $('#tmR'); if (r) { r.value = i; r.style.setProperty('--fill', (i * 100 / 59) + '%'); } draw(); },
+  play: () => { if (timer) { clearInterval(timer); timer = null; $('#tmPlay').textContent = '▶ Play'; return; } if (idx >= 59) FX5.go(0); $('#tmPlay').textContent = '⏸ Pause';
+    timer = setInterval(() => { if (!$('#tmR') || idx >= 59) { clearInterval(timer); timer = null; const b = $('#tmPlay'); if (b) b.textContent = '▶ Play'; return; } FX5.go(idx + 1); }, 450); } };
+const lv = Perm.level; Perm.level = function (p, u) { return p === 'time-machine' ? ((u || State.currentUser) ? 'v' : '') : lv.call(Perm, p, u); };
+const a = $('.nav-item[data-page="target-sheet"]') || $('.nav-item[data-page="dashboard"]'), b = document.createElement('button');
+b.className = 'nav-item'; b.dataset.page = 'time-machine'; b.innerHTML = '<i class="bi bi-clock-history"></i><span>Time Machine</span>'; b.onclick = () => UI.navigate('time-machine'); a?.after(b);
+document.head.insertAdjacentHTML('beforeend', '<style>.fx5-spark{display:flex;gap:2px;align-items:flex-end;height:64px;margin:6px 0 12px}.fx5-spark i{flex:1;min-width:3px;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--primary) 35%,transparent);cursor:pointer}.fx5-spark i.on{background:var(--gold,#C9A227)}.fx2-card.sel{outline:3px solid var(--gold,#C9A227);transform:scale(1.03)}.fx2-card{touch-action:manipulation}</style>');
+} catch (err) { console.error('FX5 failed', err); } })();
+</script>
+
 </body>
 </html>
