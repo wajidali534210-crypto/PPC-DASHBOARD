@@ -3733,7 +3733,7 @@
                 const head = `<tr>${edit ? '<th><input type="checkbox" title="Select all ' + rows.length + ' orders in this list (all pages)" ' + (rows.length && rows.every(r => M.locked(r) || M.selected.has(r.wo)) ? 'checked ' : '') + 'onchange="DepartmentModule.toggleAll(\'' + deptId + '\', this.checked)"></th>' : ''}<th>Work Order</th><th>Customer</th><th>Style</th><th>Color</th><th>X Factory</th><th>Order Qty</th><th>Done</th><th>Balance</th>${edit ? '<th>Add pcs (aaj ki)</th>' : ''}<th>Status</th><th>Last entry</th><th></th></tr>`;
                 document.getElementById('deptTableContainer').innerHTML = tools + (rows.length
                     ? `<div class="table-wrapper"><table class="table"><thead>${head}</thead><tbody>${body}</tbody></table></div>`
-                    : `<div class="empty-state"><div class="empty-state-title">No orders found</div><div class="empty-state-text">${dept.filter ? 'Only orders with ' + dept.filter.field + ' greater than 0 appear here.' : 'Filter ya search badal kar dekhein.'}</div></div>`);
+                    : `<div class="empty-state"><div class="empty-state-title">No orders found</div><div class="empty-state-text">${dept.filter ? 'Only orders with ' + dept.filter.field + ' greater than 0 appear here.' : 'Change the filter or search.'}</div></div>`);
                 document.getElementById('deptPagination').innerHTML = Components.pagination(State.pagination.page, pages, 'DepartmentModule.goPage');
             },
 
@@ -7207,17 +7207,17 @@ PSRReport.pcsCells = order => {
   });
   return out;
 };
-const qcls = r => { const t = CONFIG.DEPARTMENTS.map(d => String(r[d.name])).join(''); return { e: t.includes('qs-excess'), s: t.includes('qs-short'), z: t.includes('qs-zero'), ok: t.includes('qs-ok') }; };
+const qcls = r => { const t = CONFIG.DEPARTMENTS.map(d => String(r[d.name])).join(''); return { e: t.includes('qs-excess'), s: t.includes('qs-short'), z: t.includes('qs-zero'), ok: t.includes('qs-ok'), g: t.includes('gapbox') }; };
 PSRReport._q = 'all';
 const _rt = PSRReport.renderTable;
 PSRReport.renderTable = () => {
   if (PSRReport.filteredData !== PSRReport._shown) PSRReport._all = PSRReport.filteredData;
   const all = PSRReport._all || [], cl = all.map(qcls), q = PSRReport._q;
-  const pass = { all: () => true, short: c => c.s, excess: c => c.e, complete: c => c.ok && !c.s && !c.e && !c.z }[q] || (() => true);
+  const pass = { all: () => true, short: c => c.s, excess: c => c.e, complete: c => c.ok && !c.s && !c.e && !c.z, gap: c => c.g }[q] || (() => true);
   PSRReport.filteredData = all.filter((r, i) => pass(cl[i])); PSRReport._shown = PSRReport.filteredData;
   _rt();
-  const n = { all: all.length, short: cl.filter(c => c.s).length, excess: cl.filter(c => c.e).length, complete: cl.filter(c => c.ok && !c.s && !c.e && !c.z).length };
-  $('#psrTableContainer')?.insertAdjacentHTML('afterbegin', `<div class="fx-qbar">${[['all', 'All'], ['short', '⬇ Short qty'], ['excess', '⬆ Excess qty'], ['complete', '✅ All complete']].map(([k, t]) => `<button class="${q === k ? 'on' : ''}" onclick="FX.qty('${k}')">${t} · ${N(n[k])}</button>`).join('')}<small><span><i class="d" style="background:#1e7d32"></i>Complete</span><span><i class="d" style="background:#d98200"></i>Short (−remaining)</span><span><i class="d" style="background:#c62828"></i>Excess (+extra)</span><span><i class="d" style="background:#8a9a94"></i>Not started</span></small></div>`);
+  const n = { all: all.length, short: cl.filter(c => c.s).length, excess: cl.filter(c => c.e).length, complete: cl.filter(c => c.ok && !c.s && !c.e && !c.z).length, gap: cl.filter(c => c.g).length };
+  $('#psrTableContainer')?.insertAdjacentHTML('afterbegin', `<div class="fx-qbar">${[['all', 'All'], ['short', '⬇ Short qty'], ['excess', '⬆ Excess qty'], ['complete', '✅ All complete'], ['gap', '⚠ Missing entry']].map(([k, t]) => `<button class="${q === k ? 'on' : ''}" onclick="FX.qty('${k}')">${t} · ${N(n[k])}</button>`).join('')}<small><span><i class="d" style="background:#1e7d32"></i>Complete</span><span><i class="d" style="background:#d98200"></i>Short (−remaining)</span><span><i class="d" style="background:#c62828"></i>Excess (+extra)</span><span><i class="d" style="background:#8a9a94"></i>Not started</span><span><i class="d" style="background:#c62828;border-radius:3px"></i>Missing entry</span></small></div>`);
 };
 
 
@@ -7596,6 +7596,58 @@ const a = $('.nav-item[data-page="target-sheet"]') || $('.nav-item[data-page="da
 b.className = 'nav-item'; b.dataset.page = 'time-machine'; b.innerHTML = '<i class="bi bi-clock-history"></i><span>Time Machine</span>'; b.onclick = () => UI.navigate('time-machine'); a?.after(b);
 document.head.insertAdjacentHTML('beforeend', '<style>.fx5-spark{display:flex;gap:2px;align-items:flex-end;height:64px;margin:6px 0 12px}.fx5-spark i{flex:1;min-width:3px;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--primary) 35%,transparent);cursor:pointer}.fx5-spark i.on{background:var(--gold,#C9A227)}.fx2-card.sel{outline:3px solid var(--gold,#C9A227);transform:scale(1.03)}.fx2-card{touch-action:manipulation}</style>');
 } catch (err) { console.error('FX5 failed', err); } })();
+</script>
+
+<script>
+/* ===== FX6: Missing-entry detector — a later department has more pcs done than an earlier one ===== */
+(() => { try {
+const _pc = PSRReport.pcsCells;
+PSRReport.pcsCells = order => {
+  const out = _pc(order), total = Number(order.Pcs) || 0; if (total <= 0) return out;
+  const D = CONFIG.DEPARTMENTS, info = D.map(d => { const e = EntryIdx.list(d.id, order['Work Order'])[0], needed = !d.filter || Number(order[d.filter.field]) > d.filter.value || !!e; return needed && e?.Status !== 'na' ? { d, done: DepartmentModule.doneOf(order, e) } : null; });
+  let mx = 0, by = '';
+  for (let i = D.length - 1; i >= 0; i--) {
+    const x = info[i]; if (!x) continue; const m = Math.min(mx, total);
+    if (x.done < m) { const miss = m - x.done; out[x.d.name] = `<span class="gapbox" data-m="${miss}" title="${by} is done (${m} pcs), but ${miss} pcs are still pending from the ${x.d.name} side. ${x.d.name}: please enter this data.">${out[x.d.name]}</span>`; }
+    if (x.done > mx) { mx = x.done; by = x.d.name; }
+  }
+  return out;
+};
+document.head.insertAdjacentHTML('beforeend', '<style>.gapbox{display:inline-flex;flex-direction:column;align-items:center;gap:3px;padding:4px 7px;border:2px solid #c62828;border-radius:10px;background:rgba(198,40,40,.08);animation:fxP 2s infinite;cursor:help}.gapbox::after{content:"⚠ " attr(data-m) " missing";font-size:10px;font-weight:800;color:#c62828;white-space:nowrap}[data-theme=dark] .gapbox::after{color:#ff8a80}</style>');
+} catch (err) { console.error('FX6 failed', err); } })();
+</script>
+
+<script>
+/* ===== FX7: "Previous Dept" clearance column on every department entry page ===== */
+(() => { try {
+const E = s => Utils.escapeHtml(String(s ?? ''));
+function clr(o, id) {
+  if (!o) return '-'; const D = CONFIG.DEPARTMENTS, i = D.findIndex(d => d.id === id), total = Number(o.Pcs) || 0, wo = String(o['Work Order']).trim();
+  if (total <= 0) return '<span class="clr clr-first">-</span>';
+  const inf = d => { const e = EntryIdx.list(d.id, wo)[0], need = !d.filter || Number(o[d.filter.field]) > d.filter.value || !!e; return need && e?.Status !== 'na' ? DepartmentModule.doneOf(o, e) : null; };
+  const mine = inf(D[i]) ?? 0; let pj = -1, pd = 0;
+  for (let j = i - 1; j >= 0; j--) { const v = inf(D[j]); if (v !== null) { pj = j; pd = v; break; } }
+  if (pj < 0) return '<span class="clr clr-first" title="First stage: no department before it">▶ First stage</span>';
+  const n = E(D[pj].name), f = `${pd}/${total}`;
+  if (mine > pd) return `<span class="clr clr-bad" title="${n} has only ${pd} pcs entered but this department already shows ${mine}. ${n} must enter ${mine - pd} more pcs.">⚠ ${n} entry missing ${mine - pd}</span>`;
+  if (pd >= total) return `<span class="clr clr-ok" title="${n} has completed all ${total} pcs. This order is clear to process.">✓ ${n} clear · ${f}</span>`;
+  if (pd > mine) return `<span class="clr clr-part" title="${n} has released ${pd} of ${total} pcs. Up to ${pd - mine} more pcs can be entered here.">◐ ${n} ${f} · ${pd - mine} ready</span>`;
+  return `<span class="clr clr-wait" title="${n} has not released any new pcs yet (${f}). Waiting for ${n}.">⏳ Not cleared by ${n} · ${f}</span>`;
+}
+const _dr = DepartmentModule.renderTable;
+DepartmentModule.renderTable = deptId => {
+  _dr(deptId);
+  try {
+    const t = document.querySelector('#deptTableContainer table'); if (!t) return;
+    const ths = [...t.querySelectorAll('thead th')], bi = ths.findIndex(h => /balance/i.test(h.textContent)); if (bi < 0) return;
+    ths[bi].insertAdjacentHTML('afterend', '<th title="Has the previous department cleared this order for you?">Previous Dept</th>');
+    const om = new Map(APP_DATA.orders.map(o => [String(o['Work Order']).trim(), o]));
+    t.querySelectorAll('tbody tr').forEach(tr => { const w = tr.querySelector('td strong')?.textContent.trim(); if (tr.children[bi]) tr.children[bi].insertAdjacentHTML('afterend', `<td>${clr(om.get(w), deptId)}</td>`); });
+  } catch (x) { console.error(x); }
+};
+document.head.insertAdjacentHTML('beforeend', '<style>.clr{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;border:1px solid;cursor:help}.clr-ok{color:#14612a;background:rgba(30,125,50,.12);border-color:rgba(30,125,50,.45)}.clr-part{color:#8a5200;background:rgba(217,130,0,.14);border-color:rgba(217,130,0,.5)}.clr-wait{color:#a01919;background:rgba(198,40,40,.1);border-color:rgba(198,40,40,.45)}.clr-bad{color:#fff;background:#c62828;border-color:#c62828;animation:fxP 2s infinite}.clr-first{color:#526b60;background:var(--grey-100);border-color:var(--grey-300)}[data-theme=dark] .clr-ok{color:#8be59a}[data-theme=dark] .clr-part{color:#ffc266}[data-theme=dark] .clr-wait{color:#ff8a80}</style>');
+if (DepartmentModule.currentDepartment) DepartmentModule.renderTable(DepartmentModule.currentDepartment);
+} catch (err) { console.error('FX7 failed', err); } })();
 </script>
 
 </body>
