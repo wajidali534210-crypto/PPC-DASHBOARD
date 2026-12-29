@@ -9092,5 +9092,61 @@ P.init = async () => { await i0(); paint(); };
 setInterval(() => { if (State.currentPage === 'dashboard' && !document.hidden) paint(); }, 120000);
 } catch (err) { console.error('Analytics Studio failed', err); } })();
 </script>
+
+<script>
+/* ===== NEXORA Suite — embedded inside the ERP (own nav item + icon) ===== */
+(() => { try {
+  const $ = s => document.querySelector(s);
+  const NEXORA_URL = 'https://muhammadwajid534210-hub.github.io/NEXORA/';
+
+  PAGES['nexora'] = {
+    title: 'NEXORA',
+    subtitle: 'Private chat, calls & connected tools — opens inside this ERP',
+    render: () => `
+      <div class="nexora-wrap">
+        <div class="nexora-bar">
+          <span><i class="bi bi-chat-dots-fill"></i> NEXORA Suite</span>
+          <div class="nexora-acts">
+            <button class="btn btn-sm" onclick="document.getElementById('nexoraFrame').src = document.getElementById('nexoraFrame').src"><i class="bi bi-arrow-clockwise"></i> Reload</button>
+            <a class="btn btn-sm" href="${NEXORA_URL}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Open in new tab</a>
+          </div>
+        </div>
+        <div class="nexora-frame-box">
+          <div class="nexora-loading" id="nexoraLoading"><div class="fx-skel" style="height:60%;width:90%;margin:5% auto;border-radius:14px"></div></div>
+          <iframe id="nexoraFrame" class="nexora-frame" src="${NEXORA_URL}"
+            allow="camera; microphone; clipboard-read; clipboard-write; autoplay; display-capture"
+            referrerpolicy="no-referrer-when-downgrade"
+            onload="const l=document.getElementById('nexoraLoading'); if(l) l.style.display='none'"></iframe>
+        </div>
+      </div>`
+  };
+
+  // Everyone who can log into the ERP can open NEXORA and sign in there themselves.
+  const lv = Perm.level;
+  Perm.level = function (p, u) { return p === 'nexora' ? ((u || State.currentUser) ? 'v' : '') : lv.call(Perm, p, u); };
+
+  // Sidebar entry with its own icon, placed right under Dashboard.
+  const dn = $('.nav-item[data-page="dashboard"]');
+  const b = document.createElement('button');
+  b.className = 'nav-item';
+  b.dataset.page = 'nexora';
+  b.innerHTML = '<i class="bi bi-chat-dots-fill" style="color:#8b5cf6"></i><span>NEXORA</span>';
+  b.onclick = () => UI.navigate('nexora');
+  dn?.after(b);
+
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    .nexora-wrap{display:flex;flex-direction:column;height:calc(100vh - 150px);min-height:520px;border-radius:16px;overflow:hidden;border:1px solid var(--grey-200);box-shadow:0 6px 24px rgba(0,0,0,.1)}
+    .nexora-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:linear-gradient(90deg,#1e1033,#3b1d63);color:#fff;font-weight:700;flex:0 0 auto}
+    .nexora-bar i{margin-right:6px}
+    .nexora-acts{display:flex;gap:8px}
+    .nexora-acts .btn{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;font-size:12px;padding:5px 14px;font-weight:600}
+    .nexora-acts .btn:hover{background:#fff;color:#1e1033}
+    .nexora-frame-box{position:relative;flex:1}
+    .nexora-frame{width:100%;height:100%;border:0;background:#000;display:block}
+    .nexora-loading{position:absolute;inset:0;background:#0b0b12;display:flex;align-items:center;z-index:1}
+    [data-theme="dark"] .nexora-wrap{border-color:rgba(255,255,255,.08)}
+  </style>`);
+} catch (err) { console.error('NEXORA embed failed', err); } })();
+</script>
 </body>
 </html>
