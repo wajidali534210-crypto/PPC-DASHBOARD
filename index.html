@@ -4434,7 +4434,7 @@ body>*:not(#owPrint){display:none!important}
                         'Timestamp': new Date().toISOString()
                     };
 
-                    const idx = deptData.findIndex(e => e['Work Order'] === workOrder);
+                    const idx = deptData.findIndex(e => String(e['Work Order']).trim().toLowerCase() === workOrder.toLowerCase());
                     if (idx >= 0) { if (!mapping['Done Pcs'] && entry.Status !== 'completed') entry['Done Pcs'] = deptData[idx]['Done Pcs'] ?? ''; deptData[idx] = entry; updated++; }
                     else { deptData.unshift(entry); created++; }
                     synced.push(entry);
@@ -5011,9 +5011,11 @@ body>*:not(#owPrint){display:none!important}
                 }
                 UI.closeModal('roEditModal');
                 if (Object.keys(changed).length === 1) return;
+                const fixes = 'Pcs' in changed && changed.Pcs > 0 ? RunningOrders.pcsFixes(o, changed.Pcs) : [];
                 if (o._ph) { changed['Running Status'] = 'Running'; delete o._ph; }   // saving details turns a Not Found order into a real one
                 Object.assign(o, changed);
                 SheetSync.save('saveOrders', [changed]);
+                RunningOrders.applyPcsFixes(fixes);
                 UI.showToast(`${workOrder}: saving`, 'success');
                 RunningOrders.populateFilters();
                 RunningOrders.applyFilters();
@@ -5065,7 +5067,7 @@ body>*:not(#owPrint){display:none!important}
                 const body = `
                     <div class="d-flex gap-2 mb-3 flex-wrap">
                         <button type="button" class="btn btn-primary" id="bkTabList" onclick="RunningOrders.setBulkMode('list')">Orders shown in table (<span id="bkCount">${n}</span>)</button>
-                        <button type="button" class="btn btn-secondary" id="bkTabFile" onclick="RunningOrders.setBulkMode('file')">Excel / paste (Work Order + Date + Shipping Mode + Business Type)</button>
+                        <button type="button" class="btn btn-secondary" id="bkTabFile" onclick="RunningOrders.setBulkMode('file')">Excel / paste (Work Order + Date + Shipping Mode + Business Type + PCS)</button>
                     </div>
                     <div id="bkList">
                         <p class="mb-2">Close this box, then in the table either <strong>paste any number of Work Orders in Search</strong> or use the filters (<strong>Customer, Shipping Mode, Business Type, X Factory from/to</strong>). Every order shown in the table gets the new values you fill in below. <strong>Leave a box empty = no change.</strong></p>
@@ -5089,13 +5091,13 @@ body>*:not(#owPrint){display:none!important}
                         ${Opt.datalists()}
                     </div>
                     <div id="bkFile" style="display:none">
-                        <p class="mb-2">Upload Excel / CSV with up to <strong>4 columns</strong> in this order: <strong>Work Order, Date, Shipping Mode, Business Type</strong> (header row is optional). Date, Shipping Mode and Business Type can be left empty = no change for that order. Or paste the columns copied from Excel below.</p>
+                        <p class="mb-2">Upload Excel / CSV with up to <strong>5 columns</strong> in this order: <strong>Work Order, Date, Shipping Mode, Business Type, PCS</strong> (header row is optional; to update only quantities, paste Work Order + PCS). Date, Shipping Mode and Business Type can be left empty = no change for that order. Or paste the columns copied from Excel below.</p>
                         <input type="file" class="form-control mb-2" id="bkFileInput" accept=".xlsx,.xls,.csv" onchange="RunningOrders.bulkFile(this.files[0])">
-                        <textarea class="form-control mb-2" id="bkPaste" rows="4" placeholder="WO-1001&#9;25-Dec-2026&#9;Sea&#9;Retail&#10;WO-1002&#9;&#9;Air&#9;"></textarea>
+                        <textarea class="form-control mb-2" id="bkPaste" rows="4" placeholder="WO-1001&#9;25-Dec-2026&#9;Sea&#9;Retail&#9;1200&#10;WO-1002&#9;&#9;Air&#9;&#9;500"></textarea>
                         <button type="button" class="btn btn-secondary mb-3" onclick="RunningOrders.bulkPaste()">Check pasted data</button>
                         <div id="bkPreview"></div>
                     </div>`;
-                document.getElementById('modalsContainer').innerHTML = Components.modal('roBulkModal', 'Bulk Update: X Factory Date, Shipping Mode, Business Type', body,
+                document.getElementById('modalsContainer').innerHTML = Components.modal('roBulkModal', 'Bulk Update: X Factory Date, Shipping Mode, Business Type, PCS', body,
                     `<button class="btn btn-secondary" onclick="UI.closeModal('roBulkModal')">Cancel</button>
                      <button class="btn btn-primary" onclick="RunningOrders.bulkApply()"><i class="bi bi-check2-circle"></i> Apply</button>`);
                 UI.openModal('roBulkModal');
@@ -5142,17 +5144,48 @@ body>*:not(#owPrint){display:none!important}
                 RunningOrders.bulkCheck(lines.map(l => l.includes('\t') ? l.split('\t') : l.split(/[,;]/)));
             },
 
+            // Latest order qty wins: full stages follow the new qty, higher entries are cut to it, part-done stages stay
+            pcsFixes: (o, pcs) => {
+                const old = Number(o.Pcs) || 0, wo = String(o['Work Order']).trim(), out = [];
+                CONFIG.DEPARTMENTS.forEach(d => {
+                    const e = EntryIdx.list(d.id, wo)[0];
+                    if (!e || e.Status === 'na') return;
+                    const raw = e['Done Pcs'], blank = raw === undefined || raw === null || raw === '';
+                    const done = DepartmentModule.doneOf(o, e);
+                    const full = e.Status === 'completed' || (old > 0 && done >= old);
+                    const next = full ? pcs : Math.min(done, pcs);
+                    if ((blank && !full) || (!blank && Number(raw) === next)) return;
+                    if (blank && e.Status === 'completed') return;   // already counts as full qty
+                    out.push({ dept: d.id, e, next });
+                });
+                return out;
+            },
+
+            applyPcsFixes: (fixes) => {
+                const saved = fixes.map(({ dept, e, next }) => Object.assign(e, {
+                    'Done Pcs': next,
+                    Status: DepartmentModule.derive(e.Status === 'completed' ? undefined : e.Status, next, Number(APP_DATA.orders.find(o => String(o['Work Order']).trim() === String(e['Work Order']).trim())?.Pcs) || 0),
+                    Department: CONFIG.DEPARTMENTS.find(d => d.id === dept).name,
+                    'Entry User': State.currentUser?.name || 'User',
+                    Timestamp: new Date().toISOString()
+                }));
+                if (saved.length) { SheetSync.save('saveEntry', saved); DepartmentModule.updateBadges(); }
+            },
+
             bulkCheck: (rows) => {
                 const key = v => String(v ?? '').trim().toLowerCase();
                 const esc = v => Utils.escapeHtml(String(v ?? ''));
                 const map = new Map(APP_DATA.orders.filter(o => !o._ph && Utils.isRunning(o)).map(o => [key(o['Work Order']), o]));
                 // columns: fixed order Work Order, Date, Shipping Mode, Business Type - or found by the header names when a header row is present
-                let cm = { wo: 0, date: 1, ship: 2, biz: 3 }, hasHeader = false;
+                let cm = { wo: 0, date: 1, ship: 2, biz: 3, pcs: 4 }, hasHeader = false;
                 const h = (rows[0] || []).map(c => String(c ?? '').trim().toLowerCase());
                 const find = re => h.findIndex(c => re.test(c));
+                const filled = rows.filter(r => String(r[0] ?? '').trim());
                 if (find(/^(work\s*order|wo|w\/o)$/) >= 0 || (find(/ship/) >= 0 || find(/business/) >= 0) && find(/work|^wo$/) >= 0) {
                     hasHeader = true;
-                    cm = { wo: Math.max(find(/work|^wo$|w\/o/), 0), date: find(/date/), ship: find(/ship/), biz: find(/business/) };
+                    cm = { wo: Math.max(find(/work|^wo$|w\/o/), 0), date: find(/date/), ship: find(/ship/), biz: find(/business/), pcs: find(/pcs|qty|quantity/) };
+                } else if (filled.length && filled.every(r => r.filter(c => String(c ?? '').trim()).length === 2 && /^\d{1,3}(,?\d{3})*$/.test(String(r[1] ?? '').trim()) && !(Number(r[1]) > 40000 && Number(r[1]) < 60000))) {
+                    cm = { wo: 0, date: -1, ship: -1, biz: -1, pcs: 1 };   // just Work Order + PCS
                 }
                 const get = (r, i) => i >= 0 ? r[i] : '';
                 const last = new Map();
@@ -5163,9 +5196,11 @@ body>*:not(#owPrint){display:none!important}
                     const rawDate = get(r, cm.date), dateGiven = String(rawDate ?? '').trim() !== '';
                     const date = RunningOrders.parseDate(rawDate);
                     const ship = Opt.canon('Shipping Mode', get(r, cm.ship)), biz = Opt.canon('Business Type', get(r, cm.biz));
-                    if (i === 0 && (hasHeader || (!date && !ship && !biz && !map.has(key(raw))))) return;   // header row
+                    const rawPcs = String(get(r, cm.pcs) ?? '').replace(/,/g, '').trim(), pcsGiven = rawPcs !== '';
+                    const pcs = /^\d+$/.test(rawPcs) && Number(rawPcs) > 0 ? Number(rawPcs) : null;
+                    if (i === 0 && (hasHeader || (!date && !ship && !biz && !pcs && !map.has(key(raw))))) return;   // header row
                     if (last.has(key(raw))) dups++;
-                    last.set(key(raw), { raw, date, dateGiven, rawDate, ship, biz, o: map.get(key(raw)) });
+                    last.set(key(raw), { raw, date, dateGiven, rawDate, ship, biz, pcs, pcsGiven, rawPcs, o: map.get(key(raw)) });
                 });
                 const list = [...last.values()].map(x => {
                     const ch = {};
@@ -5173,18 +5208,20 @@ body>*:not(#owPrint){display:none!important}
                         if (x.date && String(x.o['X Factory Date'] || '').slice(0, 10) !== x.date) ch['X Factory Date'] = x.date;
                         if (x.ship && String(x.o['Shipping Mode'] || '') !== x.ship) ch['Shipping Mode'] = x.ship;
                         if (x.biz && String(x.o['Business Type'] || '') !== x.biz) ch['Business Type'] = x.biz;
+                        if (x.pcs && Number(x.o.Pcs) !== x.pcs) ch.Pcs = x.pcs;
                     }
-                    const status = !x.o ? 'Not found / not running' : (x.dateGiven && !x.date) ? 'Wrong date' : (!x.date && !x.ship && !x.biz) ? 'No new data' : Object.keys(ch).length ? 'Change' : 'Already same';
-                    return { ...x, ch, status };
+                    const fixes = x.o && x.pcs ? RunningOrders.pcsFixes(x.o, x.pcs) : [];
+                    const status = !x.o ? 'Not found / not running' : (x.dateGiven && !x.date) ? 'Wrong date' : (x.pcsGiven && !x.pcs) ? 'Wrong PCS' : (!x.date && !x.ship && !x.biz && !x.pcs) ? 'No new data' : Object.keys(ch).length || fixes.length ? 'Change' : 'Already same';
+                    return { ...x, ch, status, fixes };
                 });
-                RunningOrders.bulk.changes = list.filter(x => x.status === 'Change').map(x => ({ o: x.o, ch: x.ch }));
+                RunningOrders.bulk.changes = list.filter(x => x.status === 'Change').map(x => ({ o: x.o, ch: x.ch, pcs: x.pcs }));
                 const cnt = s => list.filter(x => x.status === s).length;
-                const cls = { 'Change': 'text-success', 'Already same': 'text-muted', 'Wrong date': 'text-danger', 'No new data': 'text-danger', 'Not found / not running': 'text-danger' };
+                const cls = { 'Change': 'text-success', 'Already same': 'text-muted', 'Wrong date': 'text-danger', 'Wrong PCS': 'text-danger', 'No new data': 'text-danger', 'Not found / not running': 'text-danger' };
                 const cell = (old, nw) => nw ? (String(old || '') === nw ? esc(nw) : `<span class="text-muted">${esc(old || '-')}</span> &rarr; <strong>${esc(nw)}</strong>`) : `<span class="text-muted">${esc(old || '-')}</span>`;
                 document.getElementById('bkPreview').innerHTML = list.length ? `
-                    <div class="mb-2"><strong>${cnt('Change')}</strong> will change · ${cnt('Already same')} already same · <span class="text-danger">${cnt('Wrong date')} wrong date · ${cnt('No new data')} no new data · ${cnt('Not found / not running')} not found</span>${dups ? ` · ${dups} repeated (last one used)` : ''}</div>
-                    <div style="max-height:280px;overflow:auto"><table class="table table-sm"><thead><tr><th>Work Order</th><th>X Factory Date</th><th>Shipping Mode</th><th>Business Type</th><th>Result</th></tr></thead><tbody>
-                    ${list.slice(0, 300).map(x => `<tr><td>${esc(x.raw)}</td><td>${x.o ? cell(x.o['X Factory Date'] ? Utils.formatDate(x.o['X Factory Date']) : '', x.date ? Utils.formatDate(x.date) : '') : '-'}${x.dateGiven && !x.date ? ' <span class="text-danger">' + esc(x.rawDate) + '</span>' : ''}</td><td>${x.o ? cell(x.o['Shipping Mode'], x.ship) : '-'}</td><td>${x.o ? cell(x.o['Business Type'], x.biz) : '-'}</td><td class="${cls[x.status]}">${x.status}</td></tr>`).join('')}
+                    <div class="mb-2"><strong>${cnt('Change')}</strong> will change · ${cnt('Already same')} already same · <span class="text-danger">${cnt('Wrong date')} wrong date · ${cnt('Wrong PCS')} wrong PCS · ${cnt('No new data')} no new data · ${cnt('Not found / not running')} not found</span>${dups ? ` · ${dups} repeated (last one used)` : ''}</div>
+                    <div style="max-height:280px;overflow:auto"><table class="table table-sm"><thead><tr><th>Work Order</th><th>X Factory Date</th><th>Shipping Mode</th><th>Business Type</th><th>PCS</th><th>Result</th></tr></thead><tbody>
+                    ${list.slice(0, 300).map(x => `<tr><td>${esc(x.raw)}</td><td>${x.o ? cell(x.o['X Factory Date'] ? Utils.formatDate(x.o['X Factory Date']) : '', x.date ? Utils.formatDate(x.date) : '') : '-'}${x.dateGiven && !x.date ? ' <span class="text-danger">' + esc(x.rawDate) + '</span>' : ''}</td><td>${x.o ? cell(x.o['Shipping Mode'], x.ship) : '-'}</td><td>${x.o ? cell(x.o['Business Type'], x.biz) : '-'}</td><td>${x.o ? cell(String(x.o.Pcs ?? ''), x.pcs ? String(x.pcs) : '') : '-'}${x.pcsGiven && !x.pcs ? ' <span class="text-danger">' + esc(x.rawPcs) + '</span>' : ''}${x.fixes.length ? `<br><small>${x.fixes.length} stage entries adjusted</small>` : ''}</td><td class="${cls[x.status]}">${x.status}</td></tr>`).join('')}
                     </tbody></table></div>${list.length > 300 ? `<small class="text-muted">Showing first 300 of ${list.length}</small>` : ''}`
                     : '<div class="text-danger">No Work Orders found in the data.</div>';
             },
@@ -5207,10 +5244,14 @@ body>*:not(#owPrint){display:none!important}
                     if (!changes.length) return UI.showToast('Nothing to change - no orders shown, or all already have these values', 'warning');
                 } else changes = RunningOrders.bulk.changes;
                 if (!changes.length) return UI.showToast('Nothing to change - upload or paste the data first', 'warning');
+                const fixes = changes.flatMap(x => x.pcs ? RunningOrders.pcsFixes(x.o, x.pcs) : []);
                 const fields = [...new Set(changes.flatMap(x => Object.keys(x.ch)))];
+                if (fixes.length) fields.push('stage PCS');
                 if (!confirm(`Update ${fields.join(', ')} of ${changes.length} orders?`)) return;
                 changes.forEach(({ o, ch }) => Object.assign(o, ch));
-                SheetSync.save('saveOrders', changes.map(({ o, ch }) => ({ 'Work Order': o['Work Order'], ...ch })));
+                const orderRows = changes.filter(x => Object.keys(x.ch).length).map(({ o, ch }) => ({ 'Work Order': o['Work Order'], ...ch }));
+                if (orderRows.length) SheetSync.save('saveOrders', orderRows);
+                RunningOrders.applyPcsFixes(fixes);
                 UI.closeModal('roBulkModal');
                 UI.showToast(`${changes.length} orders: ${fields.join(', ')} updated, saving`, 'success');
                 if (RunningOrders.bulkDept) { DepartmentModule.populateFilters(RunningOrders.bulkDept); DepartmentModule.refresh(RunningOrders.bulkDept); }
@@ -7983,7 +8024,7 @@ function watch() {
 const wk = v => String(v ?? '').trim().toLowerCase(), fl = o => Object.values(o).filter(v => v !== '' && v != null).length; let ddAt = 0;
 function dedupeOrders() {
   const seen = new Map(), out = []; let n = 0;
-  APP_DATA.orders.forEach(o => { const k = o._ph ? '' : wk(o['Work Order']); if (!k) return void out.push(o); const i = seen.get(k); if (i === undefined) { seen.set(k, out.length); out.push(o); } else { n++; if (fl(o) > fl(out[i])) out[i] = o; } });
+  APP_DATA.orders.forEach(o => { const k = o._ph ? '' : wk(o['Work Order']); if (!k) return void out.push(o); const i = seen.get(k); if (i === undefined) { seen.set(k, out.length); out.push(o); } else { n++; out[i] = Object.assign({}, out[i], Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== 0 && v != null)), { 'Work Order': out[i]['Work Order'] }); } });
   if (n) { APP_DATA.orders.length = 0; APP_DATA.orders.push(...out); M = null;
     if (Perm.level('order-details') === 'e' && Date.now() - ddAt > 6e4) { ddAt = Date.now(); SheetSync.call('dedupeOrders').then(() => UI.showToast('🧹 ' + n + ' duplicate order(s) removed automatically', 'success', 5000)).catch(() => {}); } }
   return n;
@@ -9147,6 +9188,93 @@ setInterval(() => { if (State.currentPage === 'dashboard' && !document.hidden) p
     [data-theme="dark"] .nexora-wrap{border-color:rgba(255,255,255,.08)}
   </style>`);
 } catch (err) { console.error('NEXORA embed failed', err); } })();
+</script>
+<script>
+/* ===== Unique everywhere: one order per Work Order, one entry per Work Order per department ===== */
+(() => {
+const key = v => String(v ?? '').trim().toLowerCase();
+const uniqueEntries = (list, idOf) => {
+    const best = new Map();
+    list.forEach(e => { const k = idOf(e), old = best.get(k); if (!old || (Date.parse(e.Timestamp) || 0) > (Date.parse(old.Timestamp) || 0)) best.set(k, e); });
+    return [...best.values()];
+};
+const recalc = SheetSync.recalc;
+SheetSync.recalc = function (...args) {
+    const result = recalc.apply(this, args);
+    const names = new Map(APP_DATA.orders.map(o => [key(o['Work Order']), o['Work Order']]));
+    CONFIG.DEPARTMENTS.forEach(d => {
+        const list = APP_DATA.departmentData[d.id] || [];
+        list.forEach(e => { const n = names.get(key(e['Work Order'])); if (n !== undefined) e['Work Order'] = n; });
+        const out = uniqueEntries(list, e => key(e['Work Order']));
+        if (out.length !== list.length) APP_DATA.departmentData[d.id] = out;
+    });
+    const pending = [...new Map(APP_DATA.pending.map(w => [key(w), w])).values()];
+    APP_DATA.pending.length = 0; APP_DATA.pending.push(...pending);
+    return result;
+};
+// nothing is sent to the sheet twice in one save
+const save = SheetSync.save;
+SheetSync.save = function (action, data, ...rest) {
+    if (Array.isArray(data) && action === 'saveOrders') {
+        const m = new Map();
+        data.forEach(r => m.set(key(r['Work Order']), { ...m.get(key(r['Work Order'])), ...r }));
+        data = [...m.values()];
+    }
+    if (Array.isArray(data) && action === 'saveEntry') data = uniqueEntries(data, e => e.Department + '|' + key(e['Work Order']));
+    return save.call(this, action, data, ...rest);
+};
+})();
+</script>
+<script>
+/* ===== Instant open: show the last saved copy at once, then sync with the Google Sheet ===== */
+(() => {
+const open = () => new Promise((ok, no) => { const q = indexedDB.open('psrCache', 1); q.onupgradeneeded = () => q.result.createObjectStore('c'); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+const key = () => SHEET_URL + '|' + String(State.currentUser?.username || '').toLowerCase();
+const io = async (k, value) => {
+    const db = await open();
+    return new Promise((ok, no) => {
+        const store = db.transaction('c', value ? 'readwrite' : 'readonly').objectStore('c'), q = value ? store.put(value, k) : store.get(k);
+        q.onsuccess = () => { ok(q.result); db.close(); }; q.onerror = () => { no(q.error); db.close(); };
+    });
+};
+let hasPing = false, timer;
+const call = SheetSync.call;
+SheetSync.call = async function (action, ...rest) {
+    const k = key(), out = await call.call(this, action, ...rest);
+    if (action === 'ping') hasPing = !!out.rev;
+    if (action === 'load') io(k, JSON.stringify(out)).catch(() => {});   // copied before the app changes the rows
+    return out;
+};
+const save = SheetSync.save;
+SheetSync.save = function (...args) {
+    const k = key(), result = save.apply(this, args);
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+        if (k !== key() || !APP_DATA.orders.length) return;
+        io(k, JSON.stringify({ v: this.v2 ? 2 : 1, orders: APP_DATA.orders.filter(o => !o._ph), entries: Object.values(APP_DATA.departmentData).flat(), pending: APP_DATA.pending })).catch(() => {});
+    }, 2000);
+    return result;
+};
+const load = SheetSync.load;
+SheetSync.load = async function () {
+    if (!this.on) return;
+    let r = null;
+    try { r = JSON.parse(await io(key())); } catch (e) {}
+    if (!r?.orders?.length) return load.call(this);   // first time on this device
+    this.v2 = (r.v || 1) >= 2;
+    AutoSync.last = JSON.stringify([r.orders, r.entries, r.pending]);
+    AutoSync.rev = null;   // forces one full check in the background
+    APP_DATA.orders.length = 0; APP_DATA.orders.push(...r.orders.map(this.fix));
+    APP_DATA.pending.length = 0; APP_DATA.pending.push(...(r.pending || []).map(x => String(x['Work Order'] ?? x).trim()).filter(Boolean));
+    this.addPH();
+    CONFIG.DEPARTMENTS.forEach(d => APP_DATA.departmentData[d.id] = r.entries.filter(e => e.Department === d.name));
+    this.recalc();
+    this.status('saving', '⟳ Saved copy shown, syncing…');
+    setTimeout(AutoSync.run, 300);
+};
+setInterval(() => { if (hasPing) AutoSync.run(); }, 10000);   // faster check, only when Code.gs supports the small ping
+window.addEventListener('online', () => AutoSync.run());
+})();
 </script>
 </body>
 </html>
